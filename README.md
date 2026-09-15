@@ -1,0 +1,176 @@
+# PUNGUT 
+> **Platform Komunitas untuk Mengorganisir dan Mengikuti Kegiatan Clean-Up Lingkungan**
+
+---
+
+## 1. Nama Aplikasi
+**PUNGUT**
+
+---
+
+## 2. Anggota Kelompok
+1. **Faaiz Abdallah Dhewanto** - 2506610286
+2. **Michelle Yuyun Margarethy Aritonang** - 2506656961
+3. **Adinda Madya Aliyah** - 2506656362
+4. **Kevin Ryan Ezekiel** - 2506621466
+5. **Muhammad Sabri** - 2506623793
+
+---
+
+## 3. Deskripsi Aplikasi & Value Proposition (VP)
+
+**PUNGUT** adalah platform komunitas yang membantu pengguna menemukan, melaporkan, dan mengorganisir kegiatan *clean-up* lingkungan. Pengguna dapat membuat posting kegiatan, membuat *event cleanup*, mengajak pengguna lain untuk berpartisipasi, serta mencatat aktivitas dan kontribusi mereka.
+
+PUNGUT mengadaptasi konsep ***activity tracking* dan *social community*** seperti pada aplikasi olahraga (contoh: Strava), tetapi diterapkan pada aktivitas menjaga kebersihan lingkungan. Dengan demikian, kegiatan *clean-up* tidak hanya menjadi aktivitas sesekali, tetapi dapat menjadi kegiatan yang terdokumentasi dan dilakukan secara konsisten bersama komunitas.
+
+### A. Masalah yang Ingin Diselesaikan
+Kegiatan *clean-up* lingkungan sering kali dilakukan secara terpisah dan informasi mengenai kegiatan tersebut tersebar di berbagai platform. Selain itu, kontribusi seseorang dalam kegiatan *clean-up* sulit untuk dicatat dan dilihat secara konsisten.
+
+### B. Solusi yang Ditawarkan
+PUNGUT hadir untuk menyediakan satu platform terintegrasi yang memungkinkan pengguna untuk:
+* Menemukan kegiatan *clean-up* di sekitar mereka.
+* Membuat dan mengorganisir *event*.
+* Mengajak orang lain untuk ikut.
+* Membagikan aktivitas *clean-up*.
+* Mencatat kontribusi mereka.
+* Melihat perkembangan aktivitas melalui sistem gamifikasi.
+
+### C. Value Proposition
+> **"PUNGUT mengubah kegiatan clean-up dari aktivitas sekali-sekali menjadi aktivitas komunitas yang dapat ditemukan, diikuti, dicatat, dan dilakukan secara konsisten."**
+
+---
+
+## 4. Perbandingan dengan Aplikasi Lain yang Serupa (Nilai Bonus)
+
+**PUNGUT** hadir di persimpangan antara aplikasi pelacakan aktivitas olahraga dan platform pengumpulan data lingkungan. Berikut adalah analisis perbandingan antara **PUNGUT**, **Litterati**, dan **Strava**:
+
+### A. Tabel Ringkasan Perbandingan
+
+| Dimensi Perbandingan | Strava | Litterati | **PUNGUT (Aplikasi Kami)** |
+| :--- | :--- | :--- | :--- |
+| **Domain & Posisi Produk** | Kebugaran & olahraga | Pengumpulan data sampah (*litter*) | **Aksi lingkungan berbasis komunitas dan *social event*** |
+| **Unit Aktivitas** | Sesi latihan seperti lari atau bersepeda, dengan data aktivitas seperti jarak, waktu, dan rute | Data sampah yang dicatat secara individual | **Level *event* atau sesi *clean-up*** |
+| **Fokus Utama Produk** | Performa individu dengan fitur sosial sebagai pendukung | Pengumpulan dan pemetaan data sampah | **Pengorganisasian dan partisipasi kegiatan *clean-up* bersama komunitas** |
+| **Pengelolaan *Event*** | Tersedia melalui fitur komunitas dan *club events* | Tidak berfokus pada koordinasi kegiatan bersama | **Pembuatan dan pengelolaan *event*, ajakan partisipasi, pencatatan peserta, dan rekap** |
+| **Pencatatan Aktivitas** | Data aktivitas olahraga seperti durasi, jarak, dan rute | Pencatatan sampah secara individual | **Pencatatan durasi, foto, dan riwayat aktivitas *clean-up*** |
+| **Fitur Sosial** | *Social feed*, *follow*, *kudos*, komentar, dan *club* | Lebih berfokus pada pengumpulan data lingkungan | ***Activity feed*, *follow/unfollow*, *like*, komentar, dan interaksi antar pengguna** |
+| **Pelaporan Lokasi** | Bukan fitur utama | Pelaporan dan pemetaan sampah | **Pelaporan lokasi kotor dengan foto, koordinat, kategori sampah, dan tingkat urgensi** |
+| **Gamifikasi** | *Leaderboard*, pencapaian, dan fitur kompetitif lainnya | Memiliki elemen kompetitif seperti *leaderboard* | **Poin, *badges*, level, *leaderboard*, dan *streak*** |
+| **Peta / Data Lokasi** | Menampilkan rute aktivitas | Memetakan data sampah | **Menampilkan lokasi *event* dan *location report*** |
+
+### B. Analisis Detail
+
+1. **Domain & Posisi Produk**
+   * **Strava:** Berfokus pada domain kebugaran dan olahraga.
+   * **Litterati:** Berfokus pada pengumpulan data dan pemetaan *littering*.
+   * **PUNGUT:** Mengambil konteks pembersihan lingkungan seperti Litterati, kemudian mengadaptasi mekanisme *engagement* sosial seperti pada Strava.
+
+2. **Unit Aktivitas**
+   * **Strava:** Berfokus pada sesi latihan seperti lari atau bersepeda dengan data aktivitas seperti jarak, durasi, dan rute.
+   * **Litterati:** Berfokus pada pencatatan sampah secara individual.
+   * **PUNGUT:** Berfokus pada level *event* atau sesi *clean-up*, sehingga pengguna dapat mencatat kontribusinya tanpa perlu mendata setiap item sampah secara individual.
+
+3. **Fokus Produk & Pengelolaan Event**
+   * **Strava:** Berfokus pada aktivitas dan performa individu, dengan fitur sosial sebagai pendukung.
+   * **Litterati:** Berfokus pada pengumpulan dan pemetaan data lingkungan.
+   * **PUNGUT:** Pengorganisasian kegiatan bersama menjadi salah satu inti produk, mulai dari pembuatan acara, ajakan partisipasi, hingga pencatatan peserta dan aktivitas relawan.
+
+4. **Output Data & Skala**
+   * **Strava & Litterati:** Memiliki basis pengguna dan pemanfaatan data yang lebih matang.
+   * **PUNGUT:** Berfokus pada komunitas lokal dan berpotensi mengembangkan pemanfaatan data agregat untuk kolaborasi lingkungan.
+
+### C. Kesimpulan & *Product Positioning*
+
+> **PUNGUT tidak bersaing secara *head-to-head* dengan Strava maupun Litterati, melainkan mengisi celah di antara keduanya:**
+> * Strava memiliki *engagement* sosial yang kuat, tetapi berfokus pada domain olahraga.
+> * Litterati berfokus pada domain lingkungan dan pengumpulan data sampah, tetapi bukan pada pengorganisasian kegiatan *clean-up* bersama.
+> * **PUNGUT menggabungkan aktivitas *clean-up*, pengelolaan *event*, pencatatan kontribusi, dan interaksi komunitas dalam satu platform.**
+
+Dengan pendekatan tersebut, PUNGUT diharapkan dapat membantu mengubah kegiatan *clean-up* dari aktivitas yang dilakukan secara sesekali menjadi kegiatan komunitas yang dapat ditemukan, diikuti, dicatat, dan dilakukan secara konsisten.
+
+---
+
+## 5. Daftar Modul, Deskripsi, dan PIC
+
+Berikut adalah pembagian modul utama beserta alokasi Person in Charge (PIC) untuk 5 anggota kelompok:
+
+### 1. Modul Authentication & User Profile (PIC: Faaiz Abdallah Dhewanto)
+* **Authentication:** Mengelola proses registrasi pengguna baru, *login*, *logout*, serta manajemen sesi autentikasi.
+* **Profile & Settings:** Mengelola pembaruan data profil pengguna (nama, foto profil, bio) dan pengaturan akun.
+
+### 2. Modul Event Management & Location Report (PIC: Michelle Yuyun Margarethy Aritonang)
+* **Add Event:** Mengelola pembuatan, pembaruan, dan penghapusan *event* bersih-bersih (*CRUD* lokasi, jadwal, kuota relawan).
+* **Location Report:** Mengelola pembuatan dan pembaruan laporan titik lokasi kotor (*CRUD* foto, koordinat, kategori sampah, serta tingkat urgensi).
+
+### 3. Modul Maps & Interactive Location (PIC: Adinda Madya Aliyah)
+* **Maps Integration:** Menampilkan titik *report* lokasi kotor dan *event* aktif secara visual pada peta interaktif.
+* **Filter & Search:** Mengelola pemfilteran titik lokasi di peta berdasarkan status penanganan dan kategori sampah.
+
+### 4. Modul Activity Tracking & Community Feed (PIC: Kevin Ryan Ezekiel)
+* **Activity Tracking:** Mengelola pencatatan log aktivitas *clean-up* mandiri (durasi, foto sampah) serta riwayat aktivitas harian pengguna.
+* **Activity Feed:** Mengelola lini masa (*feed*) aktivitas publik, mekanisme *follow/unfollow*, serta interaksi *like* dan komentar antar relawan.
+
+### 5. Modul Gamifikasi, Analytics & System Administration (PIC: Muhammad Sabri)
+* **Streak & Statistics:** Perhitungan poin, *badges*, level, *leaderboard*, serta *streak* konsistensi aktivitas pengguna.
+* **Notification System:** Mengelola notifikasi dalam aplikasi (*push/in-app notification*) untuk *event* baru, ajakan, komentar, dan pengingat.
+* **Admin & User Dashboard:** Ringkasan aktivitas pengguna serta fasilitas pengelolaan *user*, moderasi konten/laporan, dan aksi *ban/unban* oleh Admin.
+
+---
+
+## 6. Sumber Public API
+
+* **Public API:** [Overpass API (OpenStreetMap)](https://www.overpass-api.de/)
+* **Dokumentasi API:** [Overpass API Wiki - OpenStreetMap](https://wiki.openstreetmap.org/wiki/Overpass_API#Introduction)
+* **Kegunaan:** Digunakan untuk mengambil data spasial peta serta menampilkan titik koordinat laporan lokasi kotor dan lokasi acara *clean-up* secara *real-time*.
+
+---
+
+## 7. Jenis / Peran Pengguna (Target User & User Role)
+
+### A. Target User (Pengguna Sasaran)
+PUNGUT ditujukan untuk pengguna yang tertarik mengikuti dan mengorganisir kegiatan *clean-up* lingkungan, khususnya:
+* **Mahasiswa dan Anak Muda:** Individu yang tertarik mengikuti kegiatan sosial dan lingkungan serta ingin berpartisipasi dalam kegiatan *clean-up* bersama komunitas.
+* **Relawan Lingkungan:** Individu yang ingin menemukan, mengikuti, dan mencatat aktivitas *clean-up* yang mereka lakukan.
+* **Komunitas dan Organisasi:** Komunitas lingkungan, organisasi mahasiswa, atau kelompok masyarakat yang ingin mempublikasikan dan mengorganisir kegiatan *clean-up* serta mengajak lebih banyak orang untuk berpartisipasi.
+
+### B. User Role & Hak Akses Fitur
+PUNGUT memiliki dua jenis pengguna utama, yaitu **User/Volunteer** dan **Admin**. Selain itu, pengguna yang belum melakukan autentikasi dapat mengakses beberapa informasi publik sebagai **Guest**.
+
+#### 1. Guest (Pengguna Tanpa Autentikasi)
+* **Hak Akses:** Dapat melihat informasi publik tanpa melakukan *login*.
+* **Kemampuan:**
+  * Melihat daftar kegiatan *clean-up* yang tersedia.
+  * Melihat detail kegiatan *clean-up*.
+  * Melihat posting atau aktivitas yang bersifat publik.
+  * Melihat *leaderboard* pengguna.
+
+#### 2. User / Volunteer (Pengguna Terautentikasi)
+* **Hak Akses:** Dapat menggunakan fitur utama PUNGUT setelah melakukan *login*.
+* **Kemampuan:**
+  * Mencari dan melihat kegiatan *clean-up*.
+  * Bergabung dan membatalkan keikutsertaan dalam kegiatan *clean-up*.
+  * Membuat dan membagikan posting mengenai aktivitas *clean-up*.
+  * Membuat kegiatan *clean-up* dan mengajak pengguna lain untuk berpartisipasi.
+  * Mencatat aktivitas dan kontribusi *clean-up* yang dilakukan.
+  * Memperoleh poin dan *achievement* berdasarkan aktivitas yang dilakukan.
+  * Mengikuti *challenge* dan melihat *leaderboard*.
+
+> **Catatan:** Setiap User/Volunteer dapat berperan sebagai penyelenggara (*organizer*) ketika membuat suatu kegiatan *clean-up*, sehingga tidak diperlukan *role* khusus untuk *organizer*.
+
+#### 3. Admin
+* **Hak Akses:** Memiliki akses pengelolaan dan moderasi penuh terhadap platform.
+* **Kemampuan:**
+  * Mengelola data pengguna (*user management*).
+  * Mengelola kegiatan *clean-up*.
+  * Melakukan moderasi terhadap unggahan dan konten pengguna.
+  * Menghapus atau menindak konten yang melanggar ketentuan platform.
+
+---
+
+## 8. Tautan Deployment PWS
+* **URL Deployment PWS:** `http://pungut.pws.cs.ui.ac.id/`
+
+---
+
+## 9. Tautan Desain Figma
+* **URL Design Figma:** [Desain Wireframe / Low-Fi PUNGUT](https://www.figma.com/design/MJkJPD0q6hAz7bFhjU76Eb/Untitled?node-id=0-1&t=fIYTlm8FN3yXY4Z5-1)
