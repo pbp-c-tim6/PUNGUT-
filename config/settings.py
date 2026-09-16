@@ -27,7 +27,7 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["localhost","127.0.0.1","muhammad-sabri51-pungut.pws.cs.ui.ac.id",]
 
-CSRF_TRUSTED_ORIGINS = ["https://pws.cs.ui.ac.id/muhammad.sabri51/pungut"]
+CSRF_TRUSTED_ORIGINS = ["https://muhammad-sabri51-pungut.pws.cs.ui.ac.id"]
 
 # Application definition
 
