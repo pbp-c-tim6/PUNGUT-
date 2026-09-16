@@ -168,7 +168,7 @@ PUNGUT memiliki dua jenis pengguna utama, yaitu **User/Volunteer** dan **Admin**
 ---
 
 ## 8. Tautan Deployment PWS
-* **URL Deployment PWS:** `http://pungut.pws.cs.ui.ac.id/`
+* **URL Deployment PWS:** `https://pws.cs.ui.ac.id/muhammad.sabri51/pungut`
 
 ---
 
