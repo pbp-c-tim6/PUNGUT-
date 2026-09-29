@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header detail-header">
+  <div>
+    <p class="eyebrow">Event Details</p>
+    <h1>{{ event.title }}</h1>
+  </div>
+  <div class="button-row">
+    {% if request.user == event.creator %}
+      <a class="button" href="{% url 'events:event_update' event.pk %}">Edit</a>
+      <a class="button danger" href="{% url 'events:event_delete' event.pk %}">Delete</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="detail-card">
+  <p><strong>Location:</strong> {{ event.location_name }}</p>
+  <p><strong>Date:</strong> {{ event.event_date|date:'D, d M Y H:i' }}</p>
+  <p><strong>Quota:</strong> {{ event.quota }}</p>
+  <p><strong>Organizer:</strong> {{ event.creator }}</p>
+  {% if event.latitude and event.longitude %}
+    <p><strong>Coordinates:</strong> {{ event.latitude }}, {{ event.longitude }}</p>
+  {% else %}
+    <p><strong>Coordinates:</strong> Not provided</p>
+  {% endif %}
+  <div class="description-box">
+    <h3>Description</h3>
+    <p>{{ event.description|default:'No description provided yet.' }}</p>
+  </div>
+</div>
+
+<div class="bottom-actions">
+  <a class="button" href="{% url 'events:event_list' %}">Back to Events</a>
+</div>
+{% endblock %}

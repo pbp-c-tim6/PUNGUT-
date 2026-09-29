@@ -68,6 +68,121 @@
         padding: 0;
         list-style: none;
       }
+      .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 2rem 0 1.5rem;
+      }
+      .detail-header {
+        align-items: flex-start;
+      }
+      .eyebrow {
+        color: #2563eb;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 0.75rem;
+        font-weight: 700;
+        margin: 0 0 0.5rem;
+      }
+      .lead {
+        font-size: 1.1rem;
+        color: var(--muted);
+        margin-bottom: 1.5rem;
+      }
+      .button-row,
+      .toolbar,
+      .bottom-actions {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      .button {
+        display: inline-block;
+        padding: 0.7rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        text-decoration: none;
+        color: var(--fg);
+        background: white;
+      }
+      .button.primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+      }
+      .button.danger {
+        background: #dc2626;
+        color: white;
+        border-color: #dc2626;
+      }
+      .card-grid {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        margin-top: 1.5rem;
+      }
+      .card,
+      .detail-card,
+      .form-card,
+      .empty-state {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: #fff;
+        padding: 1.25rem;
+      }
+      .card h2 {
+        margin: 0.5rem 0 0.75rem;
+        font-size: 1.3rem;
+      }
+      .card-topline {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .badge {
+        display: inline-block;
+        background: #dbeafe;
+        color: #1d4ed8;
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .description-box {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      }
+      .form-card form,
+      .form-card {
+        display: grid;
+        gap: 1rem;
+      }
+      .form-card p {
+        display: grid;
+        gap: 0.35rem;
+        margin: 0;
+      }
+      label {
+        font-weight: 600;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        font: inherit;
+      }
+      .empty-state {
+        margin-top: 1rem;
+        color: var(--muted);
+      }
     </style>
   </head>
   <body>
