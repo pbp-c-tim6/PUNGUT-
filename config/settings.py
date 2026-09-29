@@ -38,7 +38,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'apps.gamification.apps.GamificationConfig',
+    'core',
+    'apps.accounts',
+    'apps.gamification',
 ]
 
 MIDDLEWARE = [
@@ -128,3 +130,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+#set default user model to custom user model
+AUTH_USER_MODEL = 'accounts.User'
