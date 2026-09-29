@@ -1,28 +1,72 @@
-{% extends "base.html" %} {% block title %}Cleanup Social{% endblock %} 
+{% extends "base.html" %}
+{% block title %}Leaderboard | PUNGUT{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Take back your social media.</h1>
-  <p class="lead">
-    Connect your accounts, review years of old posts, and clean up the stuff
-    you'd rather forget — all in one place.
-  </p>
-</section>
+<div class="streak-page">
+  <header class="leaderboard-header">
+    <div>
+      <p class="streak-eyebrow">PUNGUT · AKSI KONSISTEN</p>
+      <h1>Leaderboard streak</h1>
+      <p class="leaderboard-subtitle">Apresiasi untuk relawan yang terus hadir menjaga lingkungan.</p>
+    </div>
+    <div class="leaderboard-total"><strong>{{ participant_count }}</strong><span>relawan aktif</span></div>
+  </header>
 
-<section class="steps">
-  <h2>How it works</h2>
-  <ol class="step-list">
-    <li>
-      <h3>Connect</h3>
-      <p>Link the accounts you want to clean up.</p>
-    </li>
-    <li>
-      <h3>Review</h3>
-      <p>We pull your old posts into a single review queue.</p>
-    </li>
-    <li>
-      <h3>Clean up</h3>
-      <p>Archive, delete, or keep — one at a time or in bulk.</p>
-    </li>
-  </ol>
-</section>
+  {% if leaders %}
+    <section class="podium" aria-label="Tiga peringkat teratas">
+      {% for entry in leaders|slice:":3" %}
+        <article class="podium-item podium-place-{{ forloop.counter }}">
+          <span class="podium-medal">{{ forloop.counter }}</span>
+          <div class="podium-avatar">
+            {% if entry.user.profile_picture %}
+              <img src="{{ entry.user.profile_picture.url }}" alt="Foto profil {{ entry.user.get_username }}" />
+            {% else %}
+              <span aria-hidden="true">{{ entry.user.get_username|first|upper }}</span>
+            {% endif %}
+          </div>
+          <strong class="podium-name">{{ entry.user.get_username }}</strong>
+          <span class="podium-streak">{{ entry.current_streak }} hari streak</span>
+          <div class="podium-step"><span>PERINGKAT {{ forloop.counter }}</span></div>
+        </article>
+      {% endfor %}
+    </section>
+
+    <section class="streak-ranking" aria-labelledby="ranking-title">
+      <div class="ranking-heading">
+        <div>
+          <p class="streak-eyebrow">KONSISTENSI RELAWAN</p>
+          <h2 id="ranking-title">Semua peringkat</h2>
+        </div>
+        <span class="ranking-count">{{ participant_count }} peserta</span>
+      </div>
+      <div class="ranking-table" role="list">
+        <div class="ranking-labels" aria-hidden="true">
+          <span>RANK</span><span>RELAWAN</span><span>STREAK</span><span>REKOR</span>
+        </div>
+        {% for entry in leaders %}
+          <article class="ranking-row{% if forloop.first %} ranking-row-first{% endif %}" role="listitem">
+            <span class="ranking-position">#{% if forloop.counter < 10 %}0{% endif %}{{ forloop.counter }}</span>
+            <div class="ranking-person">
+              <span class="ranking-avatar">
+                {% if entry.user.profile_picture %}
+                  <img src="{{ entry.user.profile_picture.url }}" alt="" />
+                {% else %}
+                  <span aria-hidden="true">{{ entry.user.get_username|first|upper }}</span>
+                {% endif %}
+              </span>
+              <span class="ranking-name">{{ entry.user.get_username }}<small>Aktivitas terakhir {{ entry.last_activity_date|date:"j M Y" }}</small></span>
+            </div>
+            <strong class="ranking-streak">{{ entry.current_streak }} <span>hari</span></strong>
+            <span class="ranking-record">{{ entry.longest_streak }} <small>hari</small></span>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% else %}
+    <section class="ranking-empty">
+      <span class="empty-sun" aria-hidden="true">+</span>
+      <h2>Belum ada streak yang tercatat</h2>
+      <p>Mulai dengan mencatat aktivitas bersih-bersih pertamamu.</p>
+    </section>
+  {% endif %}
+</div>
 {% endblock %}
