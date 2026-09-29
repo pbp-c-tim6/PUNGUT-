@@ -38,5 +38,5 @@ class EventModelAndViewTests(TestCase):
     def test_event_create_requires_login(self):
         response = self.client.get(reverse('events:event_create'))
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/accounts/login/', response.url)
+        self.assertIn('/login/', response.url)
         self.assertIn('next=', response.url)
