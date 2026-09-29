@@ -1,72 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PUNGUT - Activity Feed</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50 min-h-screen text-gray-800">
-    <!-- Navbar Sederhana -->
-    <header class="bg-emerald-600 text-white shadow py-4 px-6 mb-8 flex justify-between items-center">
-        <h1 class="text-2xl font-bold tracking-tight">PUNGUT</h1>
-        <span class="text-sm font-medium">Activity Feed</span>
-    </header>
+{% extends "base.html" %}
 
-    <!-- Konten Utama Feed -->
-    <main class="max-w-2xl mx-auto px-4 pb-12">
-        <div class="mb-6">
-            <h2 class="text-xl font-bold text-gray-900">Aktivitas Komunitas Clean-Up</h2>
-            <p class="text-sm text-gray-500">Lihat kontribusi dan aksi kebersihan lingkungan terbaru</p>
-        </div>
+{% block title %}Activity Feed - PUNGUT{% endblock %}
 
-        {% if activities %}
-            <div class="space-y-6">
-                {% for act in activities %}
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-4">
-                        <!-- Info Pembuat -->
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="font-semibold text-gray-900">{{ act.user.username }}</h3>
-                                <p class="text-xs text-gray-400">{{ act.created_at|date:"d M Y, H:i" }}</p>
-                            </div>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                                ⏱️ {{ act.duration_minutes }} Menit
-                            </span>
-                        </div>
+{% block content %}
+<section class="hero" style="display: flex; align-items: center; justify-content: space-between; gap: 2rem; margin-bottom: 2.5rem;">
+  <div class="hero-text" style="flex: 1;">
+    <h1>Take back your social media.</h1>
+    <p class="lead">
+      Connect your accounts, review years of old posts, and clean up the stuff
+      you'd rather forget — all in one place.
+    </p>
+    <p style="font-size: 0.875rem; color: #10b981; font-weight: 600; margin-top: 0.5rem;">
+      (this is activity/feed)
+    </p>
+  </div>
+  
+  <div class="hero-image" style="flex-shrink: 0;">
+    <img 
+      src="https://i.ibb.co.com/TDwQJFrS/pbp-tim-6c.png"
+      alt="Activity Feed Clean-up" 
+      style="width: 240px; height: 160px; object-fit: contain; border-radius: 12px"
+    >
+  </div>
+</section>
 
-                        <!-- Judul & Deskripsi -->
-                        <div>
-                            {% if act.title %}
-                                <h4 class="font-bold text-lg text-gray-800 mb-1">{{ act.title }}</h4>
-                            {% endif %}
-                            {% if act.description %}
-                                <p class="text-gray-600 text-sm leading-relaxed">{{ act.description }}</p>
-                            {% endif %}
-                        </div>
-
-                        <!-- Foto Kegiatan jika ada -->
-                        {% if act.photo %}
-                            <div class="rounded-lg overflow-hidden border">
-                                <img src="{{ act.photo }}" alt="Foto Kegiatan" class="w-full h-64 object-cover">
-                            </div>
-                        {% endif %}
-
-                        <!-- Interaksi Sosial -->
-                        <div class="pt-2 border-t border-gray-100 flex items-center space-x-6 text-sm text-gray-500">
-                            <span>❤️ {{ act.likes.count }} Suka</span>
-                            <span>💬 {{ act.comments.count }} Komentar</span>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <!-- Placeholder saat belum ada data -->
-            <div class="text-center py-12 bg-white rounded-xl border border-dashed border-gray-300">
-                <p class="text-gray-500 font-medium">Belum ada aktivitas yang dibagikan.</p>
-                <p class="text-xs text-gray-400 mt-1">Aktivitas clean-up komunitas akan muncul di halaman ini.</p>
-            </div>
-        {% endif %}
-    </main>
-</body>
-</html>
+<section class="steps">
+  <h2>How it works</h2>
+  <ol class="step-list">
+    <li>
+      <h3>Connect</h3>
+      <p>Link the accounts you want to clean up.</p>
+    </li>
+    <li>
+      <h3>Review</h3>
+      <p>We pull your old posts into a single review queue.</p>
+    </li>
+    <li>
+      <h3>Clean up</h3>
+      <p>Archive, delete, or keep — one at a time or in bulk.</p>
+    </li>
+  </ol>
+</section>
+{% endblock %}
