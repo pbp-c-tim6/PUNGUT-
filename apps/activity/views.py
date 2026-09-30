@@ -1,3 +1,11 @@
 from django.shortcuts import render
+from .models import ActivityLog
 
-# Create your views here.
+def activity_feed(request):
+    # Semua aktivitas terbaru beserta relasi user dan likes
+    activities = ActivityLog.objects.all().select_related('user').prefetch_related('likes', 'comments')
+    
+    context = {
+        'activities': activities,
+    }
+    return render(request, 'activity/feed.html', context)
