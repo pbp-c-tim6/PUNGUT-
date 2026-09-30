@@ -25,8 +25,9 @@ SECRET_KEY = 'django-insecure-$i6tlbka^8ro6f*o5)1_5!=m#*yobrs=817xnvw-p@=(3ogsq6
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["localhost","127.0.0.1","muhammad-sabri51-pungut.pws.cs.ui.ac.id",]
 
+CSRF_TRUSTED_ORIGINS = ["https://muhammad-sabri51-pungut.pws.cs.ui.ac.id"]
 
 # Application definition
 
@@ -40,6 +41,7 @@ INSTALLED_APPS = [
     'core',
     'apps.accounts',
     'apps.events',
+    'apps.gamification',
 ]
 
 MIDDLEWARE = [
@@ -119,7 +121,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 LOGIN_URL = 'apps.accounts:login'
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
 # Email
