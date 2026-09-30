@@ -26,4 +26,5 @@ urlpatterns = [
     path('gamification/', include('apps.gamification.urls')),
     path('events/', include('apps.events.urls')),
     path("", include("core.urls")),
+    path('maps/', include('apps.maps.urls')),
 ]

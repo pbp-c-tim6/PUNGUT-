@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Maps{% endblock %}
+
+{% block content %}
+
+<h1>Maps</h1>
+
+<p>
+    Find clean-up events and reported locations around you.
+</p>
+
+<h2>Search Location</h2>
+
+<form id="search-form">
+    <input
+        type="text"
+        id="location-search"
+        placeholder="Search location..."
+    >
+
+    <select id="category-filter">
+        <option value="">All categories</option>
+        <option value="Plastic">Plastic</option>
+        <option value="Organic">Organic</option>
+        <option value="Mixed">Mixed</option>
+        <option value="Other">Other</option>
+    </select>
+
+    <button type="submit">Search</button>
+</form>
+
+<h2>Map</h2>
+
+<div id="pungut-map" style="width: 100%; height: 500px;"></div>
+
+<p>
+    🔴 Location Report
+    &nbsp;&nbsp;
+    🟢 Cleanup Event
+</p>
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+{{ map_points|json_script:"map-points" }}
+
+<script>
+    const map = L.map("pungut-map").setView([-6.2, 106.816666], 12);
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+    const mapPoints = JSON.parse(
+        document.getElementById("map-points").textContent
+    );
+
+    const markers = [];
+
+    mapPoints.forEach(function(point) {
+        const marker = L.circleMarker(
+            [point.latitude, point.longitude],
+            {
+                color: point.type === "report" ? "red" : "green",
+                radius: 8
+            }
+        ).addTo(map);
+
+        if (point.type === "report") {
+            marker.bindPopup(
+                "<b>Location Report</b><br>" +
+                "Category: " + point.category + "<br>" +
+                "Urgency: " + point.urgency
+            );
+        } else {
+            marker.bindPopup(
+                "<b>" + point.title + "</b><br>" +
+                "Location: " + point.location
+            );
+        }
+
+        markers.push({
+            marker: marker,
+            search: point.search.toLowerCase(),
+            category: point.category || ""
+        });
+    });
+
+
+    document.getElementById("search-form").addEventListener(
+        "submit",
+        function(event) {
+            event.preventDefault();
+
+            const searchText = document
+                .getElementById("location-search")
+                .value
+                .toLowerCase()
+                .trim();
+
+            const category = document
+                .getElementById("category-filter")
+                .value
+                .toLowerCase();
+
+            if (searchText === "" && category === "") {
+                return;
+            }
+
+            const result = markers.find(function(item) {
+                const matchesSearch =
+                    searchText === "" ||
+                    item.search.includes(searchText);
+
+                const matchesCategory =
+                    category === "" ||
+                    item.category.toLowerCase() === category;
+
+                return matchesSearch && matchesCategory;
+            });
+
+            if (result) {
+                map.setView(result.marker.getLatLng(), 15);
+                result.marker.openPopup();
+            } else {
+                alert("Location not found.");
+            }
+        }
+    );
+</script>
+
+{% endblock %}

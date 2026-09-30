@@ -1,3 +1,22 @@
 from django.shortcuts import render
 
-# Create your views here.
+from apps.events.models import Event, LocationReport
+
+
+def map_home(request):
+    events = Event.objects.exclude(
+        latitude__isnull=True,
+        longitude__isnull=True,
+    )
+
+    reports = LocationReport.objects.exclude(
+        latitude__isnull=True,
+        longitude__isnull=True,
+    )
+
+    context = {
+        "events": events,
+        "reports": reports,
+    }
+
+    return render(request, "maps/map_home.html", context)

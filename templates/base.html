@@ -16,6 +16,7 @@
           <a href="{% url 'apps.gamification:leaderboard' %}"{% if request.resolver_match.url_name == 'leaderboard' %} aria-current="page"{% endif %}>Leaderboard</a>
           <a href="{% url 'apps.activity:feed' %}"{% if request.resolver_match.url_name == 'activity' %} aria-current="page"{% endif %}>Activity</a>
           <a href="{% url 'events:event_list' %}"{% if request.resolver_match.url_name == 'event_list' %} aria-current="page"{% endif %}>Events</a>
+          <a href="{% url 'maps:map_home' %}">Maps</a>
           {% if user.is_authenticated %}
           <span class="nav-user">{{ user.username }}</span>
           <a href="{% url 'apps.accounts:logout' %}">Logout</a>

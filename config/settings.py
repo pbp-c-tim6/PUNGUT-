@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     'apps.activity',
     'apps.events',
     'apps.gamification',
+    'apps.maps',
 ]
 
 MIDDLEWARE = [
