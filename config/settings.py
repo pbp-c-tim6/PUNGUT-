@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'core',
     'apps.accounts',
+    'apps.events',
     'apps.gamification',
 ]
 
@@ -119,6 +120,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+LOGIN_URL = 'apps.accounts:login'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
@@ -131,5 +133,5 @@ MAILERS = {
     },
 }
 
-#set default user model to custom user model
+# Set default user model to custom user model.
 AUTH_USER_MODEL = 'accounts.User'

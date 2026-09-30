@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Location Report{% endblock %}
+
+{% block content %}
+<div class="page-header detail-header">
+  <div>
+    <p class="eyebrow">Location Report</p>
+    <h1>{{ report.category|title }} Report</h1>
+  </div>
+  <div class="button-row">
+    {% if request.user == report.reporter %}
+      <a class="button" href="{% url 'events:report_update' report.pk %}">Edit</a>
+      <a class="button danger" href="{% url 'events:report_delete' report.pk %}">Delete</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="detail-card">
+  <p><strong>Reporter:</strong> {{ report.reporter }}</p>
+  <p><strong>Category:</strong> {{ report.category|title }}</p>
+  <p><strong>Urgency:</strong> {{ report.urgency|title }}</p>
+  {% if report.latitude and report.longitude %}
+    <p><strong>Coordinates:</strong> {{ report.latitude }}, {{ report.longitude }}</p>
+  {% else %}
+    <p><strong>Coordinates:</strong> Not provided</p>
+  {% endif %}
+  {% if report.photo %}
+    <p><strong>Photo:</strong> <a href="{{ report.photo }}">Open photo</a></p>
+  {% endif %}
+  <div class="description-box">
+    <h3>Description</h3>
+    <p>{{ report.description|default:'No description provided yet.' }}</p>
+  </div>
+</div>
+
+<div class="bottom-actions">
+  <a class="button" href="{% url 'events:report_list' %}">Back to Reports</a>
+</div>
+{% endblock %}

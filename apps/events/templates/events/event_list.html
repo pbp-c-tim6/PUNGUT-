@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}PUNGUT | Events{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">PUNGUT</p>
+    <h1>Events</h1>
+  </div>
+  <a class="button primary" href="{% url 'events:event_create' %}">Create Event</a>
+</div>
+
+<p class="lead">Temukan dan ikuti kegiatan clean-up yang sedang dibuka oleh komunitas PUNGUT.</p>
+
+<div class="toolbar">
+  <a class="button" href="{% url 'events:report_list' %}">Location Reports</a>
+</div>
+
+{% if events %}
+  <div class="card-grid">
+    {% for event in events %}
+      <article class="card">
+        <div class="card-topline">
+          <span class="badge">Event</span>
+          <span>{{ event.event_date|date:'d M Y, H:i' }}</span>
+        </div>
+        <h2><a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a></h2>
+        <p><strong>Location:</strong> {{ event.location_name }}</p>
+        <p><strong>Quota:</strong> {{ event.quota }}</p>
+        <p><strong>Organizer:</strong> {{ event.creator }}</p>
+        <p>{{ event.description|default:'No description yet.' }}</p>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p>Belum ada event clean-up.</p>
+  </div>
+{% endif %}
+{% endblock %}

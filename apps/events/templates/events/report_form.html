@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ title }}</h1>
+</div>
+
+<form method="post" class="form-card">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="button primary">Save</button>
+  <a class="button" href="{% if report %}{% url 'events:report_detail' report.pk %}{% else %}{% url 'events:report_list' %}{% endif %}">Cancel</a>
+</form>
+{% endblock %}
