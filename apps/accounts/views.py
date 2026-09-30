@@ -25,7 +25,7 @@ def login_user(request):
     if request.method == "POST" and form.is_valid():
         user = form.get_user()
         login(request, user)
-        response = redirect("core:show_home")
+        response = redirect("core:home")
         response.set_cookie('last_login', datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
         return response
 
@@ -37,7 +37,7 @@ def login_user(request):
 
 def logout_user(request):
     logout(request)
-    response = redirect("core:show_home")
+    response = redirect("core:home")
     response.delete_cookie('last_login')
     return response
 

@@ -14,6 +14,15 @@
         <nav class="site-nav" aria-label="Navigasi utama">
           <a href="{% url 'core:home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Beranda</a>
           <a href="{% url 'core:leaderboard' %}"{% if request.resolver_match.url_name == 'leaderboard' %} aria-current="page"{% endif %}>Leaderboard</a>
+          <a href="{% url 'apps.activity:feed' %}"{% if request.resolver_match.url_name == 'activity' %} aria-current="page"{% endif %}>Activity</a>
+          <a href="{% url 'events:event_list' %}"{% if request.resolver_match.url_name == 'event_list' %} aria-current="page"{% endif %}>Events</a>
+          {% if user.is_authenticated %}
+          <span class="nav-user">{{ user.username }}</span>
+          <a href="{% url 'apps.accounts:logout' %}">Logout</a>
+          {% else %}
+          <a href="{% url 'apps.accounts:login' %}"{% if request.resolver_match.url_name == 'login' %} aria-current="page"{% endif %}>Login</a>
+          <a href="{% url 'apps.accounts:register' %}"{% if request.resolver_match.url_name == 'register' %} aria-current="page"{% endif %}>Register</a>
+          {% endif %}
         </nav>
       </div>
     </header>
