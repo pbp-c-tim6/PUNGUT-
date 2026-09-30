@@ -23,6 +23,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('apps.accounts.urls')), 
     path('activity/', include('apps.activity.urls')),
+    path('gamification/', include('apps.gamification.urls')),
     path('events/', include('apps.events.urls')),
     path("", include("core.urls")),
 ]

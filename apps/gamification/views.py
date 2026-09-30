@@ -17,7 +17,7 @@ def leaderboard(request):
 
 	return render(
 		request,
-		"leaderboard.html",
+		"gamification/leaderboard.html",
 		{
 			"leaders": streaks,
 			"participant_count": streaks.count(),

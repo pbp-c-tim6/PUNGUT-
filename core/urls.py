@@ -6,5 +6,5 @@ app_name = "core"
 
 urlpatterns = [
     path("", show_home  , name="home"),
-    path("leaderboard/", leaderboard, name="leaderboard"),
+    path("gamification/leaderboard/", leaderboard, name="leaderboard"),
 ]
