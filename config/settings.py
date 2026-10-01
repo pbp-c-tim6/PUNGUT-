@@ -118,6 +118,7 @@ else:
 LOGIN_URL = 'apps.accounts:login'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
