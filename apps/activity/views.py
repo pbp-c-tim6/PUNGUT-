@@ -8,4 +8,4 @@ def activity_feed(request):
     context = {
         'activities': activities,
     }
-    return render(request, 'activity/feed.html', context)
+    return render(request, 'feed.html', context)
