@@ -7,7 +7,8 @@
     <title>{% block title %}Cleanup Social{% endblock %}</title>
     <link rel="stylesheet" href="{% static "style.css" %}" />
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
+    {% block site_header %}
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="{% url 'core:home' %}">Cleanup Social</a>
@@ -27,13 +28,16 @@
         </nav>
       </div>
     </header>
+    {% endblock %}
 
-    <main class="container">{% block content %}{% endblock %}</main>
+    <main class="container {% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
 
+    {% block site_footer %}
     <footer class="site-footer">
       <div class="container">
         <p>&copy; {% now "Y" %} Cleanup Social</p>
       </div>
     </footer>
+    {% endblock %}
   </body>
 </html>
