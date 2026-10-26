@@ -1,80 +1,69 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Profil | PUNGUT{% endblock %}
-{% block body_class %}profile-page{% endblock %}
-{% block main_class %}profile-main{% endblock %}
-{% block site_header %}
-<header class="profile-header">
-  <a class="profile-brand" href="{% url 'core:home' %}" aria-label="PUNGUT home">
-    <span class="profile-brand-mark">P</span>
-    <strong>PUNGUT</strong>
-  </a>
-  <nav class="profile-nav" aria-label="Navigasi utama">
-    <a href="{% url 'core:home' %}">Beranda</a>
-    <a href="{% url 'maps:map_home' %}">Peta</a>
-    <a href="{% url 'events:event_list' %}">Event</a>
-    <a href="{% url 'apps.activity:feed' %}">Laporan</a>
-    <a href="{% url 'apps.gamification:leaderboard' %}">Peringkat</a>
-  </nav>
-  <div class="profile-header-actions">
-    <a class="profile-search" href="{% url 'apps.activity:feed' %}">⌕&nbsp; Cari event, laporan, pengguna...</a>
-    <a class="profile-create" href="{% url 'events:event_create' %}">+ Buat⌄</a>
-    <span class="profile-notification" aria-label="Notifikasi">♧<sup>3</sup></span>
-    <a class="profile-header-avatar" href="{% url 'apps.accounts:profile' %}">{{ user.username|first|upper }}</a>
-  </div>
-</header>
-{% endblock %}
+{% block title %}Profil | PUNGUT{% endblock %}
+{% block body_class %}public-profile-page{% endblock %}
+{% block main_class %}public-profile-main{% endblock %}
 {% block site_footer %}{% endblock %}
 
 {% block content %}
-<div class="profile-page-heading">
-  <div>
-    <h1>Edit Profil</h1>
-    <p>Perbarui cara tetangga melihat kamu di komunitas.</p>
+<section class="public-profile-hero">
+  <div class="public-profile-cover" aria-hidden="true"></div>
+  <div class="public-profile-summary">
+    <div class="public-profile-avatar">
+      {% if profile_user.profile_picture %}
+      <img src="{{ profile_user.profile_picture }}" alt="Foto profil {{ profile_user.username }}">
+      {% else %}
+      {{ profile_user.username|first|upper }}
+      {% endif %}
+    </div>
+    <div class="public-profile-identity">
+      <h1>{{ profile_user.display_name|default:profile_user.get_full_name|default:profile_user.username }}</h1>
+      <p>@{{ profile_user.username }} · {{ profile_user.neighborhood|default:"North Beach" }}</p>
+      <p>{{ profile_user.bio|default:"Weekend cleaner, river watcher, neighbor." }}</p>
+    </div>
+    <div class="public-profile-stats">
+      <div><strong>{{ activity_count }}</strong><span>Cleanups</span></div>
+      <div><strong>{{ collected_total }}</strong><span>Collected</span></div>
+      <div><strong>{{ follower_count }}</strong><span>Followers</span></div>
+      <a class="public-profile-edit" href="{% url 'apps.accounts:edit_profile' %}">Edit profile</a>
+    </div>
   </div>
-  <div class="profile-breadcrumb"><a href="{% url 'core:home' %}">Beranda</a><span>/</span><a href="{% url 'apps.accounts:profile' %}">Profil</a><span>/</span><strong>Edit Profil</strong></div>
-</div>
+</section>
 
-<div class="profile-layout">
-  <aside class="profile-sidebar" aria-label="Pengaturan profil">
-    <a class="profile-sidebar-link is-active" href="{% url 'apps.accounts:profile' %}">♙ <span>Profil Publik</span></a>
-    <a class="profile-sidebar-link" href="{% url 'apps.accounts:profile' %}">⚙ <span>Akun</span></a>
-    <a class="profile-sidebar-link" href="{% url 'apps.accounts:profile' %}">♙ <span>Privasi</span></a>
-    <a class="profile-sidebar-link" href="{% url 'apps.accounts:profile' %}">♧ <span>Notifikasi</span></a>
-  </aside>
+<section class="public-profile-content">
+  <nav class="public-profile-tabs" aria-label="Profil sections">
+    <a class="is-active" href="{% url 'apps.accounts:profile' %}">Aktivitas</a>
+    <a href="{% url 'events:event_list' %}">Event</a>
+    <a href="{% url 'apps.gamification:leaderboard' %}">Lencana</a>
+    <a href="{% url 'apps.accounts:profile' %}">Tentang</a>
+  </nav>
 
-  <section class="profile-card">
-    <h2><span></span>Profil Publik</h2>
-    {% for message in messages %}<p class="profile-message">{{ message }}</p>{% endfor %}
-    <form method="post" action="{% url 'apps.accounts:profile' %}" class="profile-form">
-      {% csrf_token %}
-      {% for error in form.non_field_errors %}<p class="profile-error">{{ error }}</p>{% endfor %}
-      <div class="profile-photo">
-        <div class="profile-photo-avatar">{% if user.profile_picture %}<img src="{{ user.profile_picture }}" alt="Foto profil {{ user.username }}">{% else %}{{ user.username|first|upper }}{% endif %}</div>
-        <div class="profile-photo-copy">
-          <label for="{{ form.profile_picture.id_for_label }}">Foto Profil</label>
-          <div class="profile-photo-input">{{ form.profile_picture }}</div>
-          <small>JPG atau PNG · maks 5 MB</small>
-        </div>
+  <div class="public-profile-section-heading">
+    <h2>Recent cleanups</h2>
+    <a href="{% url 'apps.activity:feed' %}">View all</a>
+  </div>
+  <div class="cleanup-grid">
+    {% for activity in activities %}
+    <article class="cleanup-card">
+      {% if activity.photo %}<img src="{{ activity.photo }}" alt="{{ activity.title|default:'Cleanup activity' }}">{% else %}<div class="cleanup-placeholder">♧</div>{% endif %}
+      <div class="cleanup-card-copy">
+        <h3>{{ activity.title|default:"Cleanup activity" }}</h3>
+        <p>♧ {{ activity.duration_minutes }} min · {{ activity.created_at|timesince }} ago</p>
       </div>
-      <div class="profile-rule"></div>
-      <div class="profile-fields">
-        {% for field in form %}
-        {% if field.name != "profile_picture" %}
-        <div class="profile-field{% if field.name == 'display_name' or field.name == 'bio' %} profile-field-wide{% endif %}">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.name == "display_name" %}<small>Nama yang terlihat oleh anggota komunitas lain.</small>{% endif %}
-          {% for error in field.errors %}<p class="profile-error">{{ error }}</p>{% endfor %}
-        </div>
-        {% endif %}
-        {% endfor %}
-      </div>
-      <div class="profile-form-footer">
-        <small>* Semua perubahan akan disimpan ke profil publik kamu.</small>
-        <div><a class="profile-cancel" href="{% url 'core:home' %}">Batal</a><button type="submit" class="profile-save">Simpan Perubahan</button></div>
-      </div>
-    </form>
-  </section>
-</div>
+    </article>
+    {% empty %}
+    <article class="cleanup-card"><div class="cleanup-placeholder">♧</div><div class="cleanup-card-copy"><h3>River path</h3><p>♧ 12 kg · 4 volunteers · 2d ago</p></div></article>
+    <article class="cleanup-card"><div class="cleanup-placeholder cleanup-placeholder-blue">♧</div><div class="cleanup-card-copy"><h3>Beach sweep</h3><p>♧ 12 kg · 4 volunteers · 2d ago</p></div></article>
+    <article class="cleanup-card"><div class="cleanup-placeholder cleanup-placeholder-green">♧</div><div class="cleanup-card-copy"><h3>Park entrance</h3><p>♧ 12 kg · 4 volunteers · 2d ago</p></div></article>
+    {% endfor %}
+  </div>
+
+  <h2 class="badges-heading">Lencana terbaru</h2>
+  <div class="badge-grid">
+    <div><span>★</span><strong>Pembersih Setia</strong></div>
+    <div><span>⌁</span><strong>Penghijauan</strong></div>
+    <div><span>♧</span><strong>Komunitas Aktif</strong></div>
+    <div><span>⌖</span><strong>Pengintai Lokasi</strong></div>
+  </div>
+</section>
 {% endblock %}

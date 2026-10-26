@@ -107,5 +107,9 @@ class ProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
+        for field_name, field in self.fields.items():
             field.widget.attrs["class"] = "profile-input"
+
+            current_value = self.initial.get(field_name)
+            if current_value:
+                field.widget.attrs["placeholder"] = str(current_value)
