@@ -1,11 +1,12 @@
 import csv
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -343,3 +344,78 @@ def admin_export(request):
         )])
     return response
 
+
+
+MODERATION_TABS = {
+    "pending": Q(verification_status="pending", cleanup_status="cleaned"),
+    "high": Q(verification_status="pending", cleanup_status="cleaned", urgency="high"),
+    "rejected": Q(verification_status="rejected"),
+    "resolved": Q(verification_status="verified"),
+}
+MODERATION_LIMIT = 20
+
+
+def _format_age(delta):
+    hours, remainder = divmod(int(delta.total_seconds()), 3600)
+    return f"{hours}j {remainder // 60}m"
+
+
+@staff_member_required
+def admin_moderation(request):
+    status = request.GET.get("status", "pending")
+    if status not in MODERATION_TABS:
+        status = "pending"
+    sort = "newest" if request.GET.get("sort") == "newest" else "oldest"
+
+    counts = LocationReport.objects.aggregate(
+        **{key: Count("pk", filter=condition) for key, condition in MODERATION_TABS.items()}
+    )
+    reports = LocationReport.objects.filter(MODERATION_TABS[status]).select_related("reporter", "reviewed_by")
+    if status in ("pending", "high"):
+        ordering = [URGENCY_ORDER, "created_at" if sort == "oldest" else "-created_at"]
+    else:
+        ordering = ["reviewed_at" if sort == "oldest" else "-reviewed_at"]
+
+    now = timezone.now()
+    pending_dates = LocationReport.objects.filter(MODERATION_TABS["pending"]).values_list("created_at", flat=True)
+    ages = [now - created for created in pending_dates]
+    average_age = _format_age(sum(ages, timedelta()) / len(ages)) if ages else "-"
+
+    return render(
+        request,
+        "admin_moderation.html",
+        {
+            "reports": reports.order_by(*ordering)[:MODERATION_LIMIT],
+            "status": status,
+            "sort": sort,
+            "counts": counts,
+            "average_age": average_age,
+            "reviewed_today": LocationReport.objects.filter(reviewed_at__date=timezone.localdate()).count(),
+            "is_queue": status in ("pending", "high"),
+        },
+    )
+
+
+@staff_member_required
+@require_POST
+def admin_moderation_decide(request, pk, decision):
+    if decision not in ("verify", "reject"):
+        raise Http404
+    report = get_object_or_404(
+        LocationReport, pk=pk, verification_status="pending", cleanup_status="cleaned"
+    )
+    if report.reporter_id == request.user.pk:
+        messages.error(request, "Kamu tidak dapat memverifikasi laporanmu sendiri.")
+    elif decision == "verify" and not report.collected_weight_kg:
+        messages.error(request, f"LP-{report.pk} belum punya berat sampah, jadi belum bisa diverifikasi.")
+    else:
+        report.verification_status = "verified" if decision == "verify" else "rejected"
+        report.reviewed_at = timezone.now()
+        report.reviewed_by = request.user
+        report.save(update_fields=["verification_status", "reviewed_at", "reviewed_by", "updated_at"])
+        label = "diverifikasi" if decision == "verify" else "ditolak"
+        messages.success(request, f"Laporan LP-{report.pk} {label}.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("apps.gamification:admin_moderation")

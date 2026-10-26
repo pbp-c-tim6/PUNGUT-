@@ -2,6 +2,8 @@ from django.urls import path
 from .views import (
     admin_dashboard,
     admin_export,
+    admin_moderation,
+    admin_moderation_decide,
     badges,
     leaderboard,
     notification_open,
@@ -19,4 +21,6 @@ urlpatterns = [
     path('notifications/<int:pk>/open/', notification_open, name='notification_open'),
     path('dashboard/', admin_dashboard, name='admin_dashboard'),
     path('dashboard/export/', admin_export, name='admin_export'),
+    path('dashboard/moderation/', admin_moderation, name='admin_moderation'),
+    path('dashboard/moderation/<int:pk>/<str:decision>/', admin_moderation_decide, name='admin_moderation_decide'),
 ]

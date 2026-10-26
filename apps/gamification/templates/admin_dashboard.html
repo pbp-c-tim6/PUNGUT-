@@ -71,7 +71,7 @@
 <section class="lb-card">
   <div class="ad-card-head">
     <h2>Needs attention</h2>
-    <a class="ad-btn-soft" href="{% url 'admin:events_locationreport_changelist' %}">View moderation queue</a>
+    <a class="ad-btn-soft" href="{% url 'apps.gamification:admin_moderation' %}">View moderation queue</a>
   </div>
   {% if attention %}
   <div class="lb-table-wrap">
@@ -92,7 +92,7 @@
           <td><strong>{{ report.title|default:report.location_name|default:"Tanpa judul" }}</strong><br><span class="ad-muted">oleh {{ report.reporter.username }}</span></td>
           <td><span class="ad-tag ad-tag-{{ report.urgency }}">{{ report.get_urgency_display }}</span></td>
           <td class="ad-muted">{{ report.collected_weight_kg|floatformat:2 }} kg</td>
-          <td><a class="ad-btn-outline" href="{% url 'admin:events_locationreport_change' report.pk %}">Review</a></td>
+          <td><a class="ad-btn-outline" href="{% url 'apps.gamification:admin_moderation' %}#lp-{{ report.pk }}">Review</a></td>
         </tr>
         {% endfor %}
       </tbody>

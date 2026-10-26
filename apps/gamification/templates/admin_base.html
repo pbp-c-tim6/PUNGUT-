@@ -27,10 +27,15 @@
     <a href="{% url 'admin:accounts_user_changelist' %}">Pengguna</a>
     <a href="{% url 'admin:events_event_changelist' %}">Event</a>
     <a href="{% url 'admin:events_locationreport_changelist' %}">Laporan</a>
-    <a href="{% url 'admin:events_locationreport_changelist' %}">Moderasi</a>
+    <a href="{% url 'apps.gamification:admin_moderation' %}"{% if current == 'admin_moderation' %} aria-current="page"{% endif %}>Moderasi</a>
     {% endwith %}
   </nav>
-  <div class="ad-content">
+    <div class="ad-content">
+    {% if messages %}
+    <ul class="ad-messages" role="status">
+      {% for message in messages %}<li class="ad-message ad-message-{{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
     {% block admin_content %}{% endblock %}
   </div>
 </div>
