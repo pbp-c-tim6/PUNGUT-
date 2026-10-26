@@ -23,17 +23,40 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='locationreport',
             name='cleanup_status',
-            field=models.CharField(choices=[('reported', 'Belum dibersihkan'), ('cleaned', 'Sudah dilakukan clean-up')], default='reported', max_length=12),
+            field=models.CharField(
+                choices=[
+                    ('reported', 'Belum dibersihkan'),
+                    ('cleaned', 'Sudah dilakukan clean-up'),
+                ],
+                default='reported',
+                max_length=12,
+            ),
         ),
         migrations.AddField(
             model_name='locationreport',
             name='collected_weight_kg',
-            field=models.DecimalField(blank=True, decimal_places=2, max_digits=8, null=True, validators=[django.core.validators.MinValueValidator(0.01)]),
+            field=models.DecimalField(
+                blank=True,
+                decimal_places=2,
+                max_digits=8,
+                null=True,
+                validators=[django.core.validators.MinValueValidator(0.01)],
+            ),
         ),
         migrations.AddField(
             model_name='locationreport',
             name='event',
-            field=models.ForeignKey(blank=True, help_text='Referensi event; kontribusi tetap dihitung satu kali melalui laporan ini.', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cleanup_reports', to='events.event'),
+            field=models.ForeignKey(
+                blank=True,
+                help_text=(
+                    'Referensi event; kontribusi tetap dihitung satu kali '
+                    'melalui laporan ini.'
+                ),
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='cleanup_reports',
+                to='events.event',
+            ),
         ),
         migrations.AddField(
             model_name='locationreport',
@@ -43,7 +66,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='locationreport',
             name='photo_file',
-            field=models.FileField(blank=True, null=True, upload_to='reports/evidence/', validators=[apps.events.models.validate_report_photo]),
+            field=models.FileField(
+                blank=True,
+                null=True,
+                upload_to='reports/evidence/',
+                validators=[apps.events.models.validate_report_photo],
+            ),
         ),
         migrations.AddField(
             model_name='locationreport',
@@ -53,12 +81,24 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='locationreport',
             name='reviewed_by',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reviewed_location_reports', to=settings.AUTH_USER_MODEL),
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name='reviewed_location_reports',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='locationreport',
             name='submission_key',
-            field=models.CharField(blank=True, editable=False, max_length=36, null=True, unique=True),
+            field=models.CharField(
+                blank=True,
+                editable=False,
+                max_length=36,
+                null=True,
+                unique=True,
+            ),
         ),
         migrations.AddField(
             model_name='locationreport',
@@ -68,28 +108,79 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='locationreport',
             name='verification_status',
-            field=models.CharField(choices=[('pending', 'Pending'), ('verified', 'Verified'), ('rejected', 'Rejected')], default='pending', max_length=10),
+            field=models.CharField(
+                choices=[
+                    ('pending', 'Pending'),
+                    ('verified', 'Verified'),
+                    ('rejected', 'Rejected'),
+                ],
+                default='pending',
+                max_length=10,
+            ),
         ),
         migrations.AlterField(
             model_name='locationreport',
             name='category',
-            field=models.CharField(choices=[('mixed', 'Sampah Umum'), ('plastic', 'Sampah Plastik'), ('hazardous', 'Berbahaya'), ('waterway', 'Sungai / Pantai'), ('organic', 'Organik'), ('other', 'Lainnya')], default='mixed', max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('mixed', 'Sampah Umum'),
+                    ('plastic', 'Sampah Plastik'),
+                    ('hazardous', 'Berbahaya'),
+                    ('waterway', 'Sungai / Pantai'),
+                    ('organic', 'Organik'),
+                    ('other', 'Lainnya'),
+                ],
+                default='mixed',
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
             model_name='locationreport',
             name='urgency',
-            field=models.CharField(choices=[('low', 'Biasa'), ('medium', 'Segera'), ('high', 'Mendesak')], default='medium', max_length=10),
+            field=models.CharField(
+                choices=[
+                    ('low', 'Biasa'),
+                    ('medium', 'Segera'),
+                    ('high', 'Mendesak'),
+                ],
+                default='medium',
+                max_length=10,
+            ),
         ),
         migrations.AddConstraint(
             model_name='locationreport',
-            constraint=models.CheckConstraint(condition=models.Q(('collected_weight_kg__isnull', True), ('collected_weight_kg__gt', 0), _connector='OR'), name='report_weight_gt_zero'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ('collected_weight_kg__isnull', True),
+                    ('collected_weight_kg__gt', 0),
+                    _connector='OR',
+                ),
+                name='report_weight_gt_zero',
+            ),
         ),
         migrations.AddConstraint(
             model_name='locationreport',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('cleanup_status', 'reported'), _negated=True), ('collected_weight_kg__isnull', True), _connector='OR'), name='reported_no_weight'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('cleanup_status', 'reported'), _negated=True),
+                    ('collected_weight_kg__isnull', True),
+                    _connector='OR',
+                ),
+                name='reported_no_weight',
+            ),
         ),
         migrations.AddConstraint(
             model_name='locationreport',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('verification_status', 'verified'), _negated=True), models.Q(('cleanup_status', 'cleaned'), ('collected_weight_kg__gt', 0)), _connector='OR'), name='verified_has_weight'),
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(('verification_status', 'verified'), _negated=True),
+                    models.Q(
+                        ('cleanup_status', 'cleaned'),
+                        ('collected_weight_kg__gt', 0),
+                    ),
+                    _connector='OR',
+                ),
+                name='verified_has_weight',
+            ),
         ),
     ]

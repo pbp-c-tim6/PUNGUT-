@@ -1,9 +1,10 @@
-from django.conf import settings
-from django.db import models
-from django.core.validators import MinValueValidator
-from django.db.models import Q
-from django.core.exceptions import ValidationError
 from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import Q
 
 
 def validate_report_photo(upload):
@@ -14,14 +15,29 @@ def validate_report_photo(upload):
     header = upload.read(8)
     if hasattr(upload, 'seek'):
         upload.seek(position or 0)
-    valid = (extension in {'.jpg', '.jpeg'} and header.startswith(b'\xff\xd8\xff')) or (extension == '.png' and header.startswith(b'\x89PNG\r\n\x1a\n'))
+    valid = (
+        extension in {'.jpg', '.jpeg'}
+        and header.startswith(b'\xff\xd8\xff')
+    ) or (
+        extension == '.png'
+        and header.startswith(b'\x89PNG\r\n\x1a\n')
+    )
     if not valid:
         raise ValidationError('Pilih file gambar JPG atau PNG yang valid.')
 
 
 class Event(models.Model):
-    CATEGORY_CHOICES = [('beach', 'Pantai'), ('river', 'Sungai'), ('park', 'Taman kota'), ('forest', 'Hutan'), ('other', 'Lainnya')]
-    STATUS_CHOICES = [('published', 'Published'), ('draft', 'Draft')]
+    CATEGORY_CHOICES = [
+        ('beach', 'Pantai'),
+        ('river', 'Sungai'),
+        ('park', 'Taman kota'),
+        ('forest', 'Hutan'),
+        ('other', 'Lainnya'),
+    ]
+    STATUS_CHOICES = [
+        ('published', 'Published'),
+        ('draft', 'Draft'),
+    ]
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     creator = models.ForeignKey(
@@ -30,16 +46,38 @@ class Event(models.Model):
         related_name='created_events',
     )
     location_name = models.CharField(max_length=200, blank=True)
-    latitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        blank=True,
+        null=True,
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        blank=True,
+        null=True,
+    )
     event_date = models.DateTimeField(blank=True, null=True)
     event_end = models.DateTimeField(blank=True, null=True)
     quota = models.PositiveIntegerField(default=10)
-    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
+    category = models.CharField(
+        max_length=20,
+        choices=CATEGORY_CHOICES,
+        default='other',
+    )
     cover_image = models.FileField(upload_to='events/covers/', blank=True, null=True)
     organizer_notes = models.TextField(blank=True)
-    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='published')
-    participants = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='joined_events')
+    status = models.CharField(
+        max_length=12,
+        choices=STATUS_CHOICES,
+        default='published',
+    )
+    participants = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name='joined_events',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -66,8 +104,15 @@ class LocationReport(models.Model):
         ('high', 'Mendesak'),
     ]
 
-    CLEANUP_STATUS_CHOICES = [('reported', 'Belum dibersihkan'), ('cleaned', 'Sudah dilakukan clean-up')]
-    VERIFICATION_STATUS_CHOICES = [('pending', 'Pending'), ('verified', 'Verified'), ('rejected', 'Rejected')]
+    CLEANUP_STATUS_CHOICES = [
+        ('reported', 'Belum dibersihkan'),
+        ('cleaned', 'Sudah dilakukan clean-up'),
+    ]
+    VERIFICATION_STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('verified', 'Verified'),
+        ('rejected', 'Rejected'),
+    ]
 
     reporter = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -77,41 +122,136 @@ class LocationReport(models.Model):
     title = models.CharField(max_length=200, blank=True)
     location_name = models.CharField(max_length=255, blank=True)
     description = models.TextField(blank=True)
-    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='mixed')
+    category = models.CharField(
+        max_length=20,
+        choices=CATEGORY_CHOICES,
+        default='mixed',
+    )
     urgency = models.CharField(max_length=10, choices=URGENCY_CHOICES, default='medium')
-    latitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6, blank=True, null=True)
-    photo = models.CharField(max_length=500, blank=True, null=True, help_text='Optional photo URL or file path.')
-    photo_file = models.FileField(upload_to='reports/evidence/', blank=True, null=True, validators=[validate_report_photo])
-    cleanup_status = models.CharField(max_length=12, choices=CLEANUP_STATUS_CHOICES, default='reported')
-    collected_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, blank=True, null=True, validators=[MinValueValidator(0.01)])
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        blank=True,
+        null=True,
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        blank=True,
+        null=True,
+    )
+    photo = models.CharField(
+        max_length=500,
+        blank=True,
+        null=True,
+        help_text='Optional photo URL or file path.',
+    )
+    photo_file = models.FileField(
+        upload_to='reports/evidence/',
+        blank=True,
+        null=True,
+        validators=[validate_report_photo],
+    )
+    cleanup_status = models.CharField(
+        max_length=12,
+        choices=CLEANUP_STATUS_CHOICES,
+        default='reported',
+    )
+    collected_weight_kg = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(0.01)],
+    )
     cleanup_notes = models.TextField(blank=True)
-    verification_status = models.CharField(max_length=10, choices=VERIFICATION_STATUS_CHOICES, default='pending')
+    verification_status = models.CharField(
+        max_length=10,
+        choices=VERIFICATION_STATUS_CHOICES,
+        default='pending',
+    )
     reviewed_at = models.DateTimeField(blank=True, null=True)
-    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True, related_name='reviewed_location_reports')
-    event = models.ForeignKey(Event, on_delete=models.SET_NULL, blank=True, null=True, related_name='cleanup_reports', help_text='Referensi event; kontribusi tetap dihitung satu kali melalui laporan ini.')
-    submission_key = models.CharField(max_length=36, unique=True, blank=True, null=True, editable=False)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='reviewed_location_reports',
+    )
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='cleanup_reports',
+        help_text=(
+            'Referensi event; kontribusi tetap dihitung satu kali melalui laporan ini.'
+        ),
+    )
+    submission_key = models.CharField(
+        max_length=36,
+        unique=True,
+        blank=True,
+        null=True,
+        editable=False,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
         constraints = [
-            models.CheckConstraint(condition=Q(collected_weight_kg__isnull=True) | Q(collected_weight_kg__gt=0), name='report_weight_gt_zero'),
-            models.CheckConstraint(condition=~Q(cleanup_status='reported') | Q(collected_weight_kg__isnull=True), name='reported_no_weight'),
-            models.CheckConstraint(condition=~Q(verification_status='verified') | (Q(cleanup_status='cleaned') & Q(collected_weight_kg__gt=0)), name='verified_has_weight'),
+            models.CheckConstraint(
+                condition=(
+                    Q(collected_weight_kg__isnull=True)
+                    | Q(collected_weight_kg__gt=0)
+                ),
+                name='report_weight_gt_zero',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    ~Q(cleanup_status='reported')
+                    | Q(collected_weight_kg__isnull=True)
+                ),
+                name='reported_no_weight',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    ~Q(verification_status='verified')
+                    | (
+                        Q(cleanup_status='cleaned')
+                        & Q(collected_weight_kg__gt=0)
+                    )
+                ),
+                name='verified_has_weight',
+            ),
         ]
 
     def clean(self):
         super().clean()
         if self.cleanup_status == 'reported' and self.collected_weight_kg is not None:
-            raise ValidationError({'collected_weight_kg': 'Berat hanya dapat dicatat setelah clean-up dilakukan.'})
-        if self.verification_status == 'verified' and (self.cleanup_status != 'cleaned' or not self.collected_weight_kg):
-            raise ValidationError({'verification_status': 'Kontribusi hanya dapat diverifikasi setelah clean-up dan pencatatan berat.'})
+            raise ValidationError({
+                'collected_weight_kg': (
+                    'Berat hanya dapat dicatat setelah clean-up dilakukan.'
+                ),
+            })
+        if self.verification_status == 'verified' and (
+            self.cleanup_status != 'cleaned' or not self.collected_weight_kg
+        ):
+            raise ValidationError({
+                'verification_status': (
+                    'Kontribusi hanya dapat diverifikasi setelah clean-up '
+                    'dan pencatatan berat.'
+                ),
+            })
 
     @property
     def is_verified_contribution(self):
-        return self.cleanup_status == 'cleaned' and self.verification_status == 'verified' and self.collected_weight_kg is not None
+        return (
+            self.cleanup_status == 'cleaned'
+            and self.verification_status == 'verified'
+            and self.collected_weight_kg is not None
+        )
 
     def __str__(self):
         return f'{self.category.title()} report by {self.reporter.username}'
@@ -119,7 +259,11 @@ class LocationReport(models.Model):
 
 class EventComment(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='comments')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='event_comments')
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='event_comments',
+    )
     content = models.TextField(max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -128,9 +272,22 @@ class EventComment(models.Model):
 
 
 class EventCommentLike(models.Model):
-    comment = models.ForeignKey(EventComment, on_delete=models.CASCADE, related_name='likes')
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='event_comment_likes')
+    comment = models.ForeignKey(
+        EventComment,
+        on_delete=models.CASCADE,
+        related_name='likes',
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='event_comment_likes',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['comment', 'user'], name='unique_event_comment_like')]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['comment', 'user'],
+                name='unique_event_comment_like',
+            ),
+        ]

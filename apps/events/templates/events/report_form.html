@@ -1,197 +1,380 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'report.css' %}">{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'report.css' %}">
+{% endblock %}
 {% block title %}Buat Laporan Lokasi | PUNGUT{% endblock %}
 {% block body_class %}pungut-page report-page{% endblock %}
-{% block site_header %}{% include 'events/event_nav.html' with active='report' %}{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='report' %}
+{% endblock %}
 {% block main_class %}pungut-main report-main{% endblock %}
 {% block site_footer %}{% endblock %}
+
 {% block content %}
-<form class="report-card" method="post" enctype="multipart/form-data" id="location-report-form" novalidate>
-  {% csrf_token %}
-  {{ form.submission_key }}
-  <header class="report-heading">
-    <div><h1>Buat Laporan Lokasi</h1><p>Laporkan lokasi yang membutuhkan aksi bersih-bersih.</p></div>
-    <a class="report-btn report-outline" href="{% url 'events:report_list' %}">Tutup ×</a>
-  </header>
-  <div class="report-divider"></div>
+  <form
+    class="report-card"
+    method="post"
+    enctype="multipart/form-data"
+    id="location-report-form"
+    novalidate
+  >
+    {% csrf_token %}
+    {{ form.submission_key }}
 
-  <div class="report-columns">
-    <section class="report-fields" aria-label="Detail laporan">
-      <div class="report-field">
-        <label for="{{ form.title.id_for_label }}">Judul Laporan</label>
-        {{ form.title }}
-        {% for error in form.title.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
+    <header class="report-heading">
+      <div>
+        <h1>Buat Laporan Lokasi</h1>
+        <p>Laporkan lokasi yang membutuhkan aksi bersih-bersih.</p>
       </div>
-      <div class="report-field">
-        <label for="{{ form.location_name.id_for_label }}">Lokasi</label>
-        <div class="location-input"><span aria-hidden="true">⌖</span>{{ form.location_name }}</div>
-        {% for error in form.location_name.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-      </div>
-      <div class="report-field">
-        <label for="{{ form.description.id_for_label }}">Deskripsi</label>
-        {{ form.description }}
-        {% for error in form.description.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-      </div>
-      <div class="report-field">
-        <span class="report-label">Jenis Sampah</span>
-        {{ form.category }}
-        <div class="report-pills" data-radio-group="category" role="radiogroup" aria-label="Jenis Sampah">
-          <button type="button" class="report-pill" data-value="mixed" role="radio">Sampah Umum</button>
-          <button type="button" class="report-pill" data-value="plastic" role="radio">Sampah Plastik</button>
-          <button type="button" class="report-pill" data-value="hazardous" role="radio">Berbahaya</button>
-          <button type="button" class="report-pill" data-value="waterway" role="radio">Sungai / Pantai</button>
-        </div>
-        {% for error in form.category.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-      </div>
-      <div class="report-field">
-        <span class="report-label">Tingkat Urgensi</span>
-        {{ form.urgency }}
-        <div class="report-pills" data-radio-group="urgency" role="radiogroup" aria-label="Tingkat Urgensi">
-          <button type="button" class="report-pill" data-value="low" role="radio">Biasa</button>
-          <button type="button" class="report-pill" data-value="medium" role="radio">Segera</button>
-          <button type="button" class="report-pill" data-value="high" role="radio">Mendesak</button>
-        </div>
-        {% for error in form.urgency.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-      </div>
+      <a class="report-btn report-outline" href="{% url 'events:report_list' %}">
+        Tutup ×
+      </a>
+    </header>
+    <div class="report-divider"></div>
 
-      <section class="harvest-panel">
-        <span class="report-label">Hasil Pengumpulan Sampah</span>
-        {{ form.cleanup_status }}
-        <div class="report-pills cleanup-pills" data-radio-group="cleanup_status" role="radiogroup" aria-label="Status clean-up">
-          <button type="button" class="report-pill" data-value="reported" role="radio">Belum dibersihkan</button>
-          <button type="button" class="report-pill" data-value="cleaned" role="radio">Sudah dilakukan clean-up</button>
+    <div class="report-columns">
+      <section class="report-fields" aria-label="Detail laporan">
+        <div class="report-field">
+          <label for="{{ form.title.id_for_label }}">Judul Laporan</label>
+          {{ form.title }}
+          {% for error in form.title.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
         </div>
-        {% for error in form.cleanup_status.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-        <div class="report-field report-weight-field" id="weight-group">
-          <label for="{{ form.collected_weight_kg.id_for_label }}">Berat Sampah Terkumpul (kg)</label>
-          {{ form.collected_weight_kg }}
-          <small>Isi berat sampah yang sudah berhasil dikumpulkan, bukan perkiraan sampah yang masih berada di lokasi.</small>
-          {% for error in form.collected_weight_kg.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
+
+        <div class="report-field">
+          <label for="{{ form.location_name.id_for_label }}">Lokasi</label>
+          <div class="location-input">
+            <span aria-hidden="true">⌖</span>
+            {{ form.location_name }}
+          </div>
+          {% for error in form.location_name.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
         </div>
-        <div class="report-field report-weight-field" id="cleanup-notes-group">
-          <label for="{{ form.cleanup_notes.id_for_label }}">Keterangan hasil (opsional)</label>
-          {{ form.cleanup_notes }}
-          {% for error in form.cleanup_notes.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
+
+        <div class="report-field">
+          <label for="{{ form.description.id_for_label }}">Deskripsi</label>
+          {{ form.description }}
+          {% for error in form.description.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
         </div>
-        <p class="report-review-note">Kontribusi berat akan masuk peringkat setelah diverifikasi admin.</p>
+
+        <div class="report-field">
+          <span class="report-label">Jenis Sampah</span>
+          {{ form.category }}
+          <div
+            class="report-pills"
+            data-radio-group="category"
+            role="radiogroup"
+            aria-label="Jenis Sampah"
+          >
+            <button type="button" class="report-pill" data-value="mixed" role="radio">
+              Sampah Umum
+            </button>
+            <button type="button" class="report-pill" data-value="plastic" role="radio">
+              Sampah Plastik
+            </button>
+            <button type="button" class="report-pill" data-value="hazardous" role="radio">
+              Berbahaya
+            </button>
+            <button type="button" class="report-pill" data-value="waterway" role="radio">
+              Sungai / Pantai
+            </button>
+          </div>
+          {% for error in form.category.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <div class="report-field">
+          <span class="report-label">Tingkat Urgensi</span>
+          {{ form.urgency }}
+          <div
+            class="report-pills"
+            data-radio-group="urgency"
+            role="radiogroup"
+            aria-label="Tingkat Urgensi"
+          >
+            <button type="button" class="report-pill" data-value="low" role="radio">
+              Biasa
+            </button>
+            <button type="button" class="report-pill" data-value="medium" role="radio">
+              Segera
+            </button>
+            <button type="button" class="report-pill" data-value="high" role="radio">
+              Mendesak
+            </button>
+          </div>
+          {% for error in form.urgency.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <section class="harvest-panel">
+          <span class="report-label">Hasil Pengumpulan Sampah</span>
+          {{ form.cleanup_status }}
+          <div
+            class="report-pills cleanup-pills"
+            data-radio-group="cleanup_status"
+            role="radiogroup"
+            aria-label="Status clean-up"
+          >
+            <button type="button" class="report-pill" data-value="reported" role="radio">
+              Belum dibersihkan
+            </button>
+            <button type="button" class="report-pill" data-value="cleaned" role="radio">
+              Sudah dilakukan clean-up
+            </button>
+          </div>
+          {% for error in form.cleanup_status.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
+
+          <div class="report-field report-weight-field" id="weight-group">
+            <label for="{{ form.collected_weight_kg.id_for_label }}">
+              Berat Sampah Terkumpul (kg)
+            </label>
+            {{ form.collected_weight_kg }}
+            <small>
+              Isi berat sampah yang sudah berhasil dikumpulkan, bukan perkiraan sampah
+              yang masih berada di lokasi.
+            </small>
+            {% for error in form.collected_weight_kg.errors %}
+              <p class="report-error">{{ error }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="report-field report-weight-field" id="cleanup-notes-group">
+            <label for="{{ form.cleanup_notes.id_for_label }}">
+              Keterangan hasil (opsional)
+            </label>
+            {{ form.cleanup_notes }}
+            {% for error in form.cleanup_notes.errors %}
+              <p class="report-error">{{ error }}</p>
+            {% endfor %}
+          </div>
+          <p class="report-review-note">
+            Kontribusi berat akan masuk peringkat setelah diverifikasi admin.
+          </p>
+        </section>
       </section>
-    </section>
 
-    <section class="report-media" aria-label="Foto dan peta">
-      <div class="report-field">
-        <span class="report-label">Foto / Bukti</span>
-        {{ form.photo_file }}
-        <label class="upload-zone" id="upload-zone" for="{{ form.photo_file.id_for_label }}">
-          <img id="photo-preview" alt="Pratinjau foto bukti" {% if not report.photo_file %}hidden{% else %}src="{{ report.photo_file.url }}"{% endif %}>
-          <span class="upload-copy" id="upload-copy" {% if report.photo_file %}hidden{% endif %}><span class="upload-icon" aria-hidden="true">▧</span><b>UNGGAH FOTO</b><small>JPG, PNG, maks. 5MB</small></span>
-        </label>
-        {% for error in form.photo_file.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-        <label class="report-btn report-outline upload-action" for="{{ form.photo_file.id_for_label }}"><span aria-hidden="true">▣</span> Tambah Foto</label>
-        <p class="upload-feedback" id="upload-feedback" aria-live="polite"></p>
+      <section class="report-media" aria-label="Foto dan peta">
+        <div class="report-field">
+          <span class="report-label">Foto / Bukti</span>
+          {{ form.photo_file }}
+          <label
+            class="upload-zone"
+            id="upload-zone"
+            for="{{ form.photo_file.id_for_label }}"
+          >
+            <img
+              id="photo-preview"
+              alt="Pratinjau foto bukti"
+              {% if not report.photo_file %}
+                hidden
+              {% else %}
+                src="{{ report.photo_file.url }}"
+              {% endif %}
+            >
+            <span
+              class="upload-copy"
+              id="upload-copy"
+              {% if report.photo_file %}hidden{% endif %}
+            >
+              <span class="upload-icon" aria-hidden="true">▧</span>
+              <b>UNGGAH FOTO</b>
+              <small>JPG, PNG, maks. 5MB</small>
+            </span>
+          </label>
+          {% for error in form.photo_file.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
+          <label
+            class="report-btn report-outline upload-action"
+            for="{{ form.photo_file.id_for_label }}"
+          >
+            <span aria-hidden="true">▣</span> Tambah Foto
+          </label>
+          <p class="upload-feedback" id="upload-feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="report-field map-field">
+          <span class="report-label">Lokasi di Peta</span>
+          {{ form.latitude }}
+          {{ form.longitude }}
+          <p class="map-help">
+            Klik peta untuk menaruh pin, lalu seret pin untuk menyesuaikan titik.
+            Alamat di atas diisi secara manual.
+          </p>
+          <div id="report-map" class="report-map" aria-label="Peta pemilih lokasi"></div>
+          <div class="map-controls">
+            <span id="map-coordinate-status">Belum ada titik dipilih</span>
+            <a
+              id="google-maps-link"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              aria-disabled="true"
+            >
+              Buka di Google Maps ↗
+            </a>
+          </div>
+          {% for error in form.latitude.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
+          {% for error in form.longitude.errors %}
+            <p class="report-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="report-error report-form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="report-divider report-footer-divider"></div>
+
+    <footer class="report-footer">
+      <p>Lokasi perkiraan Anda akan dibagikan kepada relawan komunitas.</p>
+      <div>
+        <a class="report-btn report-outline" href="{% url 'events:report_list' %}">
+          Batal
+        </a>
+        <button class="report-btn report-submit" type="submit" id="submit-report">
+          Kirim Laporan
+        </button>
       </div>
-      <div class="report-field map-field">
-        <span class="report-label">Lokasi di Peta</span>
-        {{ form.latitude }}{{ form.longitude }}
-        <p class="map-help">Klik peta untuk menaruh pin, lalu seret pin untuk menyesuaikan titik. Alamat di atas diisi secara manual.</p>
-        <div id="report-map" class="report-map" aria-label="Peta pemilih lokasi"></div>
-        <div class="map-controls"><span id="map-coordinate-status">Belum ada titik dipilih</span><a id="google-maps-link" href="#" target="_blank" rel="noopener" aria-disabled="true">Buka di Google Maps ↗</a></div>
-        {% for error in form.latitude.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-        {% for error in form.longitude.errors %}<p class="report-error">{{ error }}</p>{% endfor %}
-      </div>
-    </section>
-  </div>
+    </footer>
+  </form>
 
-  {% if form.non_field_errors %}<div class="report-error report-form-errors">{{ form.non_field_errors }}</div>{% endif %}
-  <div class="report-divider report-footer-divider"></div>
-  <footer class="report-footer"><p>Lokasi perkiraan Anda akan dibagikan kepada relawan komunitas.</p><div><a class="report-btn report-outline" href="{% url 'events:report_list' %}">Batal</a><button class="report-btn report-submit" type="submit" id="submit-report">Kirim Laporan</button></div></footer>
-</form>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    (() => {
+      const form = document.getElementById('location-report-form');
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script>
-(() => {
-  const form = document.getElementById('location-report-form');
-  const setPill = (group, value) => {
-    const input = document.getElementById(`id_${group}`);
-    const container = document.querySelector(`[data-radio-group="${group}"]`);
-    if (!input || !container) return;
-    input.value = value;
-    container.querySelectorAll('.report-pill').forEach((button) => {
-      const active = button.dataset.value === value;
-      button.classList.toggle('is-selected', active);
-      button.setAttribute('aria-checked', active ? 'true' : 'false');
-    });
-    if (group === 'cleanup_status') updateWeightVisibility();
-  };
-  const updateWeightVisibility = () => {
-    const cleaned = document.getElementById('id_cleanup_status').value === 'cleaned';
-    document.getElementById('weight-group').hidden = !cleaned;
-    document.getElementById('cleanup-notes-group').hidden = !cleaned;
-    document.getElementById('id_collected_weight_kg').disabled = !cleaned;
-    document.getElementById('id_cleanup_notes').disabled = !cleaned;
-    if (!cleaned) {
-      document.getElementById('id_collected_weight_kg').value = '';
-      document.getElementById('id_cleanup_notes').value = '';
-    }
-  };
-  ['category', 'urgency', 'cleanup_status'].forEach((group) => {
-    const input = document.getElementById(`id_${group}`);
-    const container = document.querySelector(`[data-radio-group="${group}"]`);
-    container.querySelectorAll('.report-pill').forEach((button) => button.addEventListener('click', () => setPill(group, button.dataset.value)));
-    setPill(group, input.value || input.defaultValue);
-  });
+      const setPill = (group, value) => {
+        const input = document.getElementById(`id_${group}`);
+        const container = document.querySelector(`[data-radio-group="${group}"]`);
+        if (!input || !container) return;
 
-  const upload = document.getElementById('id_photo_file');
-  const preview = document.getElementById('photo-preview');
-  const uploadCopy = document.getElementById('upload-copy');
-  const uploadFeedback = document.getElementById('upload-feedback');
-  let previewUrl = null;
-  upload.addEventListener('change', () => {
-    const file = upload.files[0];
-    uploadFeedback.textContent = '';
-    if (!file) return;
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      uploadFeedback.textContent = 'Pilih foto JPG atau PNG dengan ukuran maksimal 5 MB.';
-      upload.value = '';
-      return;
-    }
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = URL.createObjectURL(file);
-    preview.src = previewUrl;
-    preview.hidden = false;
-    uploadCopy.hidden = true;
-    uploadFeedback.textContent = `${file.name} · pilih lagi untuk mengganti foto`;
-  });
+        input.value = value;
+        container.querySelectorAll('.report-pill').forEach((button) => {
+          const active = button.dataset.value === value;
+          button.classList.toggle('is-selected', active);
+          button.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
 
-  const latInput = document.getElementById('id_latitude');
-  const lonInput = document.getElementById('id_longitude');
-  const coordinateStatus = document.getElementById('map-coordinate-status');
-  const mapsLink = document.getElementById('google-maps-link');
-  const map = L.map('report-map').setView([-2.5, 118], 4);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
-  let marker = null;
-  const setMarker = (latlng) => {
-    if (!marker) marker = L.marker(latlng, {draggable: true}).addTo(map).on('dragend', () => setMarker(marker.getLatLng()));
-    else marker.setLatLng(latlng);
-    const lat = Number(latlng.lat).toFixed(6), lon = Number(latlng.lng).toFixed(6);
-    latInput.value = lat; lonInput.value = lon;
-    coordinateStatus.textContent = `${lat}, ${lon}`;
-    mapsLink.href = `https://www.google.com/maps?q=${lat},${lon}`;
-    mapsLink.setAttribute('aria-disabled', 'false');
-    mapsLink.classList.remove('is-disabled');
-  };
-  map.on('click', (event) => setMarker(event.latlng));
-  if (latInput.value && lonInput.value) {
-    const point = [Number(latInput.value), Number(lonInput.value)];
-    map.setView(point, 14); setMarker({lat: point[0], lng: point[1]});
-  }
+        if (group === 'cleanup_status') updateWeightVisibility();
+      };
 
-  form.addEventListener('submit', () => {
-    const button = document.getElementById('submit-report');
-    button.disabled = true;
-    button.textContent = 'Mengirim…';
-  });
-})();
-</script>
+      const updateWeightVisibility = () => {
+        const cleaned = document.getElementById('id_cleanup_status').value === 'cleaned';
+        document.getElementById('weight-group').hidden = !cleaned;
+        document.getElementById('cleanup-notes-group').hidden = !cleaned;
+        document.getElementById('id_collected_weight_kg').disabled = !cleaned;
+        document.getElementById('id_cleanup_notes').disabled = !cleaned;
+
+        if (!cleaned) {
+          document.getElementById('id_collected_weight_kg').value = '';
+          document.getElementById('id_cleanup_notes').value = '';
+        }
+      };
+
+      ['category', 'urgency', 'cleanup_status'].forEach((group) => {
+        const input = document.getElementById(`id_${group}`);
+        const container = document.querySelector(`[data-radio-group="${group}"]`);
+        container.querySelectorAll('.report-pill').forEach((button) => {
+          button.addEventListener('click', () => setPill(group, button.dataset.value));
+        });
+        setPill(group, input.value || input.defaultValue);
+      });
+
+      const upload = document.getElementById('id_photo_file');
+      const preview = document.getElementById('photo-preview');
+      const uploadCopy = document.getElementById('upload-copy');
+      const uploadFeedback = document.getElementById('upload-feedback');
+      let previewUrl = null;
+
+      upload.addEventListener('change', () => {
+        const file = upload.files[0];
+        uploadFeedback.textContent = '';
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+          uploadFeedback.textContent = 'Pilih foto JPG atau PNG dengan ukuran maksimal 5 MB.';
+          upload.value = '';
+          return;
+        }
+
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        preview.hidden = false;
+        uploadCopy.hidden = true;
+        uploadFeedback.textContent = `${file.name} · pilih lagi untuk mengganti foto`;
+      });
+
+      const latInput = document.getElementById('id_latitude');
+      const lonInput = document.getElementById('id_longitude');
+      const coordinateStatus = document.getElementById('map-coordinate-status');
+      const mapsLink = document.getElementById('google-maps-link');
+      const map = L.map('report-map').setView([-2.5, 118], 4);
+
+      L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors',
+        },
+      ).addTo(map);
+
+      let marker = null;
+      const setMarker = (latlng) => {
+        if (!marker) {
+          marker = L.marker(latlng, {draggable: true})
+            .addTo(map)
+            .on('dragend', () => setMarker(marker.getLatLng()));
+        } else {
+          marker.setLatLng(latlng);
+        }
+
+        const lat = Number(latlng.lat).toFixed(6);
+        const lon = Number(latlng.lng).toFixed(6);
+        latInput.value = lat;
+        lonInput.value = lon;
+        coordinateStatus.textContent = `${lat}, ${lon}`;
+        mapsLink.href = `https://www.google.com/maps?q=${lat},${lon}`;
+        mapsLink.setAttribute('aria-disabled', 'false');
+        mapsLink.classList.remove('is-disabled');
+      };
+
+      map.on('click', (event) => setMarker(event.latlng));
+      if (latInput.value && lonInput.value) {
+        const point = [Number(latInput.value), Number(lonInput.value)];
+        map.setView(point, 14);
+        setMarker({lat: point[0], lng: point[1]});
+      }
+
+      form.addEventListener('submit', () => {
+        const button = document.getElementById('submit-report');
+        button.disabled = true;
+        button.textContent = 'Mengirim…';
+      });
+    })();
+  </script>
 {% endblock %}

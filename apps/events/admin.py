@@ -13,14 +13,55 @@ class EventAdmin(admin.ModelAdmin):
 
 @admin.register(LocationReport)
 class LocationReportAdmin(admin.ModelAdmin):
-    list_display = ('title', 'reporter', 'category', 'urgency', 'cleanup_status', 'collected_weight_kg', 'verification_status', 'created_at')
-    list_filter = ('category', 'urgency', 'cleanup_status', 'verification_status', 'created_at')
+    list_display = (
+        'title',
+        'reporter',
+        'category',
+        'urgency',
+        'cleanup_status',
+        'collected_weight_kg',
+        'verification_status',
+        'created_at',
+    )
+    list_filter = (
+        'category',
+        'urgency',
+        'cleanup_status',
+        'verification_status',
+        'created_at',
+    )
     search_fields = ('title', 'location_name', 'description', 'reporter__username')
     readonly_fields = ('created_at', 'updated_at', 'reviewed_at', 'reviewed_by')
     fieldsets = (
-        ('Laporan', {'fields': ('reporter', 'title', 'location_name', 'description', 'category', 'urgency', 'latitude', 'longitude', 'photo_file', 'photo', 'event')}),
-        ('Hasil clean-up', {'fields': ('cleanup_status', 'collected_weight_kg', 'cleanup_notes')}),
-        ('Verifikasi kontribusi', {'fields': ('verification_status', 'reviewed_at', 'reviewed_by')}),
+        ('Laporan', {
+            'fields': (
+                'reporter',
+                'title',
+                'location_name',
+                'description',
+                'category',
+                'urgency',
+                'latitude',
+                'longitude',
+                'photo_file',
+                'photo',
+                'event',
+            ),
+        }),
+        ('Hasil clean-up', {
+            'fields': (
+                'cleanup_status',
+                'collected_weight_kg',
+                'cleanup_notes',
+            ),
+        }),
+        ('Verifikasi kontribusi', {
+            'fields': (
+                'verification_status',
+                'reviewed_at',
+                'reviewed_by',
+            ),
+        }),
         ('Waktu', {'fields': ('created_at', 'updated_at')}),
     )
 
@@ -30,7 +71,11 @@ class LocationReportAdmin(admin.ModelAdmin):
                 obj.verification_status = 'pending'
                 obj.reviewed_at = None
                 obj.reviewed_by = None
-                self.message_user(request, 'Kontributor tidak dapat memverifikasi laporannya sendiri.', messages.ERROR)
+                self.message_user(
+                    request,
+                    'Kontributor tidak dapat memverifikasi laporannya sendiri.',
+                    messages.ERROR,
+                )
             else:
                 obj.reviewed_at = timezone.now()
                 obj.reviewed_by = request.user

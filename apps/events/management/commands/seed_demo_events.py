@@ -12,12 +12,17 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if Event.objects.exists():
-            raise CommandError('Event sudah ada. Seed dibatalkan agar data existing tetap utuh.')
+            raise CommandError(
+                'Event sudah ada. Seed dibatalkan agar data existing tetap utuh.'
+            )
 
         User = get_user_model()
         organizer, created = User.objects.get_or_create(
             username='pungut_demo_organizer',
-            defaults={'display_name': 'PUNGUT Demo Community', 'email': 'demo@pungut.local'},
+            defaults={
+                'display_name': 'PUNGUT Demo Community',
+                'email': 'demo@pungut.local',
+            },
         )
         if created:
             organizer.set_unusable_password()
@@ -25,9 +30,32 @@ class Command(BaseCommand):
 
         today = timezone.localdate()
         samples = [
-            ('Demo: Bersih Pantai Bersama', 'Contoh event untuk melihat tampilan kartu dan detail. Ganti dengan event komunitas sungguhan.', 'Pantai Ancol, Jakarta', 'beach', 10, 9),
-            ('Demo: Aksi Bersih Tepi Sungai', 'Data contoh PUNGUT. Relawan berkumpul untuk membersihkan jalur tepi sungai.', 'Tepi Ciliwung, Jakarta Timur', 'river', 14, 8),
-            ('Demo: Bersih Taman Kota', 'Data contoh PUNGUT. Bawa sarung tangan dan botol minum sendiri.', 'Taman Kota, Bandung', 'park', 18, 12),
+            (
+                'Demo: Bersih Pantai Bersama',
+                'Contoh event untuk melihat tampilan kartu dan detail. '
+                'Ganti dengan event komunitas sungguhan.',
+                'Pantai Ancol, Jakarta',
+                'beach',
+                10,
+                9,
+            ),
+            (
+                'Demo: Aksi Bersih Tepi Sungai',
+                'Data contoh PUNGUT. Relawan berkumpul untuk membersihkan '
+                'jalur tepi sungai.',
+                'Tepi Ciliwung, Jakarta Timur',
+                'river',
+                14,
+                8,
+            ),
+            (
+                'Demo: Bersih Taman Kota',
+                'Data contoh PUNGUT. Bawa sarung tangan dan botol minum sendiri.',
+                'Taman Kota, Bandung',
+                'park',
+                18,
+                12,
+            ),
         ]
         for title, description, location, category, days, hour in samples:
             Event.objects.create(
@@ -36,9 +64,24 @@ class Command(BaseCommand):
                 creator=organizer,
                 location_name=location,
                 category=category,
-                event_date=timezone.make_aware(datetime.combine(today + timedelta(days=days), time(hour=hour))),
-                event_end=timezone.make_aware(datetime.combine(today + timedelta(days=days), time(hour=hour + 2))),
+                event_date=timezone.make_aware(
+                    datetime.combine(
+                        today + timedelta(days=days),
+                        time(hour=hour),
+                    ),
+                ),
+                event_end=timezone.make_aware(
+                    datetime.combine(
+                        today + timedelta(days=days),
+                        time(hour=hour + 2),
+                    ),
+                ),
                 quota=30,
                 status='published',
             )
-        self.stdout.write(self.style.SUCCESS('3 demo events ditambahkan. Hapus manual setelah pengujian bila diperlukan.'))
+        self.stdout.write(
+            self.style.SUCCESS(
+                '3 demo events ditambahkan. Hapus manual setelah pengujian '
+                'bila diperlukan.'
+            ),
+        )
