@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Buat Aktivitas - PUNGUT{% endblock %}
+
+{% block content %}
+<section class="activity-page-container">
+  <header class="activity-panel activity-form-heading">
+    <p class="activity-eyebrow">BAGIKAN KONTRIBUSIMU</p>
+    <h1>Buat Aktivitas Clean-Up</h1>
+    <p class="activity-intro">Catat kegiatanmu dan ceritakan aksi nyata yang kamu lakukan untuk lingkungan.</p>
+  </header>
+
+  <form method="post" class="activity-panel activity-form post-card">
+    {% csrf_token %}
+    <h2 style="margin-top: 0; margin-bottom: 20px;">Detail aktivitas</h2>
+    
+    {% for field in form %}
+      <div class="activity-field" style="margin-bottom: 16px;">
+        <label for="{{ field.id_for_label }}" style="display: block; font-weight: 600; margin-bottom: 6px;">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small style="color: #6b7280; display: block; margin-top: 4px;">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<p class="activity-error" style="color: #dc2626; margin: 4px 0 0 0;">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    
+    {% for error in form.non_field_errors %}
+      <p class="activity-error" style="color: #dc2626;">{{ error }}</p>
+    {% endfor %}
+
+    <div class="activity-form-actions" style="display: flex; gap: 12px; margin-top: 24px;">
+      <button class="btn-action" style="background-color: #214336; color: #fff;" type="submit">Bagikan aktivitas</button>
+      <a class="btn-action" href="{% url 'apps.activity:feed' %}">Batal</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

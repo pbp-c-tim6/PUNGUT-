@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ activity.title|default:"Detail Postingan" }} - PUNGUT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'activity/css/post_detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="post-detail-layout">
+  <!-- KOLOM KIRI (KONTEN UTAMA) -->
+  <main class="post-main-column">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{% url 'apps.activity:feed' %}">Beranda</a>
+      <span aria-hidden="true">›</span>
+      <span>Detail Postingan</span>
+    </nav>
+
+    <article class="post-card">
+      <header class="post-header">
+        <div class="post-author-info">
+          <span class="avatar">{{ activity.user.username|first|upper }}</span>
+          <div>
+            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
+            <span class="post-meta">{{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }}</span>
+          </div>
+        </div>
+        {% if activity.waste_collected %}
+          <span class="badge-weight">{{ activity.waste_collected }} kg</span>
+        {% endif %}
+      </header>
+
+      <h1 class="post-title">{{ activity.title }}</h1>
+      
+      {% if activity.description %}
+        <p class="post-desc">{{ activity.description|linebreaksbr }}</p>
+      {% endif %}
+
+      {% if activity.photo %}
+        <div class="post-media">
+          <span class="media-tag">📷 Foto Aksi Bersih</span>
+          <img src="{{ activity.photo }}" alt="{{ activity.title }}">
+        </div>
+      {% endif %}
+
+      <div class="post-summary-stats">
+        <span>💚 <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> warga mendukung</span>
+        <span>{{ comments|length }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan</span>
+      </div>
+
+      <div class="post-actions">
+        <!-- TOMBOL SUKA (AJAX) -->
+        <button 
+          type="button" 
+          id="btn-like" 
+          class="btn-action {% if user_has_liked %}is-liked{% endif %}"
+          data-url="{% url 'apps.activity:activity_like' activity.pk %}"
+          aria-label="Sukai postingan"
+        >
+          <span id="like-icon">{% if user_has_liked %}❤️{% else %}🤍{% endif %}</span>
+          <span id="like-text">{% if user_has_liked %}Disukai{% else %}Suka{% endif %}</span>
+        </button>
+
+        <!-- TOMBOL KOMENTAR (Auto Focus & Scroll) -->
+        <button 
+          type="button" 
+          class="btn-action" 
+          onclick="focusCommentInput()"
+        >
+          <span>💬</span>
+          <span>Komentar</span>
+        </button>
+
+        <!-- TOMBOL BAGIKAN (Web Share API / Copy Link) -->
+        <button 
+          type="button" 
+          class="btn-action" 
+          id="btn-share"
+          data-url="{% url 'apps.activity:activity_share' activity.pk %}"
+          data-title="{{ activity.title|default:'Aktivitas Clean-Up' }}"
+          onclick="handleShare(this.dataset.title)"
+        >
+          <span>↗</span>
+          <span>Bagikan</span>
+        </button>
+      </div>
+  </main>
+
+  <!-- KOLOM KANAN (SIDEBAR) -->
+  <aside class="post-sidebar">
+    <!-- KARTU DAMPAK KEBERSIHAN -->
+    <div class="impact-card">
+      <h3>🌱 Dampak Kebersihan</h3>
+      <div class="impact-metrics">
+        <div>
+          <strong>{{ activity.waste_collected|default:"8" }} kg</strong>
+          <small>dikumpulkan</small>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <strong>{{ activity.volunteers_count|default:"3" }}</strong>
+          <small>relawan</small>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <strong>{{ activity.distance_covered|default:"1.2" }} km</strong>
+          <small>terjangkau</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- KARTU DISKUSI KOMENTAR -->
+    <!-- KARTU DISKUSI KOMENTAR -->
+    <div class="comments-card">
+      <div class="comments-header">
+        <h3>Komentar</h3>
+        <span class="comment-badge">{{ activity.comment_count|default:comments|length }}</span>
+      </div>
+
+      <div class="comments-list">
+        {% for comment in comments %}
+          <div class="comment-item">
+            <span class="comment-avatar">{{ comment.user.username|slice:":2"|upper }}</span>
+            <div class="comment-body">
+              <div class="comment-bubble">
+                <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>
+                <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
+                <p>{{ comment.content }}</p>
+              </div>
+
+              <!-- AKSI BALAS & SUKA -->
+              <div class="comment-replies-action">
+                <button type="button" onclick="replyToComment('{{ comment.pk }}', '{{ comment.user.username }}')">Balas</button>
+                <button type="button" class="btn-like-comment" data-url="{% url 'apps.activity:comment_like' comment.pk %}">
+                  <span class="like-label">{% if user in comment.likes.all %}Batal Suka{% else %}Suka{% endif %}</span>
+                  {% if comment.likes.count > 0 %}
+                    (<span class="comment-like-count">{{ comment.likes.count }}</span>)
+                  {% endif %}
+                </button>
+              </div>
+
+              <!-- DAFTAR BALASAN (SUB-KOMENTAR) -->
+              {% if comment.replies.all %}
+                <div class="replies-list" style="margin-top: 10px; margin-left: 12px; border-left: 2px solid #e5e7eb; padding-left: 10px;">
+                  {% for reply in comment.replies.all %}
+                    <div class="comment-item" style="margin-bottom: 8px;">
+                      <span class="comment-avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">{{ reply.user.username|slice:":2"|upper }}</span>
+                      <div class="comment-body">
+                        <div class="comment-bubble">
+                          <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
+                          <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
+                          <p>{{ reply.content }}</p>
+                        </div>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <p class="empty-comments">Belum ada komentar.</p>
+        {% endfor %}
+      </div>
+
+      <!-- FORM KOMENTAR & BALASAN -->
+      <form method="post" action="{% url 'apps.activity:activity_detail' activity.pk %}" class="comment-form-inline">
+        {% csrf_token %}
+        <!-- Hidden input untuk menampung ID komentar yang dibalas -->
+        <input type="hidden" name="parent_id" id="reply-parent-id" value="">
+
+        <!-- Banner kecil saat mode balas aktif -->
+        <div id="replying-banner" style="display: none; background: #e5e7eb; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; justify-content: space-between; align-items: center;">
+          <span>Membalas <strong id="replying-user"></strong></span>
+          <button type="button" onclick="cancelReply()" style="background: none; border: none; color: #dc2626; cursor: pointer;">✕ Batal</button>
+        </div>
+
+        <label for="comment-input">Tambah komentar</label>
+        <textarea id="comment-input" name="content" placeholder="Tulis komentar kamu..." rows="2" required></textarea>
+        <button type="submit" class="btn-submit-comment">Kirim Komentar</button>
+      </form>
+    </div>
+  </aside>
+</div>
+
+<!-- SECTION POSTINGAN TERKAIT (BAWAH) -->
+<section class="related-posts-section">
+  <h2>Postingan Terkait</h2>
+  <div class="related-list">
+    {% for item in related_activities %}
+      <article class="related-item">
+        <img src="{{ item.photo }}" alt="{{ item.title }}" class="related-thumb">
+        <div class="related-details">
+          <h4>{{ item.title }}</h4>
+          <span class="related-meta">{{ item.created_at|timesince }} yang lalu · {{ item.location }}</span>
+          <p>{{ item.short_desc }}</p>
+        </div>
+        <a href="{% url 'apps.activity:activity_detail' item.pk %}" class="link-see">Lihat</a>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+  // Helper: Ambil CSRF Token dari cookie Django
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // 1. Logika Like / Suka (Asynchronous via Fetch API)
+  const btnLike = document.getElementById('btn-like');
+  if (btnLike) {
+    btnLike.addEventListener('click', function () {
+      const likeUrl = this.dataset.url;
+      const csrftoken = getCookie('csrftoken');
+
+      fetch(likeUrl, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrftoken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json'
+        }
+      })
+      .then(response => {
+        if (response.redirected) {
+          window.location.href = response.url;
+          return;
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (!data) return;
+        const iconSpan = document.getElementById('like-icon');
+        const textSpan = document.getElementById('like-text');
+        const summaryCount = document.getElementById('summary-like-count');
+
+        if (data.liked) {
+          iconSpan.textContent = '❤️';
+          textSpan.textContent = 'Disukai';
+          btnLike.classList.add('is-liked');
+        } else {
+          iconSpan.textContent = '🤍';
+          textSpan.textContent = 'Suka';
+          btnLike.classList.remove('is-liked');
+        }
+
+        if (summaryCount) {
+          summaryCount.textContent = data.total_likes;
+        }
+      })
+      .catch(err => console.error('Gagal memproses suka:', err));
+    });
+  }
+
+  // 2. Logika Scroll & Focus ke Form Komentar
+  function focusCommentInput() {
+    const input = document.getElementById('comment-input');
+    if (input) {
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus();
+    }
+  }
+
+  // 3. Logika Bagikan (Share Counter + Copy Link / Native Share)
+  function handleShare(postTitle) {
+  const currentUrl = window.location.href;
+  const shareBtn = document.getElementById('btn-share');
+  const shareEndpoint = shareBtn ? shareBtn.dataset.url : null;
+  const csrftoken = getCookie('csrftoken');
+
+  // Request pembaruan jumlah share ke server
+  if (shareEndpoint) {
+    fetch(shareEndpoint, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrftoken,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.success) {
+        const shareCountElem = document.getElementById('summary-share-count');
+        if (shareCountElem) shareCountElem.textContent = data.share_count;
+      }
+    })
+    .catch(err => console.error('Gagal mencatat bagikan:', err));
+  }
+
+  // Tampilkan antarmuka bawaan Web Share atau salin tautan
+  if (navigator.share) {
+    navigator.share({
+      title: postTitle,
+      text: 'Lihat aksi bersih lingkungan ini di PUNGUT!',
+      url: currentUrl,
+    }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(currentUrl).then(() => {
+      alert('Tautan postingan berhasil disalin ke clipboard!');
+    });
+  }
+}
+
+// Mekanisme Klik 'Balas'
+  function replyToComment(commentId, username) {
+    const parentInput = document.getElementById('reply-parent-id');
+    const replyingBanner = document.getElementById('replying-banner');
+    const replyingUser = document.getElementById('replying-user');
+    const textarea = document.getElementById('comment-input');
+
+    parentInput.value = commentId;
+    replyingUser.textContent = '@' + username;
+    replyingBanner.style.display = 'flex';
+
+    textarea.placeholder = 'Balas @' + username + '...';
+    textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    textarea.focus();
+  }
+
+  // Batal Balas
+  function cancelReply() {
+    const parentInput = document.getElementById('reply-parent-id');
+    const replyingBanner = document.getElementById('replying-banner');
+    const textarea = document.getElementById('comment-input');
+
+    parentInput.value = '';
+    replyingBanner.style.display = 'none';
+    textarea.placeholder = 'Tulis komentar kamu...';
+  }
+
+  // Mekanisme Suka pada Komentar (AJAX)
+  document.querySelectorAll('.btn-like-comment').forEach(button => {
+    button.addEventListener('click', function () {
+      const url = this.dataset.url;
+      const csrftoken = getCookie('csrftoken');
+      const label = this.querySelector('.like-label');
+
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrftoken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json'
+        }
+      })
+      .then(res => {
+        if (res.redirected) {
+          window.location.href = res.url;
+          return;
+        }
+        return res.json();
+      })
+      .then(data => {
+        if (!data) return;
+        label.textContent = data.liked ? 'Batal Suka' : 'Suka';
+        let countElem = this.querySelector('.comment-like-count');
+        if (data.total_likes > 0) {
+          if (!countElem) {
+            this.insertAdjacentHTML('beforeend', ' (<span class="comment-like-count">' + data.total_likes + '</span>)');
+          } else {
+            countElem.textContent = data.total_likes;
+          }
+        } else if (countElem) {
+          countElem.parentElement.remove();
+        }
+      })
+      .catch(err => console.error('Gagal like komentar:', err));
+    });
+  });
+</script>
+{% endblock %}
