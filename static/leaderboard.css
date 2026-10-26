@@ -1,2 +1,117 @@
-.leaderboard-hero{margin-bottom:1.2rem}.leaderboard-panel{margin:1rem 0 1.25rem;padding:1.5rem;background:#fff;border:1px solid #dce5db;border-radius:16px;box-shadow:0 6px 20px rgb(43 65 46 / 4%)}.leaderboard-section-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.2rem}.leaderboard-eyebrow{color:#78a08a;font-size:.7rem;font-weight:800;letter-spacing:.09em}.leaderboard-section-heading h2{margin:.2rem 0;color:#344f35;font-size:1.35rem}.leaderboard-section-heading p{margin:0;color:#829880;font-size:.88rem}.leaderboard-unit{padding:.45rem .75rem;border-radius:18px;background:#edf4ec;color:#547454;font-size:.8rem;font-weight:700}.leaderboard-table-wrap{overflow-x:auto}.impact-table{width:100%;border-collapse:collapse;text-align:left}.impact-table th{padding:.75rem .65rem;border-bottom:1px solid #e3ebe2;color:#849681;font-size:.73rem;letter-spacing:.04em;text-transform:uppercase}.impact-table td{padding:.85rem .65rem;border-bottom:1px solid #edf1eb;color:#506550;font-size:.9rem}.impact-table tbody tr:last-child td{border-bottom:0}.impact-table td strong,.impact-table td small{display:block}.impact-table td small{margin-top:.15rem;color:#92a28e;font-size:.76rem}.impact-table .weight-total{color:#304d35;font-size:1.05rem;font-weight:800;white-space:nowrap}.rank-badge{display:grid;width:2rem;height:2rem;place-items:center;border-radius:50%;background:#edf4ec;color:#466849;font-weight:800}.is-current-user{background:#f5f9f4}.leaderboard-empty{text-align:center!important;padding:2rem!important;color:#829880!important}.streak-panel{margin-top:1.25rem}
-@media(max-width:650px){.leaderboard-panel{padding:1rem}.leaderboard-section-heading{align-items:flex-start;flex-direction:column}.impact-table{min-width:560px}.leaderboard-empty{white-space:normal}}
+.leaderboard-hero {
+    margin-bottom:1.2rem
+}
+.leaderboard-panel {
+    margin:1rem 0 1.25rem;
+    padding:1.5rem;
+    background:#fff;
+    border:1px solid #dce5db;
+    border-radius:16px;
+    box-shadow:0 6px 20px rgb(43 65 46 / 4%)
+}
+.leaderboard-section-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:1rem;
+    margin-bottom:1.2rem
+}
+.leaderboard-eyebrow {
+    color:#78a08a;
+    font-size:.7rem;
+    font-weight:800;
+    letter-spacing:.09em
+}
+.leaderboard-section-heading h2 {
+    margin:.2rem 0;
+    color:#344f35;
+    font-size:1.35rem
+}
+.leaderboard-section-heading p {
+    margin:0;
+    color:#829880;
+    font-size:.88rem
+}
+.leaderboard-unit {
+    padding:.45rem .75rem;
+    border-radius:18px;
+    background:#edf4ec;
+    color:#547454;
+    font-size:.8rem;
+    font-weight:700
+}
+.leaderboard-table-wrap {
+    overflow-x:auto
+}
+.impact-table {
+    width:100%;
+    border-collapse:collapse;
+    text-align:left
+}
+.impact-table th {
+    padding:.75rem .65rem;
+    border-bottom:1px solid #e3ebe2;
+    color:#849681;
+    font-size:.73rem;
+    letter-spacing:.04em;
+    text-transform:uppercase
+}
+.impact-table td {
+    padding:.85rem .65rem;
+    border-bottom:1px solid #edf1eb;
+    color:#506550;
+    font-size:.9rem
+}
+.impact-table tbody tr:last-child td {
+    border-bottom:0
+}
+.impact-table td strong,.impact-table td small {
+    display:block
+}
+.impact-table td small {
+    margin-top:.15rem;
+    color:#92a28e;
+    font-size:.76rem
+}
+.impact-table .weight-total {
+    color:#304d35;
+    font-size:1.05rem;
+    font-weight:800;
+    white-space:nowrap
+}
+.rank-badge {
+    display:grid;
+    width:2rem;
+    height:2rem;
+    place-items:center;
+    border-radius:50%;
+    background:#edf4ec;
+    color:#466849;
+    font-weight:800
+}
+.is-current-user {
+    background:#f5f9f4
+}
+.leaderboard-empty {
+    text-align:center!important;
+    padding:2rem!important;
+    color:#829880!important
+}
+.streak-panel {
+    margin-top:1.25rem
+}
+@media(max-width:650px) {
+    .leaderboard-panel {
+        padding:1rem
+    }
+    .leaderboard-section-heading {
+        align-items:flex-start;
+        flex-direction:column
+    }
+    .impact-table {
+        min-width:560px
+    }
+    .leaderboard-empty {
+        white-space:normal
+    }
+}

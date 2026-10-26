@@ -16,7 +16,13 @@ def verified_waste_leaders():
             verification_status='verified',
             collected_weight_kg__gt=0,
         )
-        .values('reporter_id', 'reporter__username', 'reporter__display_name', 'reporter__first_name', 'reporter__last_name')
+        .values(
+            'reporter_id',
+            'reporter__username',
+            'reporter__display_name',
+            'reporter__first_name',
+            'reporter__last_name',
+        )
         .annotate(total_kg=Sum('collected_weight_kg'), contribution_count=Count('pk'))
         .order_by('-total_kg', 'reporter__username')
     )
@@ -28,13 +34,22 @@ def verified_waste_leaders():
         if row['total_kg'] != previous_total:
             rank = position
             previous_total = row['total_kg']
-        display_name = row['reporter__display_name'] or ' '.join(filter(None, [row['reporter__first_name'], row['reporter__last_name']])) or row['reporter__username']
-        leaders.append({
-            'user_id': row['reporter_id'],
-            'name': display_name,
-            'username': row['reporter__username'],
-            'total_kg': row['total_kg'],
-            'contribution_count': row['contribution_count'],
-            'rank': rank,
-        })
+        display_name = (
+            row['reporter__display_name']
+            or ' '.join(filter(None, [
+                row['reporter__first_name'],
+                row['reporter__last_name'],
+            ]))
+            or row['reporter__username']
+        )
+        leaders.append(
+            {
+                'user_id': row['reporter_id'],
+                'name': display_name,
+                'username': row['reporter__username'],
+                'total_kg': row['total_kg'],
+                'contribution_count': row['contribution_count'],
+                'rank': rank,
+            }
+        )
     return leaders

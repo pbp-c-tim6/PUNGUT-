@@ -16,7 +16,17 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='event',
             name='category',
-            field=models.CharField(choices=[('beach', 'Pantai'), ('river', 'Sungai'), ('park', 'Taman kota'), ('forest', 'Hutan'), ('other', 'Lainnya')], default='other', max_length=20),
+            field=models.CharField(
+                choices=[
+                    ('beach', 'Pantai'),
+                    ('river', 'Sungai'),
+                    ('park', 'Taman kota'),
+                    ('forest', 'Hutan'),
+                    ('other', 'Lainnya'),
+                ],
+                default='other',
+                max_length=20,
+            ),
         ),
         migrations.AddField(
             model_name='event',
@@ -31,21 +41,51 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='event',
             name='participants',
-            field=models.ManyToManyField(blank=True, related_name='joined_events', to=settings.AUTH_USER_MODEL),
+            field=models.ManyToManyField(
+                blank=True,
+                related_name='joined_events',
+                to=settings.AUTH_USER_MODEL,
+            ),
         ),
         migrations.AddField(
             model_name='event',
             name='status',
-            field=models.CharField(choices=[('published', 'Published'), ('draft', 'Draft')], default='published', max_length=12),
+            field=models.CharField(
+                choices=[('published', 'Published'), ('draft', 'Draft')],
+                default='published',
+                max_length=12,
+            ),
         ),
         migrations.CreateModel(
             name='EventComment',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                (
+                    'id',
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name='ID',
+                    ),
+                ),
                 ('content', models.TextField(max_length=1000)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='comments', to='events.event')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='event_comments', to=settings.AUTH_USER_MODEL)),
+                (
+                    'event',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='comments',
+                        to='events.event',
+                    ),
+                ),
+                (
+                    'user',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='event_comments',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 'ordering': ['created_at'],
@@ -54,13 +94,40 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='EventCommentLike',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                (
+                    'id',
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name='ID',
+                    ),
+                ),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('comment', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='likes', to='events.eventcomment')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='event_comment_likes', to=settings.AUTH_USER_MODEL)),
+                (
+                    'comment',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='likes',
+                        to='events.eventcomment',
+                    ),
+                ),
+                (
+                    'user',
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name='event_comment_likes',
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'constraints': [models.UniqueConstraint(fields=('comment', 'user'), name='unique_event_comment_like')],
+                'constraints': [
+                    models.UniqueConstraint(
+                        fields=('comment', 'user'),
+                        name='unique_event_comment_like',
+                    ),
+                ],
             },
         ),
     ]

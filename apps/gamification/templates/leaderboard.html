@@ -1,25 +1,110 @@
 {% extends 'base.html' %}
 {% load static %}
+
 {% block title %}Peringkat Komunitas | PUNGUT{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'leaderboard.css' %}">{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'leaderboard.css' %}">
+{% endblock %}
+
 {% block body_class %}pungut-page{% endblock %}
-{% block site_header %}{% include 'events/event_nav.html' with active='leaderboard' %}{% endblock %}
+
+{% block site_header %}
+    {% include 'events/event_nav.html' with active='leaderboard' %}
+{% endblock %}
+
 {% block main_class %}pungut-main{% endblock %}
 {% block site_footer %}{% endblock %}
+
 {% block content %}
-<section class="event-hero leaderboard-hero"><div><h1>Peringkat Komunitas</h1><p>Apresiasi untuk relawan yang menjaga lingkungan tetap bersih.</p></div></section>
-<section class="leaderboard-panel">
-  <div class="leaderboard-section-heading"><div><span class="leaderboard-eyebrow">KONTRIBUSI TERVERIFIKASI</span><h2>Berat Sampah Terkumpul</h2><p>Hanya hasil clean-up berstatus verified yang masuk peringkat.</p></div><span class="leaderboard-unit">Kilogram (kg)</span></div>
-  <div class="leaderboard-table-wrap"><table class="impact-table"><thead><tr><th>Peringkat</th><th>Relawan</th><th>Kontribusi terverifikasi</th><th>Total berat</th></tr></thead><tbody>
-    {% for entry in weight_leaders %}<tr {% if request.user.is_authenticated and entry.user_id == request.user.id %}class="is-current-user"{% endif %}><td><span class="rank-badge">{{ entry.rank }}</span></td><td><strong>{{ entry.name }}</strong><small>@{{ entry.username }}</small></td><td>{{ entry.contribution_count }} catatan</td><td class="weight-total">{{ entry.total_kg|floatformat:'-2' }} kg</td></tr>
-    {% empty %}<tr><td colspan="4" class="leaderboard-empty">Belum ada kontribusi terverifikasi. Catatan berat akan muncul setelah admin memeriksanya.</td></tr>{% endfor %}
-  </tbody></table></div>
-</section>
-<section class="leaderboard-panel streak-panel">
-  <div class="leaderboard-section-heading"><div><span class="leaderboard-eyebrow">KONSISTENSI RELAWAN</span><h2>Streak Clean-Up</h2><p>Peringkat streak yang sudah ada tetap ditampilkan terpisah.</p></div></div>
-  <div class="leaderboard-table-wrap"><table class="impact-table"><thead><tr><th>Peringkat</th><th>Relawan</th><th>Streak saat ini</th><th>Terpanjang</th></tr></thead><tbody>
-    {% for entry in streak_rows %}<tr {% if request.user.is_authenticated and entry.user_id == request.user.id %}class="is-current-user"{% endif %}><td><span class="rank-badge">{{ entry.rank }}</span></td><td><strong>{{ entry.name }}</strong></td><td>{{ entry.current_streak }} hari</td><td>{{ entry.longest_streak }} hari</td>
-    {% empty %}<tr><td colspan="4" class="leaderboard-empty">Belum ada streak aktif. Mulai aktivitas clean-up untuk tampil di sini.</td></tr>{% endfor %}
-  </tbody></table></div>
-</section>
+    <section class="event-hero leaderboard-hero">
+        <div>
+            <h1>Peringkat Komunitas</h1>
+            <p>Apresiasi untuk relawan yang menjaga lingkungan tetap bersih.</p>
+        </div>
+    </section>
+
+    <section class="leaderboard-panel">
+        <div class="leaderboard-section-heading">
+            <div>
+                <span class="leaderboard-eyebrow">KONTRIBUSI TERVERIFIKASI</span>
+                <h2>Berat Sampah Terkumpul</h2>
+                <p>Hanya hasil clean-up berstatus verified yang masuk peringkat.</p>
+            </div>
+            <span class="leaderboard-unit">Kilogram (kg)</span>
+        </div>
+
+        <div class="leaderboard-table-wrap">
+            <table class="impact-table">
+                <thead>
+                    <tr>
+                        <th>Peringkat</th>
+                        <th>Relawan</th>
+                        <th>Kontribusi terverifikasi</th>
+                        <th>Total berat</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in weight_leaders %}
+                        <tr {% if request.user.is_authenticated and entry.user_id == request.user.id %}class="is-current-user"{% endif %}>
+                            <td><span class="rank-badge">{{ entry.rank }}</span></td>
+                            <td>
+                                <strong>{{ entry.name }}</strong>
+                                <small>@{{ entry.username }}</small>
+                            </td>
+                            <td>{{ entry.contribution_count }} catatan</td>
+                            <td class="weight-total">
+                                {{ entry.total_kg|floatformat:'-2' }} kg
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="leaderboard-empty">
+                                Belum ada kontribusi terverifikasi. Catatan berat akan muncul setelah admin memeriksanya.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="leaderboard-panel streak-panel">
+        <div class="leaderboard-section-heading">
+            <div>
+                <span class="leaderboard-eyebrow">KONSISTENSI RELAWAN</span>
+                <h2>Streak Clean-Up</h2>
+                <p>Peringkat streak yang sudah ada tetap ditampilkan terpisah.</p>
+            </div>
+        </div>
+
+        <div class="leaderboard-table-wrap">
+            <table class="impact-table">
+                <thead>
+                    <tr>
+                        <th>Peringkat</th>
+                        <th>Relawan</th>
+                        <th>Streak saat ini</th>
+                        <th>Terpanjang</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in streak_rows %}
+                        <tr {% if request.user.is_authenticated and entry.user_id == request.user.id %}class="is-current-user"{% endif %}>
+                            <td><span class="rank-badge">{{ entry.rank }}</span></td>
+                            <td><strong>{{ entry.name }}</strong></td>
+                            <td>{{ entry.current_streak }} hari</td>
+                            <td>{{ entry.longest_streak }} hari</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="leaderboard-empty">
+                                Belum ada streak aktif. Mulai aktivitas clean-up untuk tampil di sini.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

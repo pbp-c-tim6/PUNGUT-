@@ -1,18 +1,28 @@
 {% extends 'base.html' %}
-
-{% block title %}Delete Report{% endblock %}
-
+{% load static %}
+{% block title %}Hapus Laporan | PUNGUT{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'report.css' %}"><link rel="stylesheet" href="{% static 'report-detail.css' %}">{% endblock %}
+{% block body_class %}pungut-page report-page{% endblock %}
+{% block site_header %}{% include 'events/event_nav.html' with active='report' %}{% endblock %}
+{% block main_class %}pungut-main report-main{% endblock %}
+{% block site_footer %}{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Delete Report</h1>
-</div>
-
-<div class="form-card">
-  <p>Are you sure you want to delete this location report?</p>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit" class="button danger">Delete</button>
-    <a class="button" href="{% url 'events:report_detail' report.pk %}">Cancel</a>
-  </form>
-</div>
+  <section class="report-delete-card">
+    <span class="report-eyebrow">KONFIRMASI</span>
+    <h1>Hapus laporan ini?</h1>
+    <p>
+      Laporan
+      <strong>{{ report.title|default:report.get_category_display }}</strong>
+      akan dihapus. Tindakan ini tidak dapat dibatalkan.
+    </p>
+    <form method="post" class="report-delete-actions">
+      {% csrf_token %}
+      <a class="report-btn report-outline" href="{% url 'events:report_detail' report.pk %}">
+        Batal
+      </a>
+      <button type="submit" class="report-btn report-delete-confirm">
+        Hapus Laporan
+      </button>
+    </form>
+  </section>
 {% endblock %}
