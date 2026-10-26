@@ -1,77 +1,81 @@
 {% extends 'base.html' %}
 
-{% block title %}Pungut - Community leaderboard{% endblock %}
+{% block title %}Pungut - Papan Peringkat{% endblock %}
+{% block body_class %}lb-body{% endblock %}
 
 {% block content %}
-<section class="card page-head">
-  <h1>Community leaderboard</h1>
-  <p>Celebrate neighbors making a measurable local impact.</p>
-</section>
+<div class="lb-page">
+  <section class="lb-card lb-head">
+    <h1>Papan Peringkat Komunitas</h1>
+    <p>Berikan apresiasi kepada warga sekitar yang telah membuat dampak nyata bagi lingkungan lokal!</p>
+  </section>
 
-<section class="card filters">
-  <div class="chips" role="tablist" aria-label="Periode">
-    <a class="chip {% if period == 'month' %}is-active{% endif %}" href="?period=month">This month</a>
-    <a class="chip {% if period == 'all' %}is-active{% endif %}" href="?period=all">All time</a>
-    <a class="chip {% if period == 'neighborhood' %}is-active{% endif %}" href="?period=neighborhood">My neighborhood</a>
-  </div>
-  <button class="btn" type="button">How scoring works</button>
-</section>
+  <nav class="lb-tabs" aria-label="Bagian peringkat">
+    <a class="lb-tab is-active" href="{% url 'apps.gamification:leaderboard' %}" aria-current="page">Leaderboard</a>
+    <a class="lb-tab" href="{% url 'apps.gamification:badges' %}">Badges</a>
+  </nav>
 
-{% if top_three %}
-<section class="card podium" aria-label="Tiga teratas">
-  {% with first=top_three.0 second=top_three.1 third=top_three.2 %}
-    {% if second %}
-    <div class="podium-slot second">
-      <span class="avatar">{{ second.initials }}</span>
-      <strong class="p-name">{{ second.name }}</strong>
-      <span class="p-pts">{{ second.points }} pts</span>
-      <div class="podium-block">2</div>
+  <section class="lb-card lb-filters">
+    <div class="lb-chips" aria-label="Periode">
+      <a class="lb-chip{% if period == 'month' %} is-active{% endif %}" href="?period=month">Bulan ini</a>
+      <a class="lb-chip{% if period == 'all' %} is-active{% endif %}" href="?period=all">Semua Periode</a>
+      <a class="lb-chip{% if period == 'neighborhood' %} is-active{% endif %}" href="?period=neighborhood">Lingkungan Saya</a>
     </div>
-    {% endif %}
+    <details class="lb-help">
+      <summary>Cara kerja penilaian?</summary>
+      <p>Poin dihitung dari bobot sampah (kg) yang terkumpul dalam event clean-up. Setiap 1 kg bernilai 1 poin.</p>
+    </details>
+  </section>
 
-    <div class="podium-slot first">
-      <span class="avatar">{{ first.initials }}</span>
-      <strong class="p-name">{{ first.name }}</strong>
-      <span class="p-pts">{{ first.points }} pts</span>
-      <div class="podium-block">1</div>
+  {% if rows %}
+  <section class="lb-card lb-podium" aria-label="Tiga teratas">
+    {% for entry in top_three %}
+    <div class="lb-podium-slot lb-place-{{ entry.rank }}">
+      <span class="lb-avatar">{{ entry.initials }}</span>
+      <strong class="lb-podium-name">{{ entry.name }}</strong>
+      <span class="lb-podium-pts">{{ entry.points }} pts</span>
+      <div class="lb-podium-step">{{ entry.rank }}</div>
     </div>
+    {% endfor %}
+  </section>
 
-    {% if third %}
-    <div class="podium-slot third">
-      <span class="avatar">{{ third.initials }}</span>
-      <strong class="p-name">{{ third.name }}</strong>
-      <span class="p-pts">{{ third.points }} pts</span>
-      <div class="podium-block">3</div>
+  {% if rows|length > 3 %}
+  <section class="lb-card">
+    <div class="lb-table-wrap">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th scope="col">Peringkat</th>
+            <th scope="col">Member</th>
+            <th scope="col" class="lb-col-cleanups">Cleanups</th>
+            <th scope="col">Impact</th>
+            <th scope="col">Poin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in rows|slice:"3:" %}
+          <tr{% if entry.user_id == request.user.id %} class="is-me"{% endif %}>
+            <td class="lb-rank">{{ entry.rank }}</td>
+            <td>
+              <span class="lb-member">
+                <span class="lb-avatar lb-avatar-sm">{{ entry.initials }}</span>
+                <span class="lb-member-name">{{ entry.name }}</span>
+              </span>
+            </td>
+            <td class="lb-col-cleanups">{{ entry.cleanups }} cleanups</td>
+            <td>{{ entry.impact_kg|floatformat:0 }} kg</td>
+            <td>{{ entry.points }} pts</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    {% endif %}
-  {% endwith %}
-</section>
-{% endif %}
-
-<section class="card table-card">
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Rank</th>
-        <th scope="col">Member</th>
-        <th scope="col">Cleanups</th>
-        <th scope="col">Impact</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for entry in rows %}
-      <tr {% if entry.user_id == request.user.id %}class="is-me"{% endif %}>
-        <td class="rank">{{ entry.rank }}</td>
-        <td class="member">{{ entry.name }}</td>
-        <td>{{ entry.cleanups }} cleanups</td>
-        <td>{{ entry.impact_kg }} kg</td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="4">Belum ada aktivitas. Jadi yang pertama memposting cleanup!</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+  </section>
+  {% endif %}
+  {% else %}
+  <section class="lb-card lb-empty">
+    <p>Belum ada aktivitas di periode ini. Jadi yang pertama ikut clean-up!</p>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}
