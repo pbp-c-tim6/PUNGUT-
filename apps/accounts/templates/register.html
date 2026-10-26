@@ -1,34 +1,53 @@
-{% extends "base.html" %} {% block meta %}
-<title>Register - {{ name }}</title>
-{% endblock meta %} {% block content %}
-<main>
-  <section class="experience-section">
-    <div class="container">
-      <h1>Buat Akun</h1>
-      <form
-        method="post"
-        action="{% url 'apps.accounts:register' %}"
-        class="project-form"
-      >
-        {% csrf_token %} {% for error in form.non_field_errors %}
-        <p class="form-error">{{ error }}</p>
-        {% endfor %} {% for field in form %}
-        <div class="form-group">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }} {% if field.help_text %}
-          <div class="form-help">{{ field.help_text }}</div>
-          {% endif %} {% for error in field.errors %}
-          <p class="form-error">{{ error }}</p>
-          {% endfor %}
-        </div>
-        {% endfor %}
-        <button type="submit" class="button">Daftar</button>
-      </form>
-      <p>
-        Sudah punya akun?
-        <a href="{% url 'apps.accounts:login' %}">Login di sini</a>.
-      </p>
+{% extends "base.html" %}
+
+{% block title %}Buat Akun | PUNGUT{% endblock %}
+{% block body_class %}auth-page auth-register{% endblock %}
+{% block main_class %}auth-main{% endblock %}
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-visual" aria-label="Bergabung dengan PUNGUT">
+    <a class="auth-brand" href="{% url 'core:home' %}">
+      <span class="auth-brand-mark">P</span>
+      <span><strong>PUNGUT</strong><small>BERSAMA UNTUK LINGKUNGAN YANG LEBIH BAIK</small></span>
+    </a>
+    <div class="auth-visual-copy">
+      <h1>Bergabung dengan<br>komunitas PUNGUT</h1>
+      <p>Mulai perjalananmu untuk lingkungan yang lebih bersih dan bermakna bersama.</p>
+      <ul class="auth-benefits">
+        <li>Buat event kebersihan bersama</li>
+        <li>Gabung dengan komunitas lokal</li>
+        <li>Buat perubahan bersama</li>
+      </ul>
     </div>
   </section>
-</main>
-{% endblock content %}
+
+  <section class="auth-panel">
+    <div class="auth-card register-card">
+      <h2>Buat Akun</h2>
+      <p class="auth-subtitle">Daftar baru kami untuk bergabung bersama komunitas.<br>Sudah punya akun? <a href="{% url 'apps.accounts:login' %}">Masuk di sini</a></p>
+      <div class="auth-rule"></div>
+      <form method="post" action="{% url 'apps.accounts:register' %}" class="auth-form">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
+        <div class="auth-register-grid">
+          {% for field in form %}
+          <div class="auth-field{% if field.name == 'email' or field.name == 'display_name' or field.name == 'bio' or field.name == 'profile_picture' or field.name == 'password1' or field.name == 'password2' %} auth-field-wide{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="auth-help">{{ field.help_text|safe }}</div>{% endif %}
+            {% for error in field.errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <label class="auth-consent"><input type="checkbox" required> <span>Saya menyetujui panduan komunitas dan syarat penggunaan.</span></label>
+        <button type="submit" class="auth-submit">Daftar Sekarang</button>
+      </form>
+      <div class="auth-or"><span>atau</span></div>
+      <button type="button" class="auth-google" disabled aria-disabled="true"><span>G</span> Lanjutkan dengan Google</button>
+    </div>
+  </section>
+</div>
+{% endblock %}

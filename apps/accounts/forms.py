@@ -62,3 +62,54 @@ class LoginForm(AuthenticationForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "form-control")
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = (
+            "first_name",
+            "last_name",
+            "display_name",
+            "bio",
+            "neighborhood",
+            "website",
+            "profile_picture",
+        )
+        labels = {
+            "first_name": "Nama Depan",
+            "last_name": "Nama Belakang",
+            "display_name": "Nama Tampilan",
+            "bio": "Bio",
+            "neighborhood": "Kawasan / Kelurahan",
+            "website": "Website / Sosial Media",
+            "profile_picture": "Foto Profil",
+        }
+        widgets = {
+            "first_name": forms.TextInput(attrs={"placeholder": "Nama depan"}),
+            "last_name": forms.TextInput(attrs={"placeholder": "Nama belakang"}),
+            "display_name": forms.TextInput(attrs={"placeholder": "Nama Lengkap"}),
+            "bio": forms.Textarea(
+                attrs={
+                    "placeholder": "Ceritakan apa yang memotivasimu dalam kegiatan bersih-bersih...",
+                    "rows": 4,
+                    "maxlength": 160,
+                }
+            ),
+            "neighborhood": forms.TextInput(
+                attrs={"placeholder": "Contoh: Menteng, Jakarta Pusat"}
+            ),
+            "website": forms.URLInput(attrs={"placeholder": "https://"}),
+            "profile_picture": forms.URLInput(
+                attrs={"placeholder": "https://contoh.com/foto.jpg"}
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field_name, field in self.fields.items():
+            field.widget.attrs["class"] = "profile-input"
+
+            current_value = self.initial.get(field_name)
+            if current_value:
+                field.widget.attrs["placeholder"] = str(current_value)
