@@ -1,38 +1,7 @@
-{% extends 'base.html' %}
-
-{% block title %}{{ event.title }}{% endblock %}
-
-{% block content %}
-<div class="page-header detail-header">
-  <div>
-    <p class="eyebrow">Event Details</p>
-    <h1>{{ event.title }}</h1>
-  </div>
-  <div class="button-row">
-    {% if request.user == event.creator %}
-      <a class="button" href="{% url 'events:event_update' event.pk %}">Edit</a>
-      <a class="button danger" href="{% url 'events:event_delete' event.pk %}">Delete</a>
-    {% endif %}
-  </div>
-</div>
-
-<div class="detail-card">
-  <p><strong>Location:</strong> {{ event.location_name }}</p>
-  <p><strong>Date:</strong> {{ event.event_date|date:'D, d M Y H:i' }}</p>
-  <p><strong>Quota:</strong> {{ event.quota }}</p>
-  <p><strong>Organizer:</strong> {{ event.creator }}</p>
-  {% if event.latitude and event.longitude %}
-    <p><strong>Coordinates:</strong> {{ event.latitude }}, {{ event.longitude }}</p>
-  {% else %}
-    <p><strong>Coordinates:</strong> Not provided</p>
-  {% endif %}
-  <div class="description-box">
-    <h3>Description</h3>
-    <p>{{ event.description|default:'No description provided yet.' }}</p>
-  </div>
-</div>
-
-<div class="bottom-actions">
-  <a class="button" href="{% url 'events:event_list' %}">Back to Events</a>
-</div>
+{% extends 'base.html' %}{% block title %}{{ event.title }} | PUNGUT{% endblock %}{% block body_class %}pungut-page{% endblock %}{% block site_header %}{% include 'events/event_nav.html' with active='event' %}{% endblock %}{% block main_class %}pungut-main{% endblock %}{% block site_footer %}{% endblock %}{% block content %}
+<div class="event-breadcrumb"><a href="{% url 'events:event_list' %}">Event</a> › <b>{{ event.title }}</b></div>
+<section class="detail-hero"><div class="detail-cover">{% if event.cover_image %}<img src="{{ event.cover_image.url }}" alt="Foto {{ event.title }}">{% else %}<div class="cover-placeholder">PUNGUT · AKSI BERSIH</div>{% endif %}<span class="category-badge">{{ event.get_category_display }}</span></div><div class="detail-main"><div class="detail-copy"><span class="detail-date">{% if event.event_date %}{{ event.event_date|date:'D d M'|upper }} · {{ event.event_date|date:'H:i' }}{% if event.event_end %}–{{ event.event_end|date:'H:i' }}{% endif %} WIB{% else %}DRAF EVENT{% endif %}</span><h1>{{ event.title|default:'Event tanpa judul' }}</h1><p class="detail-meta">⌖ {{ event.location_name|default:'Lokasi belum ditentukan' }}　♧ {{ event.participant_count }} peserta</p><p>{{ event.description }}</p><span class="tag">{{ event.get_category_display }}</span></div><aside class="join-panel"><div class="organizer"><span class="organizer-avatar">{{ event.creator.username|first|upper }}</span><span><small>Diselenggarakan oleh</small><b>{{ event.creator.display_name|default:event.creator.username }}</b></span></div>{% if event.status == 'published' %}{% if joined %}<button class="event-btn primary full" disabled>✓ Sudah Bergabung</button>{% elif event.participant_count >= event.quota %}<button class="event-btn secondary full" disabled>Kuota Penuh</button>{% else %}<form method="post" action="{% url 'events:event_join' event.pk %}">{% csrf_token %}<button class="event-btn primary full">Ikut Event</button></form>{% endif %}<button class="event-btn secondary full" type="button" onclick="navigator.clipboard.writeText(location.href);this.textContent='Link tersalin'">Bagikan Event</button>{% endif %}<div class="event-stats"><span><b>{{ event.participant_count }}</b>Peserta</span><span><b>{{ event.quota }}</b>Kuota</span><span><b>{{ available_slots }}</b>Slot tersedia</span></div></aside></div></section>
+<div class="detail-columns"><section class="detail-info"><div class="detail-tabs" role="tablist"><button class="active" data-tab="about">Tentang</button><button data-tab="details">Detail</button><button data-tab="location">Lokasi</button><button data-tab="gallery">Galeri</button></div><div class="tab-content active" id="about"><h2>Tentang Event</h2><p>{{ event.description|default:'Informasi kegiatan akan ditambahkan penyelenggara.'|linebreaksbr }}</p><div class="info-row"><span>◷</span><b>{{ event.event_date|date:'l, d F Y · H:i' }}</b></div><div class="info-row"><span>⌖</span><b>{{ event.location_name }}</b></div><div class="map-preview">{% if event.latitude and event.longitude %}<a target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ event.latitude }},{{ event.longitude }}">Buka di Google Maps ↗</a>{% else %}<span>Koordinat lokasi belum tersedia</span>{% endif %}</div></div><div class="tab-content" id="details"><h2>Detail kegiatan</h2><p>{{ event.organizer_notes|default:'Belum ada catatan tambahan dari penyelenggara.'|linebreaksbr }}</p><div class="info-row"><span>♧</span><b>Kuota relawan: {{ event.quota }} orang</b></div></div><div class="tab-content" id="location"><h2>Lokasi Event</h2><p>{{ event.location_name }}</p><div class="map-preview">{% if event.latitude and event.longitude %}<a target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ event.latitude }},{{ event.longitude }}">Buka di Google Maps ↗</a>{% else %}<span>Penyelenggara belum menambahkan koordinat peta.</span>{% endif %}</div></div><div class="tab-content" id="gallery"><h2>Galeri</h2>{% if event.cover_image %}<img class="gallery-image" src="{{ event.cover_image.url }}" alt="{{ event.title }}">{% else %}<p>Belum ada foto untuk event ini.</p>{% endif %}</div></section>
+<section class="comment-panel"><div class="comment-heading"><h2>Komentar</h2><span>{{ comments|length }} komentar</span></div>{% if user.is_authenticated %}<form class="comment-form" method="post" action="{% url 'events:event_comment_create' event.pk %}">{% csrf_token %}<textarea name="content" maxlength="1000" placeholder="Tulis komentar..." required></textarea><button class="event-btn primary">Kirim</button></form>{% else %}<p><a href="{% url 'apps.accounts:login' %}?next={{ request.path|urlencode }}">Masuk</a> untuk menulis komentar.</p>{% endif %}{% for comment in comments %}<article class="comment"><span class="comment-avatar">{{ comment.user.username|first|upper }}</span><div class="comment-content"><b>{{ comment.user.display_name|default:comment.user.username }}</b><small>{{ comment.created_at|timesince }} lalu</small><p>{{ comment.content|linebreaksbr }}</p><form method="post" action="{% url 'events:event_comment_like' event.pk comment.pk %}">{% csrf_token %}<button>♡ Suka · {{ comment.likes.count }}</button></form></div></article>{% empty %}<p class="muted">Belum ada komentar. Mulai percakapan komunitas.</p>{% endfor %}</section></div>
+<script>document.querySelectorAll('.detail-tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.detail-tabs button,.tab-content').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')}));</script>
 {% endblock %}

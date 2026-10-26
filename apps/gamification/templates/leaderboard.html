@@ -1,77 +1,25 @@
 {% extends 'base.html' %}
-
-{% block title %}Pungut - Community leaderboard{% endblock %}
-
+{% load static %}
+{% block title %}Peringkat Komunitas | PUNGUT{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'leaderboard.css' %}">{% endblock %}
+{% block body_class %}pungut-page{% endblock %}
+{% block site_header %}{% include 'events/event_nav.html' with active='leaderboard' %}{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
 {% block content %}
-<section class="card page-head">
-  <h1>Community leaderboard</h1>
-  <p>Celebrate neighbors making a measurable local impact.</p>
+<section class="event-hero leaderboard-hero"><div><h1>Peringkat Komunitas</h1><p>Apresiasi untuk relawan yang menjaga lingkungan tetap bersih.</p></div></section>
+<section class="leaderboard-panel">
+  <div class="leaderboard-section-heading"><div><span class="leaderboard-eyebrow">KONTRIBUSI TERVERIFIKASI</span><h2>Berat Sampah Terkumpul</h2><p>Hanya hasil clean-up berstatus verified yang masuk peringkat.</p></div><span class="leaderboard-unit">Kilogram (kg)</span></div>
+  <div class="leaderboard-table-wrap"><table class="impact-table"><thead><tr><th>Peringkat</th><th>Relawan</th><th>Kontribusi terverifikasi</th><th>Total berat</th></tr></thead><tbody>
+    {% for entry in weight_leaders %}<tr {% if request.user.is_authenticated and entry.user_id == request.user.id %}class="is-current-user"{% endif %}><td><span class="rank-badge">{{ entry.rank }}</span></td><td><strong>{{ entry.name }}</strong><small>@{{ entry.username }}</small></td><td>{{ entry.contribution_count }} catatan</td><td class="weight-total">{{ entry.total_kg|floatformat:'-2' }} kg</td></tr>
+    {% empty %}<tr><td colspan="4" class="leaderboard-empty">Belum ada kontribusi terverifikasi. Catatan berat akan muncul setelah admin memeriksanya.</td></tr>{% endfor %}
+  </tbody></table></div>
 </section>
-
-<section class="card filters">
-  <div class="chips" role="tablist" aria-label="Periode">
-    <a class="chip {% if period == 'month' %}is-active{% endif %}" href="?period=month">This month</a>
-    <a class="chip {% if period == 'all' %}is-active{% endif %}" href="?period=all">All time</a>
-    <a class="chip {% if period == 'neighborhood' %}is-active{% endif %}" href="?period=neighborhood">My neighborhood</a>
-  </div>
-  <button class="btn" type="button">How scoring works</button>
-</section>
-
-{% if top_three %}
-<section class="card podium" aria-label="Tiga teratas">
-  {% with first=top_three.0 second=top_three.1 third=top_three.2 %}
-    {% if second %}
-    <div class="podium-slot second">
-      <span class="avatar">{{ second.initials }}</span>
-      <strong class="p-name">{{ second.name }}</strong>
-      <span class="p-pts">{{ second.points }} pts</span>
-      <div class="podium-block">2</div>
-    </div>
-    {% endif %}
-
-    <div class="podium-slot first">
-      <span class="avatar">{{ first.initials }}</span>
-      <strong class="p-name">{{ first.name }}</strong>
-      <span class="p-pts">{{ first.points }} pts</span>
-      <div class="podium-block">1</div>
-    </div>
-
-    {% if third %}
-    <div class="podium-slot third">
-      <span class="avatar">{{ third.initials }}</span>
-      <strong class="p-name">{{ third.name }}</strong>
-      <span class="p-pts">{{ third.points }} pts</span>
-      <div class="podium-block">3</div>
-    </div>
-    {% endif %}
-  {% endwith %}
-</section>
-{% endif %}
-
-<section class="card table-card">
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Rank</th>
-        <th scope="col">Member</th>
-        <th scope="col">Cleanups</th>
-        <th scope="col">Impact</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for entry in rows %}
-      <tr {% if entry.user_id == request.user.id %}class="is-me"{% endif %}>
-        <td class="rank">{{ entry.rank }}</td>
-        <td class="member">{{ entry.name }}</td>
-        <td>{{ entry.cleanups }} cleanups</td>
-        <td>{{ entry.impact_kg }} kg</td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="4">Belum ada aktivitas. Jadi yang pertama memposting cleanup!</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<section class="leaderboard-panel streak-panel">
+  <div class="leaderboard-section-heading"><div><span class="leaderboard-eyebrow">KONSISTENSI RELAWAN</span><h2>Streak Clean-Up</h2><p>Peringkat streak yang sudah ada tetap ditampilkan terpisah.</p></div></div>
+  <div class="leaderboard-table-wrap"><table class="impact-table"><thead><tr><th>Peringkat</th><th>Relawan</th><th>Streak saat ini</th><th>Terpanjang</th></tr></thead><tbody>
+    {% for entry in streak_rows %}<tr {% if request.user.is_authenticated and entry.user_id == request.user.id %}class="is-current-user"{% endif %}><td><span class="rank-badge">{{ entry.rank }}</span></td><td><strong>{{ entry.name }}</strong></td><td>{{ entry.current_streak }} hari</td><td>{{ entry.longest_streak }} hari</td>
+    {% empty %}<tr><td colspan="4" class="leaderboard-empty">Belum ada streak aktif. Mulai aktivitas clean-up untuk tampil di sini.</td></tr>{% endfor %}
+  </tbody></table></div>
 </section>
 {% endblock %}
