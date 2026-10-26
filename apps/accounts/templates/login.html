@@ -1,35 +1,57 @@
-{% extends "base.html" %} {% block meta %}
-<title>Login - {{ name }}</title>
-{% endblock meta %} {% block content %}
-<main>
-  <section class="experience-section">
-    <div class="container">
-      <h1>Login</h1>
-      {% for message in messages %}
-      <p class="form-message">{{ message }}</p>
-      {% endfor %}
-      <form
-        method="post"
-        action="{% url 'apps.accounts:login' %}"
-        class="project-form"
-      >
-        {% csrf_token %} {% for field in form %}
-        <div class="form-group">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }} {% for error in field.errors %}
-          <p class="form-error">{{ error }}</p>
-          {% endfor %}
-        </div>
-        {% endfor %} {% for error in form.non_field_errors %}
-        <p class="form-error">{{ error }}</p>
-        {% endfor %}
-        <button type="submit" class="button">Login</button>
-      </form>
-      <p>
-        Belum punya akun?
-        <a href="{% url 'apps.accounts:register' %}">Daftar di sini</a>.
-      </p>
+{% extends "base.html" %}
+
+{% block title %}Masuk | PUNGUT{% endblock %}
+{% block body_class %}auth-page auth-login{% endblock %}
+{% block main_class %}auth-main{% endblock %}
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-visual" aria-label="Tentang PUNGUT">
+    <a class="auth-brand" href="{% url 'core:home' %}">
+      <span class="auth-brand-mark">P</span>
+      <span><strong>PUNGUT</strong><small>Bersama untuk lingkungan yang lebih baik</small></span>
+    </a>
+    <div class="auth-visual-copy">
+      <h1>Selamat Datang<br>Kembali</h1>
+      <p>Masuk untuk melanjutkan perjalanan membersihkan lingkungan bersama komunitas PUNGUT.</p>
+      <div class="auth-stats">
+        <span><strong>1,250+</strong><small>Anggota Aktif</small></span>
+        <span><strong>320+</strong><small>Event Bersih-bersih</small></span>
+        <span><strong>18 Ton</strong><small>Sampah Dikurangi</small></span>
+      </div>
+      <blockquote>"Bersama komunitas, mari wujudkan lingkungan yang lebih bersih dan berdampak nyata."</blockquote>
     </div>
   </section>
-</main>
-{% endblock content %}
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <h2>Masuk</h2>
+      <p class="auth-subtitle">Belum punya akun? <a href="{% url 'apps.accounts:register' %}">Buat akun baru</a></p>
+      <div class="auth-rule"></div>
+      {% for message in messages %}<p class="auth-message">{{ message }}</p>{% endfor %}
+      <form method="post" action="{% url 'apps.accounts:login' %}" class="auth-form">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="auth-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
+        <div class="auth-options">
+          <label class="auth-check"><input type="checkbox" name="remember_me"> <span>Ingat saya</span></label>
+          <a href="{% url 'apps.accounts:login' %}">Lupa password?</a>
+        </div>
+        <button type="submit" class="auth-submit">Masuk</button>
+      </form>
+      <div class="auth-or"><span>atau</span></div>
+      <button type="button" class="auth-google" disabled aria-disabled="true"><span>G</span> Lanjutkan dengan Google</button>
+      <p class="auth-support">Butuh bantuan? Hubungi dukungan komunitas</p>
+    </div>
+    <small class="auth-copyright">© 2025 PUNGUT · Cleaner places, together.</small>
+  </section>
+</div>
+{% endblock %}
