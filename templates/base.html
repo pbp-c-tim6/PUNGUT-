@@ -7,6 +7,7 @@
     {% block extra_css %}{% endblock %}
     <title>{% block title %}PUNGUT{% endblock %}</title>
     <link rel="stylesheet" href="{% static "style.css" %}" />
+    {% block extra_head %}{% endblock %}
   </head>
   <body class="{% block body_class %}{% endblock %}">
     {% block site_header %}

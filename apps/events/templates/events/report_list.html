@@ -25,10 +25,12 @@
           <span class="badge">{{ report.category|title }}</span>
           <span>{{ report.urgency|title }}</span>
         </div>
-        <h2><a href="{% url 'events:report_detail' report.pk %}">{{ report.category|title }} report</a></h2>
+        <h2><a href="{% url 'events:report_detail' report.pk %}">{{ report.title|default:report.get_category_display }}</a></h2>
+        <p><strong>Lokasi:</strong> {{ report.location_name|default:'Belum dicantumkan' }}</p>
         <p><strong>Reporter:</strong> {{ report.reporter }}</p>
         <p><strong>Coordinates:</strong> {% if report.latitude and report.longitude %}{{ report.latitude }}, {{ report.longitude }}{% else %}Not provided{% endif %}</p>
         <p>{{ report.description|default:'No description yet.' }}</p>
+        {% if report.cleanup_status == 'cleaned' and report.collected_weight_kg %}<p><strong>Berat:</strong> {{ report.collected_weight_kg|floatformat:'-2' }} kg · {{ report.get_verification_status_display }}</p>{% endif %}
       </article>
     {% endfor %}
   </div>
