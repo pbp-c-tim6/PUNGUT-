@@ -3,19 +3,29 @@ from django.db.models import Count, Sum
 from apps.events.models import LocationReport
 
 
-def verified_waste_leaders():
+def verified_reports():
+    return LocationReport.objects.filter(
+        cleanup_status='cleaned',
+        verification_status='verified',
+        collected_weight_kg__gt=0,
+    )
+
+
+def verified_waste_leaders(since=None, neighborhood=None):
     """Return individual report contributors ranked by verified collected kilograms.
 
     Each LocationReport is the sole weight attribution record. Optional event links
     are references only; event totals must not be summed again into this ranking.
     Equal totals share a competition rank (1, 1, 3), with username as display order.
     """
+    reports = verified_reports()
+    if since is not None:
+        reports = reports.filter(created_at__date__gte=since)
+    if neighborhood:
+        reports = reports.filter(reporter__neighborhood__iexact=neighborhood)
+
     totals = (
-        LocationReport.objects.filter(
-            cleanup_status='cleaned',
-            verification_status='verified',
-            collected_weight_kg__gt=0,
-        )
+        reports
         .values(
             'reporter_id',
             'reporter__username',

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}lb-body ad-body{% endblock %}
+{% block main_class %}ad-main{% endblock %}
+
+{% block site_header %}
+<header class="ad-header">
+  <a class="ad-brand" href="{% url 'apps.gamification:admin_dashboard' %}">
+    <img src="{% static 'images/pungut-logo.svg' %}" alt="" class="ad-brand-icon">
+    <span>PUNGUT</span>
+    <span class="ad-pill">Admin</span>
+  </a>
+  <div class="ad-header-right">
+    <a href="{% url 'core:home' %}">&larr; Kembali ke situs</a>
+    <span class="lb-avatar lb-avatar-sm" title="{{ user.username }}">{{ user.username|slice:":2"|upper }}</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="lb-page ad-layout">
+  <nav class="ad-sidebar" aria-label="Menu admin">
+    <p class="ad-sidebar-label">Admin</p>
+    {% with current=request.resolver_match.url_name %}
+    <a href="{% url 'apps.gamification:admin_dashboard' %}"{% if current == 'admin_dashboard' %} aria-current="page"{% endif %}>Ringkasan</a>
+    <a href="{% url 'admin:accounts_user_changelist' %}">Pengguna</a>
+    <a href="{% url 'admin:events_event_changelist' %}">Event</a>
+    <a href="{% url 'admin:events_locationreport_changelist' %}">Laporan</a>
+    <a href="{% url 'admin:events_locationreport_changelist' %}">Moderasi</a>
+    {% endwith %}
+  </nav>
+  <div class="ad-content">
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}
+
+{% block site_footer %}{% endblock %}
