@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
 
-{% block title %}Location Report{% endblock %}
+{% block title %}{{ report.title|default:'Laporan Lokasi' }} | PUNGUT{% endblock %}
 
 {% block content %}
+{% if messages %}{% for message in messages %}<p class="report-notice">{{ message }}</p>{% endfor %}{% endif %}
 <div class="page-header detail-header">
   <div>
-    <p class="eyebrow">Location Report</p>
-    <h1>{{ report.category|title }} Report</h1>
+    <p class="eyebrow">Laporan Lokasi</p>
+    <h1>{{ report.title|default:report.get_category_display }}</h1>
   </div>
   <div class="button-row">
     {% if request.user == report.reporter %}
@@ -17,16 +18,24 @@
 </div>
 
 <div class="detail-card">
-  <p><strong>Reporter:</strong> {{ report.reporter }}</p>
-  <p><strong>Category:</strong> {{ report.category|title }}</p>
-  <p><strong>Urgency:</strong> {{ report.urgency|title }}</p>
+  <p><strong>Pelapor:</strong> {{ report.reporter }}</p>
+  <p><strong>Lokasi:</strong> {{ report.location_name|default:'Belum dicantumkan' }}</p>
+  <p><strong>Kategori:</strong> {{ report.get_category_display }}</p>
+  <p><strong>Urgensi:</strong> {{ report.get_urgency_display }}</p>
   {% if report.latitude and report.longitude %}
     <p><strong>Coordinates:</strong> {{ report.latitude }}, {{ report.longitude }}</p>
   {% else %}
     <p><strong>Coordinates:</strong> Not provided</p>
   {% endif %}
-  {% if report.photo %}
-    <p><strong>Photo:</strong> <a href="{{ report.photo }}">Open photo</a></p>
+  {% if report.photo_file %}
+    <p><strong>Foto bukti:</strong> <a href="{{ report.photo_file.url }}">Lihat foto</a></p>
+  {% elif report.photo %}
+    <p><strong>Foto bukti:</strong> <a href="{{ report.photo }}">Lihat foto lama</a></p>
+  {% endif %}
+  <p><strong>Status clean-up:</strong> {{ report.get_cleanup_status_display }}</p>
+  {% if report.cleanup_status == 'cleaned' and report.collected_weight_kg %}
+    <p><strong>Berat tercatat:</strong> {{ report.collected_weight_kg|floatformat:'-2' }} kg · {{ report.get_verification_status_display }}</p>
+    {% if report.cleanup_notes %}<p><strong>Catatan hasil:</strong> {{ report.cleanup_notes }}</p>{% endif %}
   {% endif %}
   <div class="description-box">
     <h3>Description</h3>
