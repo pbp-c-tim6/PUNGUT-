@@ -153,10 +153,47 @@
 }
 
 /* Tombol Aksi (Suka, Komentar, Bagikan) */
+.post-actions-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .post-actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
+  flex: 1;
+}
+
+.btn-delete-post {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  background-color: #dc2626;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+  flex-shrink: 0;
+}
+
+.btn-delete-post:hover {
+  background-color: #b91c1c;
+}
+
+.btn-delete-post:active {
+  transform: scale(0.95);
+}
+
+.btn-delete-post img {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 .btn-action {
@@ -238,8 +275,12 @@
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 16px;
-  padding: 24px;
+  padding: 24px 24px 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  max-height: 620px;
+  position: relative;
 }
 
 .comments-header {
@@ -270,10 +311,11 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-bottom: 24px;
-  max-height: 380px;
+  flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  scroll-behavior: smooth;
+  padding-right: 6px;
+  margin-bottom: 0;
 }
 
 .comment-item {
@@ -331,7 +373,6 @@
   display: flex;
   gap: 12px;
 }
-
 .comment-replies-action button {
   background: none;
   border: none;
@@ -341,9 +382,43 @@
   font-weight: 500;
   padding: 0;
 }
-
 .comment-replies-action button:hover {
   text-decoration: underline;
+}
+
+.comment-replies-action .btn-delete-comment {
+  color: #dc2626 !important;
+}
+.comment-replies-action .btn-delete-comment:hover {
+  color: #b91c1c !important;
+}
+
+.comment-thread-toggle {
+  margin-top: 3px;
+  padding-left: 4px;
+}
+.btn-toggle-replies,
+.comment-thread-toggle button {
+  background: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #059669;
+  cursor: pointer;
+  padding: 0;
+  display: inline-block;
+}
+.btn-toggle-replies:hover {
+  text-decoration: underline;
+}
+.replies-list {
+  margin-top: 8px;
+  margin-left: 12px;
+  border-left: 2px solid #e5e7eb;
+  padding-left: 10px;
 }
 
 .empty-comments {
@@ -358,8 +433,13 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border-top: 1px solid #f3f4f6;
-  padding-top: 18px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
+  position: sticky;
+  bottom: 0;
+  background: #ffffff;
+  margin-top: auto;
+  z-index: 5;
 }
 
 .comment-form-inline label {
