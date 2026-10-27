@@ -200,21 +200,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   background-color: #fafaf9;
   border: 1px solid #e7e5e4;
   border-radius: 9999px;
-  padding: 10px 16px;
-  font-size: 0.925rem;
-  font-weight: 600;
-  color: #374151;
+  height: 44px;
+  padding: 0;
   cursor: pointer;
   transition: all 0.2s ease;
 }
-
 .btn-action:hover {
   background-color: #f3f4f6;
   border-color: #d1d5db;
+}
+.btn-action img {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
 .post-sidebar {
@@ -567,4 +568,14 @@
   .post-sidebar {
     margin-top: 12px;
   }
+}
+.stat-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stat-like-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
 }
