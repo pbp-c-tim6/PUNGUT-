@@ -1,28 +1,52 @@
+import csv
 from datetime import timedelta
 
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
-from django.shortcuts import render
+from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
+from django.core.paginator import Paginator
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from apps.activity.models import ActivityLog
-from apps.events.models import Event
+from apps.events.models import Event, LocationReport
 
-# metric None = data belum tersedia, lencana selalu terkunci
+from .models import Notification
+from .services import verified_reports, verified_waste_leaders
+
+
+NOTIFICATION_FILTERS = {
+    "unread": Q(is_read=False),
+    "event": Q(category="event"),
+    "report": Q(category="report"),
+    "community": Q(category="community"),
+}
+NOTIFICATION_LIMIT = 100
+
+# metric None = data belum tersedia, badge selalu terkunci
 BADGES = [
-    {"name": "First pickup", "description": "Selesaikan clean-up pertamamu", "tone": 1, "metric": "cleanups", "target": 1, "unit": "clean-up"},
-    {"name": "River guardian", "description": "Kumpulkan 25 kg di sekitar perairan", "tone": 2, "metric": None, "target": 25, "unit": "kg"},
-    {"name": "Team player", "description": "Ikuti 5 event kelompok", "tone": 3, "metric": None, "target": 5, "unit": "event"},
+    {"name": "First pickup", "description": "Selesaikan clean-up pertamamu", "tone": 1, "metric": "contributions", "target": 1, "unit": "clean-up"},
+    {"name": "River guardian", "description": "Kumpulkan 25 kg dari sungai atau pantai", "tone": 2, "metric": "waterway_kg", "target": 25, "unit": "kg"},
+    {"name": "Team player", "description": "Ikuti 5 event kelompok", "tone": 3, "metric": "joined", "target": 5, "unit": "event"},
     {"name": "Streak starter", "description": "Bersih-bersih 3 minggu berturut-turut", "tone": 4, "metric": "week_streak", "target": 3, "unit": "minggu"},
-    {"name": "Century club", "description": "Kumpulkan total 100 kg", "tone": 1, "metric": None, "target": 100, "unit": "kg"},
+    {"name": "Century club", "description": "Kumpulkan total 100 kg", "tone": 1, "metric": "total_kg", "target": 100, "unit": "kg"},
     {"name": "Event host", "description": "Selenggarakan 3 event clean-up", "tone": 2, "metric": "hosted", "target": 3, "unit": "event"},
-    {"name": "Neighborhood hero", "description": "Raih 500 poin komunitas", "tone": 3, "metric": None, "target": 500, "unit": "poin"},
+    {"name": "Neighborhood hero", "description": "Raih 500 poin komunitas", "tone": 3, "metric": "points", "target": 500, "unit": "poin"},
     {"name": "Early bird", "description": "Ikuti 10 clean-up pagi", "tone": 4, "metric": None, "target": 10, "unit": "event"},
-    {"name": "Eco-warrior", "description": "Kumpulkan total 500 kg", "tone": 1, "metric": None, "target": 500, "unit": "kg"},
+    {"name": "Eco-warrior", "description": "Kumpulkan total 500 kg", "tone": 1, "metric": "total_kg", "target": 500, "unit": "kg"},
     {"name": "Community champ", "description": "Selenggarakan 10 event clean-up", "tone": 2, "metric": "hosted", "target": 10, "unit": "event"},
-    {"name": "Zero waste", "description": "Pilah 100 kg sampah daur ulang", "tone": 3, "metric": None, "target": 100, "unit": "kg"},
+    {"name": "Zero waste", "description": "Kumpulkan 100 kg sampah plastik", "tone": 3, "metric": "plastic_kg", "target": 100, "unit": "kg"},
     {"name": "Legend", "description": "Masuk 10 besar leaderboard", "tone": 4, "metric": "top_ten", "target": 1, "unit": None},
 ]
+
+
+def _initials(name):
+    return "".join(part[0] for part in name.split()[:2]).upper()
 
 
 def _longest_week_streak(user):
@@ -36,25 +60,28 @@ def _longest_week_streak(user):
     return longest
 
 
-def _in_top_ten(cleanups):
-    if not cleanups:
-        return 0
-    ahead = (
-        ActivityLog.objects.values("user")
-        .annotate(total=Count("id"))
-        .filter(total__gt=cleanups)
-        .count()
-    )
-    return int(ahead < 10)
-
-
 def badge_progress(user):
-    cleanups = ActivityLog.objects.filter(user=user).count()
+    totals = verified_reports().filter(reporter=user).aggregate(
+        contributions=Count("pk"),
+        total_kg=Sum("collected_weight_kg"),
+        waterway_kg=Sum("collected_weight_kg", filter=Q(category="waterway")),
+        plastic_kg=Sum("collected_weight_kg", filter=Q(category="plastic")),
+    )
+    total_kg = totals["total_kg"] or 0
+    in_top_ten = any(
+        leader["user_id"] == user.id and leader["rank"] <= 10
+        for leader in verified_waste_leaders()
+    )
     stats = {
-        "cleanups": cleanups,
+        "contributions": totals["contributions"],
+        "total_kg": total_kg,
+        "waterway_kg": totals["waterway_kg"] or 0,
+        "plastic_kg": totals["plastic_kg"] or 0,
+        "points": int(total_kg),
+        "joined": user.joined_events.count(),
         "hosted": Event.objects.filter(creator=user).count(),
         "week_streak": _longest_week_streak(user),
-        "top_ten": _in_top_ten(cleanups),
+        "top_ten": int(in_top_ten),
     }
     result = []
     for badge in BADGES:
@@ -69,30 +96,28 @@ def leaderboard(request):
     if period not in ("month", "all", "neighborhood"):
         period = "month"
 
-    activities = ActivityLog.objects.all()
-
+    since = None
+    neighborhood = None
     if period == "month":
-        start = timezone.localdate().replace(day=1)
-        activities = activities.filter(created_at__date__gte=start)
+        since = timezone.localdate().replace(day=1)
+    elif period == "neighborhood":
+        neighborhood = getattr(request.user, "neighborhood", "")
 
-    stats = (
-        activities.values("user_id", "user__username", "user__display_name")
-        .annotate(cleanups=Count("id"))
-        .order_by("-cleanups", "user__username")
-    )
+    needs_neighborhood = period == "neighborhood" and not neighborhood
+    leaders = [] if needs_neighborhood else verified_waste_leaders(since=since, neighborhood=neighborhood)
 
-    rows = []
-    for rank, entry in enumerate(stats, start=1):
-        name = entry["user__display_name"] or entry["user__username"]
-        rows.append({
-            "rank": rank,
-            "user_id": entry["user_id"],
-            "name": name,
-            "initials": "".join(part[0] for part in name.split()[:2]).upper(),
-            "cleanups": entry["cleanups"],
-            "impact_kg": 0,
-            "points": 0,
-        })
+    rows = [
+        {
+            "rank": leader["rank"],
+            "user_id": leader["user_id"],
+            "name": leader["name"],
+            "initials": _initials(leader["name"]),
+            "cleanups": leader["contribution_count"],
+            "impact_kg": leader["total_kg"],
+            "points": int(leader["total_kg"]),
+        }
+        for leader in leaders
+    ]
 
     return render(
         request,
@@ -102,6 +127,7 @@ def leaderboard(request):
             "rows": rows,
             "top_three": rows[:3],
             "participant_count": len(rows),
+            "needs_neighborhood": needs_neighborhood,
         },
     )
 
@@ -137,3 +163,318 @@ def badges(request):
             "next_badge": next_badge,
         },
     )
+	
+
+def _notification_group(created_at, today):
+    day = timezone.localdate(created_at)
+    if day == today:
+        return "Hari ini"
+    if day == today - timedelta(days=1):
+        return "Kemarin"
+    if day > today - timedelta(days=7):
+        return "Minggu ini"
+    return "Lebih lama"
+
+
+@login_required
+def notifications(request):
+    selected = request.GET.get("filter", "all")
+    if selected not in NOTIFICATION_FILTERS:
+        selected = "all"
+
+    mine = request.user.notifications.all()
+    shown = mine.filter(NOTIFICATION_FILTERS[selected]) if selected != "all" else mine
+
+    today = timezone.localdate()
+    groups = []
+    for notification in shown[:NOTIFICATION_LIMIT]:
+        label = _notification_group(notification.created_at, today)
+        if not groups or groups[-1]["label"] != label:
+            groups.append({"label": label, "items": []})
+        groups[-1]["items"].append(notification)
+
+    return render(
+        request,
+        "notifications.html",
+        {
+            "groups": groups,
+            "selected": selected,
+            "unread_count": mine.filter(is_read=False).count(),
+        },
+    )
+
+@login_required
+@require_POST
+def notification_open(request, pk):
+    notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=["is_read"])
+    if notification.url and url_has_allowed_host_and_scheme(
+        notification.url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(notification.url)
+    return redirect("apps.gamification:notifications")
+
+
+@login_required
+@require_POST
+def notifications_mark_all(request):
+    request.user.notifications.filter(is_read=False).update(is_read=True)
+    return redirect("apps.gamification:notifications")
+
+
+
+DAY_NAMES = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
+URGENCY_ORDER = Case(
+    When(urgency="high", then=Value(0)),
+    When(urgency="medium", then=Value(1)),
+    default=Value(2),
+    output_field=IntegerField(),
+)
+
+
+def _percent(part, whole):
+    return round(part * 100 / whole) if whole else 0
+
+
+def _cleanup_week(today):
+    start = today - timedelta(days=6)
+    counts = dict(
+        ActivityLog.objects.filter(created_at__date__gte=start)
+        .values_list("created_at__date")
+        .annotate(total=Count("pk"))
+    )
+    days = []
+    for offset in range(7):
+        day = start + timedelta(days=offset)
+        days.append({"label": DAY_NAMES[day.weekday()], "count": counts.get(day, 0), "is_today": day == today})
+    peak = max(day["count"] for day in days) or 1
+    for index, day in enumerate(days):
+        height = round(day["count"] * 100 / peak)
+        day["height"] = height
+        day["y"] = 100 - height
+        day["x"] = index * 40 + 6
+        if day["is_today"]:
+            day["tone"] = 4
+        else:
+            day["tone"] = 3 if height >= 66 else 2 if height >= 33 else 1
+    return days
+
+
+@staff_member_required
+def admin_dashboard(request):
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    users = get_user_model().objects
+
+    statuses = LocationReport.objects.aggregate(
+        resolved=Count("pk", filter=Q(verification_status="verified")),
+        in_progress=Count("pk", filter=Q(verification_status="pending", cleanup_status="cleaned")),
+        unclaimed=Count("pk", filter=Q(verification_status="pending", cleanup_status="reported")),
+        flagged=Count("pk", filter=Q(verification_status="rejected")),
+        new_this_month=Count("pk", filter=Q(created_at__date__gte=month_start)),
+        total=Count("pk"),
+    )
+    total_reports = statuses["total"]
+    report_status = [
+        {"label": "Resolved", "tone": 4, "count": statuses["resolved"]},
+        {"label": "In progress", "tone": 3, "count": statuses["in_progress"]},
+        {"label": "Unclaimed", "tone": 1, "count": statuses["unclaimed"]},
+        {"label": "Flagged", "tone": "warn", "count": statuses["flagged"]},
+    ]
+    for row in report_status:
+        row["percent"] = _percent(row["count"], total_reports)
+
+    upcoming = Event.objects.filter(status="published", event_date__gte=timezone.now())
+
+    attention = (
+        LocationReport.objects.filter(verification_status="pending", cleanup_status="cleaned")
+        .select_related("reporter")
+        .order_by(URGENCY_ORDER, "created_at")[:5]
+    )
+
+    return render(
+        request,
+        "admin_dashboard.html",
+        {
+            "active_members": users.filter(is_active=True).count(),
+            "new_members": users.filter(date_joined__date__gte=month_start).count(),
+            "open_reports": statuses["in_progress"] + statuses["unclaimed"],
+            "new_reports": statuses["new_this_month"],
+            "upcoming_events": upcoming.count(),
+            "new_events": upcoming.filter(created_at__date__gte=month_start).count(),
+            "resolution_rate": _percent(statuses["resolved"], total_reports),
+            "total_reports": total_reports,
+            "week": _cleanup_week(today),
+            "report_status": report_status,
+            "attention": attention,
+        },
+    )
+
+
+def _csv_safe(value):
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@staff_member_required
+def admin_export(request):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    filename = f"pungut-laporan-{timezone.localdate():%Y%m%d}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow([
+        "ID", "Judul", "Pelapor", "Kategori", "Urgensi", "Status clean-up",
+        "Status verifikasi", "Berat (kg)", "Dibuat", "Ditinjau",
+    ])
+    reports = LocationReport.objects.select_related("reporter").order_by("-created_at")
+    for report in reports.iterator():
+        writer.writerow([_csv_safe(value) for value in (
+            report.pk,
+            report.title,
+            report.reporter.username,
+            report.get_category_display(),
+            report.get_urgency_display(),
+            report.get_cleanup_status_display(),
+            report.get_verification_status_display(),
+            report.collected_weight_kg,
+            timezone.localtime(report.created_at).strftime("%Y-%m-%d %H:%M"),
+            timezone.localtime(report.reviewed_at).strftime("%Y-%m-%d %H:%M") if report.reviewed_at else "",
+        )])
+    return response
+
+
+
+MODERATION_TABS = {
+    "pending": Q(verification_status="pending", cleanup_status="cleaned"),
+    "high": Q(verification_status="pending", cleanup_status="cleaned", urgency="high"),
+    "rejected": Q(verification_status="rejected"),
+    "resolved": Q(verification_status="verified"),
+}
+MODERATION_LIMIT = 20
+
+
+def _format_age(delta):
+    hours, remainder = divmod(int(delta.total_seconds()), 3600)
+    return f"{hours}j {remainder // 60}m"
+
+
+@staff_member_required
+def admin_moderation(request):
+    status = request.GET.get("status", "pending")
+    if status not in MODERATION_TABS:
+        status = "pending"
+    sort = "newest" if request.GET.get("sort") == "newest" else "oldest"
+
+    counts = LocationReport.objects.aggregate(
+        **{key: Count("pk", filter=condition) for key, condition in MODERATION_TABS.items()}
+    )
+    reports = LocationReport.objects.filter(MODERATION_TABS[status]).select_related("reporter", "reviewed_by")
+    if status in ("pending", "high"):
+        ordering = [URGENCY_ORDER, "created_at" if sort == "oldest" else "-created_at"]
+    else:
+        ordering = ["reviewed_at" if sort == "oldest" else "-reviewed_at"]
+
+    now = timezone.now()
+    pending_dates = LocationReport.objects.filter(MODERATION_TABS["pending"]).values_list("created_at", flat=True)
+    ages = [now - created for created in pending_dates]
+    average_age = _format_age(sum(ages, timedelta()) / len(ages)) if ages else "-"
+
+    return render(
+        request,
+        "admin_moderation.html",
+        {
+            "reports": reports.order_by(*ordering)[:MODERATION_LIMIT],
+            "status": status,
+            "sort": sort,
+            "counts": counts,
+            "average_age": average_age,
+            "reviewed_today": LocationReport.objects.filter(reviewed_at__date=timezone.localdate()).count(),
+            "is_queue": status in ("pending", "high"),
+        },
+    )
+
+
+@staff_member_required
+@require_POST
+def admin_moderation_decide(request, pk, decision):
+    if decision not in ("verify", "reject"):
+        raise Http404
+    report = get_object_or_404(
+        LocationReport, pk=pk, verification_status="pending", cleanup_status="cleaned"
+    )
+    if report.reporter_id == request.user.pk:
+        messages.error(request, "Kamu tidak dapat memverifikasi laporanmu sendiri.")
+    elif decision == "verify" and not report.collected_weight_kg:
+        messages.error(request, f"LP-{report.pk} belum punya berat sampah, jadi belum bisa diverifikasi.")
+    else:
+        report.verification_status = "verified" if decision == "verify" else "rejected"
+        report.reviewed_at = timezone.now()
+        report.reviewed_by = request.user
+        report.save(update_fields=["verification_status", "reviewed_at", "reviewed_by", "updated_at"])
+        label = "diverifikasi" if decision == "verify" else "ditolak"
+        messages.success(request, f"Laporan LP-{report.pk} {label}.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("apps.gamification:admin_moderation")
+
+USER_FILTERS = {
+    "active": Q(is_active=True),
+    "banned": Q(is_active=False),
+}
+USERS_PER_PAGE = 25
+
+@staff_member_required
+def admin_users(request):
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "all")
+    if status not in USER_FILTERS:
+        status = "all"
+
+    users = get_user_model().objects.all()
+    counts = users.aggregate(
+        total=Count("pk"),
+        active=Count("pk", filter=USER_FILTERS["active"]),
+        banned=Count("pk", filter=USER_FILTERS["banned"]),
+    )
+    if status != "all":
+        users = users.filter(USER_FILTERS[status])
+    if query:
+        users = users.filter(
+            Q(username__icontains=query) | Q(display_name__icontains=query) | Q(email__icontains=query)
+        )
+    users = users.annotate(
+        report_count=Count("location_reports", distinct=True),
+        event_count=Count("created_events", distinct=True),
+    ).order_by("-date_joined")
+
+    page = Paginator(users, USERS_PER_PAGE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "admin_users.html",
+        {"page": page, "query": query, "status": status, "counts": counts},
+    )
+
+@staff_member_required
+@require_POST
+def admin_user_toggle(request, pk):
+    target = get_object_or_404(get_user_model(), pk=pk)
+    name = target.display_name or target.username
+    if target.pk == request.user.pk:
+        messages.error(request, "Kamu tidak dapat menonaktifkan akunmu sendiri.")
+    elif target.is_superuser or (target.is_staff and not request.user.is_superuser):
+        messages.error(request, f"Kamu tidak punya izin untuk mengubah status {name}.")
+    else:
+        target.is_active = not target.is_active
+        target.save(update_fields=["is_active"])
+        if target.is_active:
+            messages.success(request, f"{name} sudah diaktifkan kembali.")
+        else:
+            messages.success(request, f"{name} diblokir dan tidak bisa login lagi.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("apps.gamification:admin_users")

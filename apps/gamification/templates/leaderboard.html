@@ -23,17 +23,25 @@
     </div>
     <details class="lb-help">
       <summary>Cara kerja penilaian?</summary>
-      <p>Poin dihitung dari bobot sampah (kg) yang terkumpul dalam event clean-up. Setiap 1 kg bernilai 1 poin.</p>
+      <p>Poin dihitung dari bobot sampah (kg) pada laporan clean-up yang sudah diverifikasi. Setiap 1 kg bernilai 1 poin, dibulatkan ke bawah.</p>
     </details>
   </section>
 
-  {% if rows %}
+  {% if needs_neighborhood %}
+  <section class="lb-card lb-empty">
+    {% if user.is_authenticated %}
+    <p>Isi lingkungan kamu di <a href="{% url 'apps.accounts:edit_profile' %}">profil</a> untuk melihat peringkat di sekitarmu.</p>
+    {% else %}
+    <p><a href="{% url 'apps.accounts:login' %}">Masuk</a> untuk melihat peringkat di lingkunganmu.</p>
+    {% endif %}
+  </section>
+  {% elif rows %}
   <section class="lb-card lb-podium" aria-label="Tiga teratas">
     {% for entry in top_three %}
-    <div class="lb-podium-slot lb-place-{{ entry.rank }}">
+    <div class="lb-podium-slot lb-place-{{ forloop.counter }}">
       <span class="lb-avatar">{{ entry.initials }}</span>
       <strong class="lb-podium-name">{{ entry.name }}</strong>
-      <span class="lb-podium-pts">{{ entry.points }} pts</span>
+      <span class="lb-podium-pts">{{ entry.points }} pts · {{ entry.impact_kg|floatformat:2 }} kg</span>
       <div class="lb-podium-step">{{ entry.rank }}</div>
     </div>
     {% endfor %}
@@ -63,7 +71,7 @@
               </span>
             </td>
             <td class="lb-col-cleanups">{{ entry.cleanups }} cleanups</td>
-            <td>{{ entry.impact_kg|floatformat:0 }} kg</td>
+            <td>{{ entry.impact_kg|floatformat:2 }} kg</td>
             <td>{{ entry.points }} pts</td>
           </tr>
           {% endfor %}

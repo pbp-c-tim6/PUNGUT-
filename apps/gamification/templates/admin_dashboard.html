@@ -1,0 +1,105 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Pungut - Dashboard Admin{% endblock %}
+
+{% block admin_content %}
+<section class="lb-card nt-head">
+  <div class="lb-head">
+    <h1>Dashboard Admin</h1>
+    <p>Kesehatan komunitas, operasi clean-up, dan pekerjaan yang masih terbuka.</p>
+  </div>
+  <a class="ad-btn-primary" href="{% url 'apps.gamification:admin_export' %}">Export report</a>
+</section>
+
+<section class="ad-stats" aria-label="Statistik utama">
+  <div class="lb-card ad-stat">
+    <span class="ad-stat-label">Active members</span>
+    <strong>{{ active_members }}</strong>
+    <span class="ad-stat-note">+{{ new_members }} bulan ini</span>
+  </div>
+  <div class="lb-card ad-stat">
+    <span class="ad-stat-label">Open reports</span>
+    <strong>{{ open_reports }}</strong>
+    <span class="ad-stat-note">{{ new_reports }} laporan baru bulan ini</span>
+  </div>
+  <div class="lb-card ad-stat">
+    <span class="ad-stat-label">Upcoming events</span>
+    <strong>{{ upcoming_events }}</strong>
+    <span class="ad-stat-note">+{{ new_events }} dibuat bulan ini</span>
+  </div>
+  <div class="lb-card ad-stat">
+    <span class="ad-stat-label">Resolution rate</span>
+    <strong>{{ resolution_rate }}%</strong>
+    <span class="ad-stat-note">dari {{ total_reports }} laporan</span>
+  </div>
+</section>
+
+<div class="ad-row">
+  <section class="lb-card ad-chart-card">
+    <div class="ad-card-head">
+      <h2>Aktivitas Pembersihan</h2>
+      <span class="lb-pill">7 hari terakhir</span>
+    </div>
+    <svg class="ad-chart" viewBox="0 0 280 100" preserveAspectRatio="none" role="img" aria-labelledby="ad-chart-desc">
+      <desc id="ad-chart-desc">{% for day in week %}{{ day.label }}: {{ day.count }} aktivitas. {% endfor %}</desc>
+      {% for day in week %}
+      <rect class="ad-bar ad-tone-{{ day.tone }}" x="{{ day.x }}" y="{{ day.y }}" width="28" height="{{ day.height }}" rx="2">
+        <title>{{ day.label }}: {{ day.count }} aktivitas</title>
+      </rect>
+      {% endfor %}
+    </svg>
+    <ol class="ad-chart-labels" aria-hidden="true">
+      {% for day in week %}<li{% if day.is_today %} class="is-today"{% endif %}>{{ day.label }}</li>{% endfor %}
+    </ol>
+  </section>
+
+  <section class="lb-card">
+    <h2 class="ad-card-title">Status Laporan</h2>
+    <ul class="ad-status">
+      {% for row in report_status %}
+      <li>
+        <span class="ad-swatch ad-tone-{{ row.tone }}" aria-hidden="true"></span>
+        <span>{{ row.label }}</span>
+        <strong>{{ row.count }}</strong>
+        <span class="ad-muted">{{ row.percent }}%</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="lb-card">
+  <div class="ad-card-head">
+    <h2>Needs attention</h2>
+    <a class="ad-btn-soft" href="{% url 'apps.gamification:admin_moderation' %}">View moderation queue</a>
+  </div>
+  {% if attention %}
+  <div class="lb-table-wrap">
+    <table class="lb-table ad-table">
+      <thead>
+        <tr>
+          <th scope="col">Kode</th>
+          <th scope="col">Laporan</th>
+          <th scope="col">Urgensi</th>
+          <th scope="col">Berat</th>
+          <th scope="col"><span class="nt-sr">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for report in attention %}
+        <tr>
+          <td class="ad-muted">LP-{{ report.pk }}</td>
+          <td><strong>{{ report.title|default:report.location_name|default:"Tanpa judul" }}</strong><br><span class="ad-muted">oleh {{ report.reporter.username }}</span></td>
+          <td><span class="ad-tag ad-tag-{{ report.urgency }}">{{ report.get_urgency_display }}</span></td>
+          <td class="ad-muted">{{ report.collected_weight_kg|floatformat:2 }} kg</td>
+          <td><a class="ad-btn-outline" href="{% url 'apps.gamification:admin_moderation' %}#lp-{{ report.pk }}">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="lb-empty">Tidak ada laporan yang menunggu verifikasi.</p>
+  {% endif %}
+</section>
+{% endblock %}
