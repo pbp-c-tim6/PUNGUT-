@@ -6,6 +6,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
+from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -419,3 +420,61 @@ def admin_moderation_decide(request, pk, decision):
     if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)
     return redirect("apps.gamification:admin_moderation")
+
+USER_FILTERS = {
+    "active": Q(is_active=True),
+    "banned": Q(is_active=False),
+}
+USERS_PER_PAGE = 25
+
+@staff_member_required
+def admin_users(request):
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "all")
+    if status not in USER_FILTERS:
+        status = "all"
+
+    users = get_user_model().objects.all()
+    counts = users.aggregate(
+        total=Count("pk"),
+        active=Count("pk", filter=USER_FILTERS["active"]),
+        banned=Count("pk", filter=USER_FILTERS["banned"]),
+    )
+    if status != "all":
+        users = users.filter(USER_FILTERS[status])
+    if query:
+        users = users.filter(
+            Q(username__icontains=query) | Q(display_name__icontains=query) | Q(email__icontains=query)
+        )
+    users = users.annotate(
+        report_count=Count("location_reports", distinct=True),
+        event_count=Count("created_events", distinct=True),
+    ).order_by("-date_joined")
+
+    page = Paginator(users, USERS_PER_PAGE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "admin_users.html",
+        {"page": page, "query": query, "status": status, "counts": counts},
+    )
+
+@staff_member_required
+@require_POST
+def admin_user_toggle(request, pk):
+    target = get_object_or_404(get_user_model(), pk=pk)
+    name = target.display_name or target.username
+    if target.pk == request.user.pk:
+        messages.error(request, "Kamu tidak dapat menonaktifkan akunmu sendiri.")
+    elif target.is_superuser or (target.is_staff and not request.user.is_superuser):
+        messages.error(request, f"Kamu tidak punya izin untuk mengubah status {name}.")
+    else:
+        target.is_active = not target.is_active
+        target.save(update_fields=["is_active"])
+        if target.is_active:
+            messages.success(request, f"{name} sudah diaktifkan kembali.")
+        else:
+            messages.success(request, f"{name} diblokir dan tidak bisa login lagi.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect("apps.gamification:admin_users")
