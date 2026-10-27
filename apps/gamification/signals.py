@@ -3,7 +3,8 @@ from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
 from django.urls import reverse
 
-from apps.activity.models import Comment, Follow
+from apps.accounts.models import Follow
+from apps.activity.models import Comment
 from apps.events.models import Event, LocationReport
 
 from .models import Notification
