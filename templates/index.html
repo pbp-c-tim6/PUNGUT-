@@ -79,10 +79,16 @@
       <a class="home-see-more" href="{% url 'apps.activity:feed' %}">Lihat lebih banyak aktivitas →</a>
     </div>
     <div class="home-activity-grid">
-      {% for activity in activities %}
+    {% for activity in activities %}
       <article class="activity-card home-activity-card">
         <div class="activity-author">
-          <span class="activity-avatar">{{ activity.user.username|first|upper }}</span>
+          <span class="activity-avatar">
+            {% if activity.user.profile_picture %}
+              <img src="{{ activity.user.profile_picture }}" alt="{{ activity.user.username }}">
+            {% else %}
+              {{ activity.user.username|first|upper }}
+            {% endif %}
+          </span>
           <div>
             <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
             <span>{{ activity.created_at|timesince }} yang lalu</span>

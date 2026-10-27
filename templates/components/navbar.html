@@ -63,7 +63,13 @@
 
       <span class="nav-bell" aria-label="Notifikasi">♧</span>
       {% if user.is_authenticated %}
-        <a class="nav-avatar" href="{% url 'apps.accounts:profile' user.id %}">{{ user.username|first|upper }}</a>
+        <a class="nav-avatar" href="{% url 'apps.accounts:profile' user.id %}">
+          {% if user.profile_picture %}
+            <img src="{{ user.profile_picture }}" alt="{{ user.username }}">
+          {% else %}
+            {{ user.username|first|upper }}
+          {% endif %}
+        </a>
       {% else %}
         <a class="nav-avatar" href="{% url 'apps.accounts:login' %}">FN</a>
       {% endif %}
