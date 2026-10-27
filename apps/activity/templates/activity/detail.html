@@ -45,7 +45,7 @@
 
       <div class="post-summary-stats">
         <span>💚 <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai</span>
-        <span>{{ comments|length }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
+        <span>{{ activity.comment_count|default:0 }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
       </div>
 
       <div class="post-actions-wrapper">
@@ -122,7 +122,7 @@
     <div class="comments-card">
       <div class="comments-header">
         <h3>Komentar</h3>
-        <span class="comment-badge">{{ activity.comment_count|default:comments|length }}</span>
+        <span class="comment-badge">{{ activity.comment_count|default:0 }}</span>
       </div>
 
       <div class="comments-list">
