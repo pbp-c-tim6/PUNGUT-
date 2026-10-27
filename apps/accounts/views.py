@@ -3,8 +3,9 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
-from apps.accounts.models import User
+from apps.accounts.models import Follow, User
 from django.contrib.auth import login, logout
 
 def register(request):
@@ -54,8 +55,25 @@ def profile(request, user_id):
         "activity_count": profile_user.activities.count(),
         "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
         "follower_count": profile_user.followers_set.count(),
+        "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
     }
     return render(request, "profile.html", context)
+
+
+@login_required
+@require_POST
+def follow_profile(request, user_id):
+    profile_user = get_object_or_404(User, id=user_id)
+
+    if request.user != profile_user:
+        follow, created = Follow.objects.get_or_create(
+            follower=request.user,
+            following=profile_user,
+        )
+        if not created:
+            follow.delete()
+
+    return redirect("apps.accounts:profile", user_id=profile_user.id)
 
 
 @login_required

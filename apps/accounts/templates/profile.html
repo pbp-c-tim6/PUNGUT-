@@ -25,7 +25,16 @@
       <div><strong>{{ activity_count }}</strong><span>Cleanups</span></div>
       <div><strong>{{ collected_total }}</strong><span>Collected</span></div>
       <div><strong>{{ follower_count }}</strong><span>Followers</span></div>
-      {% if user.id == profile_user.id %}<a class="public-profile-edit" href="{% url 'apps.accounts:edit_profile' %}">Edit profile</a>{% endif %}
+      {% if user.id == profile_user.id %}
+      <a class="public-profile-edit" href="{% url 'apps.accounts:edit_profile' %}">Edit profile</a>
+      {% else %}
+      <form method="post" action="{% url 'apps.accounts:follow_profile' profile_user.id %}" class="public-profile-follow-form">
+        {% csrf_token %}
+        <button type="submit" class="public-profile-edit{% if is_following %} is-following{% endif %}">
+          {% if is_following %}Following{% else %}Follow{% endif %}
+        </button>
+      </form>
+      {% endif %}
     </div>
   </div>
 </section>
