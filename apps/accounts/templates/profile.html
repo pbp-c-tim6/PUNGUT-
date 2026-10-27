@@ -11,7 +11,7 @@
   <div class="public-profile-summary">
     <div class="public-profile-avatar">
       {% if profile_user.profile_picture %}
-      <img src="{{ profile_user.profile_picture }}" alt="Foto profil {{ profile_user.username }}">
+      <img src="{{ profile_user.profile_picture.url }}" alt="Foto profil {{ profile_user.username }}">
       {% else %}
       {{ profile_user.username|first|upper }}
       {% endif %}

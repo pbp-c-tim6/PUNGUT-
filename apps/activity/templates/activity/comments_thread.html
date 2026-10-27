@@ -23,7 +23,9 @@
     <div class="comment-list">
       {% for comment in comments %}
         <article class="comment-item">
-          <span class="activity-avatar">{{ comment.user.username|first|upper }}</span>
+          <span class="activity-avatar">
+            {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|first|upper }}{% endif %}
+          </span>
           <div class="comment-content">
             <div class="comment-meta">
               <strong>{{ comment.user.get_full_name|default:comment.user.username }}</strong>

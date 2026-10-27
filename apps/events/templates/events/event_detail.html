@@ -64,7 +64,9 @@
 
       <aside class="join-panel">
         <div class="organizer">
-          <span class="organizer-avatar">{{ event.creator.username|first|upper }}</span>
+          <span class="organizer-avatar">
+            {% if event.creator.profile_picture %}<img src="{{ event.creator.profile_picture.url }}" alt="Foto profil {{ event.creator.username }}">{% else %}{{ event.creator.username|first|upper }}{% endif %}
+          </span>
           <span>
             <small>{% if is_owner %}Anda adalah penyelenggara{% else %}Diselenggarakan oleh{% endif %}</small>
             <b>{{ event.creator.display_name|default:event.creator.username }}</b>
@@ -349,7 +351,9 @@
 
       {% for comment in comments %}
         <article class="comment">
-          <span class="comment-avatar">{{ comment.user.username|first|upper }}</span>
+          <span class="comment-avatar">
+            {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|first|upper }}{% endif %}
+          </span>
           <div class="comment-content">
             <b>{{ comment.user.display_name|default:comment.user.username }}</b>
             <small>{{ comment.created_at|timesince }} lalu</small>

@@ -19,7 +19,9 @@
     <article class="post-card">
       <header class="post-header">
         <div class="post-author-info">
-          <span class="avatar">{{ activity.user.username|first|upper }}</span>
+          <span class="avatar">
+            {% if activity.user.profile_picture %}<img src="{{ activity.user.profile_picture.url }}" alt="Foto profil {{ activity.user.username }}">{% else %}{{ activity.user.username|first|upper }}{% endif %}
+          </span>
           <div>
             <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
             <span class="post-meta">{{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }}</span>
@@ -128,7 +130,9 @@
       <div class="comments-list">
         {% for comment in comments %}
           <div class="comment-item">
-            <span class="comment-avatar">{{ comment.user.username|slice:":2"|upper }}</span>
+            <span class="comment-avatar">
+              {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|slice:":2"|upper }}{% endif %}
+            </span>
             <div class="comment-body">
               <div class="comment-bubble">
                 <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>

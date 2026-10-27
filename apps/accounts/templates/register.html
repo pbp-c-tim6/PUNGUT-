@@ -29,7 +29,7 @@
       <h2>Buat Akun</h2>
       <p class="auth-subtitle">Daftar baru kami untuk bergabung bersama komunitas.<br>Sudah punya akun? <a href="{% url 'apps.accounts:login' %}">Masuk di sini</a></p>
       <div class="auth-rule"></div>
-      <form method="post" action="{% url 'apps.accounts:register' %}" class="auth-form">
+      <form method="post" action="{% url 'apps.accounts:register' %}" class="auth-form" enctype="multipart/form-data">
         {% csrf_token %}
         {% for error in form.non_field_errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
         <div class="auth-register-grid">

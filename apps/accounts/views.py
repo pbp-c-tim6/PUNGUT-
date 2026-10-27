@@ -10,7 +10,7 @@ from apps.events.models import Event
 from django.contrib.auth import login, logout
 
 def register(request):
-    form = RegisterForm(request.POST or None)
+    form = RegisterForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -89,7 +89,11 @@ def follow_profile(request, user_id):
 @login_required
 def edit_profile(request):
     user = request.user
-    form = ProfileForm(request.POST or None, instance=request.user)
+    form = ProfileForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=request.user,
+    )
 
     if request.method == "POST" and form.is_valid():
         form.save()
