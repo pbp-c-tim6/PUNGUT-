@@ -1,8 +1,16 @@
 from django.urls import path
-from .views import activity_feed
+
+from . import views
 
 app_name = 'apps.activity'
 
 urlpatterns = [
-    path('', activity_feed, name='feed'),
+    path('', views.activity_feed, name='feed'),
+    path('create/', views.activity_create, name='activity_create'),
+    path('<int:pk>/', views.activity_detail, name='activity_detail'),
+    path('<int:pk>/like/', views.activity_like, name='activity_like'),
+    path('<int:pk>/share/', views.activity_share, name='activity_share'),
+    path('<int:pk>/delete/', views.activity_delete, name='activity_delete'),
+    path('comment/<int:pk>/like/', views.comment_like, name='comment_like'),
+    path('comment/<int:pk>/delete/', views.comment_delete, name='comment_delete'),
 ]

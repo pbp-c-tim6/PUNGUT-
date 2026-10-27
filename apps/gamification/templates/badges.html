@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Pungut - Badges{% endblock %}
+{% block body_class %}lb-body{% endblock %}
+
+{% block content %}
+<div class="lb-page">
+  <section class="lb-card lb-head lb-head-icon">
+    <div>
+      <h1>Badges</h1>
+      <p>Pencapaian sebagai bentuk apresiasi atas kebiasaan bersih-bersih dan dampak komunitas Anda</p>
+    </div>
+    <svg class="lb-head-mark" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+      <path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14Zm0 0 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </section>
+
+  <nav class="lb-tabs" aria-label="Bagian peringkat">
+    <a class="lb-tab" href="{% url 'apps.gamification:leaderboard' %}">Leaderboard</a>
+    <a class="lb-tab is-active" href="{% url 'apps.gamification:badges' %}" aria-current="page">Badges</a>
+  </nav>
+
+  <section class="lb-card">
+    <div class="lb-progress-top">
+      <div class="lb-progress-title">
+        <strong>{{ earned_count }} dari {{ total_count }} diperoleh</strong>
+        <span class="lb-pill">{{ percent }}% selesai</span>
+      </div>
+      {% if next_badge %}
+      <span class="lb-progress-next">Berikutnya: {{ next_badge.name }} · {{ next_badge.current }} / {{ next_badge.target }} {{ next_badge.unit }}</span>
+      {% endif %}
+    </div>
+    <progress class="lb-bar" max="{{ total_count }}" value="{{ earned_count }}" aria-label="Badges diperoleh">{{ percent }}%</progress>
+  </section>
+
+  <section class="lb-card">
+    <nav class="lb-tabs" aria-label="Filter Badges">
+      <a class="lb-tab{% if status == 'all' %} is-active{% endif %}" href="?status=all"{% if status == 'all' %} aria-current="page"{% endif %}>Semua Badges</a>
+      <a class="lb-tab{% if status == 'earned' %} is-active{% endif %}" href="?status=earned"{% if status == 'earned' %} aria-current="page"{% endif %}>{{ earned_count }} Diperoleh</a>
+      <a class="lb-tab{% if status == 'locked' %} is-active{% endif %}" href="?status=locked"{% if status == 'locked' %} aria-current="page"{% endif %}>{{ locked_count }} Terkunci</a>
+    </nav>
+
+    {% if badges %}
+    <ul class="lb-badge-grid">
+      {% for badge in badges %}
+      <li class="lb-badge{% if not badge.earned %} is-locked{% endif %}">
+        <span class="lb-badge-icon lb-tone-{{ badge.tone }}" aria-hidden="true">{% if badge.earned %}✓{% else %}×{% endif %}</span>
+        <strong class="lb-badge-name">{{ badge.name }}</strong>
+        <span class="lb-badge-desc">{{ badge.description }}</span>
+        <span class="lb-badge-status">{% if badge.earned %}Diperoleh{% else %}Terkunci{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="lb-empty">Belum ada badge di kategori ini.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

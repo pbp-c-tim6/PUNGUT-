@@ -1,42 +1,150 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}PUNGUT | Events{% endblock %}
+{% block title %}Event Clean-Up | PUNGUT{% endblock %}
+{% block body_class %}pungut-page{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='event' %}
+{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <div>
-    <p class="eyebrow">PUNGUT</p>
-    <h1>Events</h1>
+  <section class="event-hero">
+    <div>
+      <h1>Jelajahi Event Clean-Up</h1>
+      <p>Temukan dan ikuti kegiatan bersih-bersih lingkungan di seluruh Indonesia.</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="event-btn secondary" href="{% url 'maps:map_home' %}">
+        🗺 Peta Kegiatan
+      </a>
+      <a class="event-btn primary" href="{% url 'events:event_create' %}">
+        ＋ Buat Event
+      </a>
+    </div>
+  </section>
+
+  <section class="impact-bar">
+    <strong>DAMPAK KOMUNITAS</strong>
+    <span>Event aktif <b>{{ active_count }}</b></span>
+    <span>Peserta <b>{{ participant_total }}</b></span>
+    <span>Sampah terkumpul <b>—</b></span>
+  </section>
+
+  <form class="event-filters" method="get">
+    <div class="filter-chips">
+      <button
+        name="filter"
+        value="all"
+        class="filter-chip {% if filters == 'all' %}selected{% endif %}"
+      >
+        Semua
+      </button>
+      <button
+        name="filter"
+        value="week"
+        class="filter-chip {% if filters == 'week' %}selected{% endif %}"
+      >
+        Minggu ini
+      </button>
+      <button
+        class="filter-chip unavailable"
+        type="button"
+        disabled
+        title="Event belum menyimpan lokasi pengguna untuk menghitung jarak"
+      >
+        Dekat saya
+      </button>
+      <button
+        class="filter-chip unavailable"
+        type="button"
+        disabled
+        title="Data event belum memiliki atribut ramah keluarga"
+      >
+        Ramah keluarga
+      </button>
+      <button
+        name="filter"
+        value="beach"
+        class="filter-chip {% if filters == 'beach' %}selected{% endif %}"
+      >
+        Pantai
+      </button>
+      <button
+        class="filter-chip unavailable"
+        type="button"
+        disabled
+        title="Belum ada filter tambahan yang didukung"
+      >
+        Filter lainnya
+      </button>
+    </div>
+  </form>
+
+  <div class="event-summary">
+    <strong>{{ event_count }} event mendatang</strong>
+    <form method="get">
+      <input type="hidden" name="filter" value="{{ filters }}">
+      <label for="sort">Urutkan:</label>
+      <select id="sort" name="sort" onchange="this.form.submit()">
+        <option value="nearest" disabled title="Data lokasi pengguna belum tersedia">
+          Terdekat (lokasi belum tersedia)
+        </option>
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>
+          Terbaru
+        </option>
+        <option value="date" {% if sort == 'date' %}selected{% endif %}>
+          Tanggal
+        </option>
+      </select>
+    </form>
   </div>
-  <a class="button primary" href="{% url 'events:event_create' %}">Create Event</a>
-</div>
 
-<p class="lead">Temukan dan ikuti kegiatan clean-up yang sedang dibuka oleh komunitas PUNGUT.</p>
+  <section class="event-grid">
 
-<div class="toolbar">
-  <a class="button" href="{% url 'events:report_list' %}">Location Reports</a>
-  <a class="button" href="{% url 'maps:map_home' %}">Peta Kegiatan</a>
-</div>
-
-{% if events %}
-  <div class="card-grid">
     {% for event in events %}
-      <article class="card">
-        <div class="card-topline">
-          <span class="badge">Event</span>
-          <span>{{ event.event_date|date:'d M Y, H:i' }}</span>
+      <article class="event-card">
+        <a class="event-cover" href="{% url 'events:event_detail' event.pk %}">
+          {% if event.cover_image %}
+            <img src="{{ event.cover_image.url }}" alt="Foto {{ event.title }}">
+          {% else %}
+            <div class="cover-placeholder">PUNGUT · AKSI BERSIH</div>
+          {% endif %}
+          <span class="category-badge">{{ event.get_category_display }}</span>
+        </a>
+
+        <div class="event-card-body">
+          <div class="card-title-row">
+            <h2>
+              <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+            </h2>
+            <span class="attendee-badge">{{ event.participant_count }} ikut</span>
+          </div>
+          <p class="event-meta">
+            {{ event.event_date|date:'D, H:i' }} · {{ event.location_name }}
+          </p>
+          <p class="event-distance">⌖ Lokasi event</p>
+
+          <div class="card-actions">
+            <a class="event-btn secondary" href="{% url 'events:event_detail' event.pk %}">
+              Lihat Detail
+            </a>
+            <form method="post" action="{% url 'events:event_join' event.pk %}">
+              {% csrf_token %}
+              <button class="event-btn primary" type="submit">Gabung Event</button>
+            </form>
+          </div>
         </div>
-        <h2><a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a></h2>
-        <p><strong>Location:</strong> {{ event.location_name }}</p>
-        <p><strong>Quota:</strong> {{ event.quota }}</p>
-        <p><strong>Organizer:</strong> {{ event.creator }}</p>
-        <p>{{ event.description|default:'No description yet.' }}</p>
       </article>
+    {% empty %}
+      <div class="event-empty">
+        <h2>Belum ada event mendatang</h2>
+        <p>Buat event clean-up pertama untuk mengajak komunitas bergerak.</p>
+        <a class="event-btn primary" href="{% url 'events:event_create' %}">
+          Buat Event
+        </a>
+      </div>
     {% endfor %}
-  </div>
-{% else %}
-  <div class="empty-state">
-    <p>Belum ada event clean-up.</p>
-  </div>
-{% endif %}
+  </section>
 {% endblock %}

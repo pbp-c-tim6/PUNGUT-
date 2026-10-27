@@ -1,16 +1,128 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}Buat Event | PUNGUT{% endblock %}
+{% block body_class %}pungut-page{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='event' %}
+{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <h1>{{ title }}</h1>
-</div>
+  <section class="event-hero create-heading">
+    <div>
+      <h1>Buat Event Clean-Up</h1>
+      <p>Rencanakan detail yang dibutuhkan relawan sebelum bergabung.</p>
+    </div>
+  </section>
 
-<form method="post" class="form-card">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit" class="button primary">Save</button>
-  <a class="button" href="{% if event %}{% url 'events:event_detail' event.pk %}{% else %}{% url 'events:event_list' %}{% endif %}">Cancel</a>
-</form>
+  <form
+    class="create-layout"
+    method="post"
+    enctype="multipart/form-data"
+    id="event-form"
+  >
+    {% csrf_token %}
+
+    <section class="create-card">
+      <h2>Detail Event</h2>
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">
+            {% if field.name == 'title' %}
+              Judul Event
+            {% elif field.name == 'description' %}
+              Deskripsi
+            {% elif field.name == 'event_day' %}
+              Tanggal
+            {% elif field.name == 'start_time' %}
+              Jam Mulai
+            {% elif field.name == 'end_time' %}
+              Jam Selesai
+            {% elif field.name == 'location_name' %}
+              Lokasi Kumpul
+            {% elif field.name == 'quota' %}
+              Kuota Relawan
+            {% elif field.name == 'category' %}
+              Jenis Event
+            {% elif field.name == 'organizer_notes' %}
+              Catatan Penyelenggara
+            {% elif field.name == 'cover_image' %}
+              Foto Sampul
+            {% elif field.name == 'latitude' or field.name == 'longitude' %}
+              Koordinat (opsional)
+            {% else %}
+              {{ field.label }}
+            {% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+            <div class="field-errors">{{ field.errors }}</div>
+          {% endif %}
+          {% if field.help_text %}
+            <small>{{ field.help_text }}</small>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </section>
+
+    <aside class="preview-card">
+      <h2>Pratinjau</h2>
+      <div class="preview-cover" id="preview-cover">
+        <span>COVER PHOTO</span>
+      </div>
+      <label class="upload-label" for="id_cover_image">Unggah Foto Sampul</label>
+      <h3 id="preview-title">Event Tanpa Judul</h3>
+      <p id="preview-meta">Tanggal · Waktu · Lokasi</p>
+      <div class="preview-actions">
+        <button class="event-btn primary full" name="publish" value="1">
+          Publish Event
+        </button>
+        <button
+          class="event-btn secondary full"
+          name="save_draft"
+          value="1"
+          formnovalidate
+        >
+          Simpan Draf
+        </button>
+      </div>
+    </aside>
+  </form>
+
+  <script>
+    (() => {
+      const title = document.getElementById('id_title');
+      const day = document.getElementById('id_event_day');
+      const time = document.getElementById('id_start_time');
+      const place = document.getElementById('id_location_name');
+      const image = document.getElementById('id_cover_image');
+
+      const update = () => {
+        document.getElementById('preview-title').textContent =
+          title.value || 'Event Tanpa Judul';
+        document.getElementById('preview-meta').textContent =
+          [day.value, time.value, place.value].filter(Boolean).join(' · ') ||
+          'Tanggal · Waktu · Lokasi';
+      };
+
+      [title, day, time, place].forEach((field) => {
+        if (field) {
+          field.addEventListener('input', update);
+        }
+      });
+
+      if (image) {
+        image.addEventListener('change', () => {
+          if (image.files[0]) {
+            const url = URL.createObjectURL(image.files[0]);
+            const previewCover = document.getElementById('preview-cover');
+
+            previewCover.style.backgroundImage = `url(${url})`;
+            previewCover.querySelector('span').hidden = true;
+          }
+        });
+      }
+    })();
+  </script>
 {% endblock %}

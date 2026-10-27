@@ -3,38 +3,62 @@
 {% block title %}PUNGUT | Location Reports{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <div>
-    <p class="eyebrow">PUNGUT</p>
-    <h1>Location Reports</h1>
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">PUNGUT</p>
+      <h1>Location Reports</h1>
+    </div>
+    <a class="button primary" href="{% url 'events:report_create' %}">Create Report</a>
   </div>
-  <a class="button primary" href="{% url 'events:report_create' %}">Create Report</a>
-</div>
 
-<p class="lead">Laporan lokasi kotor untuk membantu komunitas menemukan area yang perlu dibersihkan.</p>
+  <p class="lead">
+    Laporan lokasi kotor untuk membantu komunitas menemukan area yang perlu dibersihkan.
+  </p>
 
-<div class="toolbar">
-  <a class="button" href="{% url 'events:event_list' %}">Back to Events</a>
-</div>
-
-{% if reports %}
-  <div class="card-grid">
-    {% for report in reports %}
-      <article class="card">
-        <div class="card-topline">
-          <span class="badge">{{ report.category|title }}</span>
-          <span>{{ report.urgency|title }}</span>
-        </div>
-        <h2><a href="{% url 'events:report_detail' report.pk %}">{{ report.category|title }} report</a></h2>
-        <p><strong>Reporter:</strong> {{ report.reporter }}</p>
-        <p><strong>Coordinates:</strong> {% if report.latitude and report.longitude %}{{ report.latitude }}, {{ report.longitude }}{% else %}Not provided{% endif %}</p>
-        <p>{{ report.description|default:'No description yet.' }}</p>
-      </article>
-    {% endfor %}
+  <div class="toolbar">
+    <a class="button" href="{% url 'events:event_list' %}">Back to Events</a>
   </div>
-{% else %}
-  <div class="empty-state">
-    <p>Belum ada laporan lokasi.</p>
-  </div>
-{% endif %}
+
+  {% if reports %}
+    <div class="card-grid">
+      {% for report in reports %}
+        <article class="card">
+          <div class="card-topline">
+            <span class="badge">{{ report.category|title }}</span>
+            <span>{{ report.urgency|title }}</span>
+          </div>
+          <h2>
+            <a href="{% url 'events:report_detail' report.pk %}">
+              {{ report.title|default:report.get_category_display }}
+            </a>
+          </h2>
+          <p>
+            <strong>Lokasi:</strong>
+            {{ report.location_name|default:'Belum dicantumkan' }}
+          </p>
+          <p><strong>Reporter:</strong> {{ report.reporter }}</p>
+          <p>
+            <strong>Coordinates:</strong>
+            {% if report.latitude and report.longitude %}
+              {{ report.latitude }}, {{ report.longitude }}
+            {% else %}
+              Not provided
+            {% endif %}
+          </p>
+          <p>{{ report.description|default:'No description yet.' }}</p>
+          {% if report.cleanup_status == 'cleaned' and report.collected_weight_kg %}
+            <p>
+              <strong>Berat:</strong>
+              {{ report.collected_weight_kg|floatformat:'-2' }} kg ·
+              {{ report.get_verification_status_display }}
+            </p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>Belum ada laporan lokasi.</p>
+    </div>
+  {% endif %}
 {% endblock %}

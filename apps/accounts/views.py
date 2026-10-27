@@ -1,8 +1,11 @@
 import datetime
-from django.shortcuts import render, redirect
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from apps.accounts.forms import LoginForm, RegisterForm
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
+from apps.accounts.models import Follow, User
 from django.contrib.auth import login, logout
 
 def register(request):
@@ -41,4 +44,60 @@ def logout_user(request):
     response.delete_cookie('last_login')
     return response
 
-# Create your views here.
+
+@login_required
+def profile(request, user_id):
+    profile_user = get_object_or_404(User, id=user_id)
+    activities = profile_user.activities.all()[:3]
+    context = {
+        "profile_user": profile_user,
+        "activities": activities,
+        "activity_count": profile_user.activities.count(),
+        "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
+        "follower_count": profile_user.followers_set.count(),
+        "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
+    }
+    return render(request, "profile.html", context)
+
+
+@login_required
+@require_POST
+def follow_profile(request, user_id):
+    profile_user = get_object_or_404(User, id=user_id)
+
+    if request.user != profile_user:
+        follow, created = Follow.objects.get_or_create(
+            follower=request.user,
+            following=profile_user,
+        )
+        if not created:
+            follow.delete()
+
+    return redirect("apps.accounts:profile", user_id=profile_user.id)
+
+
+@login_required
+def edit_profile(request):
+    user = request.user
+    form = ProfileForm(request.POST or None, instance=request.user)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Profil berhasil diperbarui.")
+        return redirect("apps.accounts:profile", user_id=request.user.id)
+    
+    context = {
+        "form": form,
+        "profile_user": user,
+        "username": user.username,
+        "email": user.email,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "display_name": user.display_name,
+        "bio": user.bio,
+        "profile_picture": user.profile_picture,
+        "neighborhood": user.neighborhood,
+        "website": user.website,
+    }
+
+    return render(request, "edit-profile.html", context)
