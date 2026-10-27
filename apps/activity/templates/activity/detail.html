@@ -44,8 +44,11 @@
       {% endif %}
 
       <div class="post-summary-stats">
-        <span>💚 <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai</span>
-        <span>{{ comments|length }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
+        <span class="stat-like">
+          <img src="{% static 'images/icon_liked.svg' %}" alt="Suka" class="stat-like-icon">
+          <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai
+        </span>
+        <span>{{ activity.comment_count|default:0 }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
       </div>
 
       <div class="post-actions-wrapper">
@@ -55,21 +58,26 @@
             id="btn-like" 
             class="btn-action {% if user_has_liked %}is-liked{% endif %}"
             data-url="{% url 'apps.activity:activity_like' activity.pk %}"
+            data-icon-like="{% static 'images/icon_like.svg' %}"
+            data-icon-liked="{% static 'images/icon_liked.svg' %}"
             aria-label="Sukai postingan"
+            title="Sukai postingan"
           >
-            <span id="like-icon">{% if user_has_liked %}❤️{% else %}🤍{% endif %}</span>
-            <span id="like-text">{% if user_has_liked %}Disukai{% else %}Suka{% endif %}</span>
+            <img 
+              id="like-icon" 
+              src="{% if user_has_liked %}{% static 'images/icon_liked.svg' %}{% else %}{% static 'images/icon_like.svg' %}{% endif %}" 
+              alt="Suka"
+            >
           </button>
-
           <button 
             type="button" 
             class="btn-action" 
             onclick="focusCommentInput()"
+            aria-label="Komentar"
+            title="Tulis komentar"
           >
-            <span>💬</span>
-            <span>Komentar</span>
+            <img src="{% static 'images/icon_comment.svg' %}" alt="Komentar">
           </button>
-
           <button 
             type="button" 
             class="btn-action" 
@@ -77,9 +85,10 @@
             data-url="{% url 'apps.activity:activity_share' activity.pk %}"
             data-title="{{ activity.title|default:'Aktivitas Clean-Up' }}"
             onclick="handleShare(this.dataset.title)"
+            aria-label="Bagikan"
+            title="Bagikan postingan"
           >
-            <span>↗</span>
-            <span>Bagikan</span>
+            <img src="{% static 'images/icon_share.svg' %}" alt="Bagikan">
           </button>
         </div>
         {% if user == activity.user or user.is_superuser %}
@@ -122,7 +131,7 @@
     <div class="comments-card">
       <div class="comments-header">
         <h3>Komentar</h3>
-        <span class="comment-badge">{{ activity.comment_count|default:comments|length }}</span>
+        <span class="comment-badge">{{ activity.comment_count|default:0 }}</span>
       </div>
 
       <div class="comments-list">
@@ -261,18 +270,15 @@
       })
       .then(data => {
         if (!data) return;
-        const iconSpan = document.getElementById('like-icon');
-        const textSpan = document.getElementById('like-text');
+        const likeIconImg = document.getElementById('like-icon');
         const summaryCount = document.getElementById('summary-like-count');
 
         if (data.liked) {
-          iconSpan.textContent = '❤️';
-          textSpan.textContent = 'Disukai';
           btnLike.classList.add('is-liked');
+          if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLiked;
         } else {
-          iconSpan.textContent = '🤍';
-          textSpan.textContent = 'Suka';
           btnLike.classList.remove('is-liked');
+          if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLike;
         }
 
         if (summaryCount) {

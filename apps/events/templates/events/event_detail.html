@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}{{ event.title }} | PUNGUT{% endblock %}
 {% block body_class %}pungut-page{% endblock %}
@@ -7,6 +8,9 @@
 {% endblock %}
 {% block main_class %}pungut-main{% endblock %}
 {% block site_footer %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'events/css/event_lifecycle.css' %}">
+{% endblock %}
 
 {% block content %}
   <div class="event-breadcrumb">
@@ -14,6 +18,14 @@
     ›
     <b>{{ event.title }}</b>
   </div>
+
+  {% if messages %}
+    <div class="event-messages" aria-live="polite">
+      {% for message in messages %}
+        <p class="event-message {{ message.tags }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
 
   <section class="detail-hero">
     <div class="detail-cover">
@@ -27,19 +39,24 @@
 
     <div class="detail-main">
       <div class="detail-copy">
-        <span class="detail-date">
-          {% if event.event_date %}
-            {{ event.event_date|date:'D d M'|upper }} · {{ event.event_date|date:'H:i' }}
-            {% if event.event_end %}–{{ event.event_end|date:'H:i' }}{% endif %}
-            WIB
-          {% else %}
-            DRAF EVENT
-          {% endif %}
-        </span>
+        <div class="event-detail-badges">
+          <span class="detail-date">
+            {% if event.event_date %}
+              {{ event.event_date|date:'D d M'|upper }} · {{ event.event_date|date:'H:i' }}
+              {% if event.event_end %}–{{ event.event_end|date:'H:i' }}{% endif %}
+              WIB
+            {% else %}
+              DRAF EVENT
+            {% endif %}
+          </span>
+          <span class="event-lifecycle-badge status-{{ event.lifecycle_status }}">
+            {{ event.get_lifecycle_status_display }}
+          </span>
+        </div>
         <h1>{{ event.title|default:'Event tanpa judul' }}</h1>
         <p class="detail-meta">
           ⌖ {{ event.location_name|default:'Lokasi belum ditentukan' }}
-          ♧ {{ event.participant_count }} peserta
+          · ♧ {{ event.participant_count }} peserta
         </p>
         <p>{{ event.description }}</p>
         <span class="tag">{{ event.get_category_display }}</span>
@@ -49,22 +66,85 @@
         <div class="organizer">
           <span class="organizer-avatar">{{ event.creator.username|first|upper }}</span>
           <span>
-            <small>Diselenggarakan oleh</small>
+            <small>{% if is_owner %}Anda adalah penyelenggara{% else %}Diselenggarakan oleh{% endif %}</small>
             <b>{{ event.creator.display_name|default:event.creator.username }}</b>
           </span>
         </div>
 
-        {% if event.status == 'published' %}
-          {% if joined %}
-            <button class="event-btn primary full" disabled>✓ Sudah Bergabung</button>
-          {% elif event.participant_count >= event.quota %}
-            <button class="event-btn secondary full" disabled>Kuota Penuh</button>
-          {% else %}
+        {% if event.status == 'draft' %}
+          {% if is_owner %}
+            <a class="event-btn primary full" href="{% url 'events:event_update' event.pk %}">Edit Draf Event</a>
+          {% endif %}
+        {% elif event.lifecycle_status == 'not_started' %}
+          {% if is_owner %}
+            <form
+              method="post"
+              action="{% url 'events:event_start' event.pk %}"
+              onsubmit="return confirm('Mulai event sekarang?');"
+            >
+              {% csrf_token %}
+              <button class="event-btn primary full" type="submit">Start Event</button>
+            </form>
+          {% elif joined %}
+            <button class="event-btn secondary full" disabled>Menunggu Event Dimulai</button>
+          {% elif can_join %}
             <form method="post" action="{% url 'events:event_join' event.pk %}">
               {% csrf_token %}
-              <button class="event-btn primary full">Ikut Event</button>
+              <button class="event-btn primary full" type="submit">Gabung Event</button>
             </form>
+          {% else %}
+            <button class="event-btn secondary full" disabled>
+              {% if event.participant_count >= event.quota %}Kuota Penuh{% else %}Pendaftaran ditutup{% endif %}
+            </button>
           {% endif %}
+        {% elif event.lifecycle_status == 'ongoing' %}
+          {% if is_owner %}
+            <form
+              method="post"
+              action="{% url 'events:event_complete' event.pk %}"
+              onsubmit="return confirm('Tandai event ini selesai?');"
+            >
+              {% csrf_token %}
+              <button class="event-btn primary full" type="submit">Selesaikan Event</button>
+            </form>
+            <a class="event-btn secondary full" href="#event-contributions">Lihat Kontribusi</a>
+          {% elif can_create_activity %}
+            <a
+              class="event-btn primary full"
+              href="{% url 'events:event_activity_create' event.pk %}"
+            >
+              + Buat Aktivitas
+            </a>
+            <a
+              class="event-btn secondary full"
+              href="{% url 'events:event_my_activities' event.pk %}"
+            >
+              Lihat Aktivitas Saya
+            </a>
+          {% elif joined %}
+            <button class="event-btn secondary full" disabled>Waktu aktivitas sudah berakhir</button>
+            <a
+              class="event-btn secondary full"
+              href="{% url 'events:event_my_activities' event.pk %}"
+            >
+              Lihat Aktivitas Saya
+            </a>
+          {% else %}
+            <button class="event-btn secondary full" disabled>Event sedang berlangsung</button>
+          {% endif %}
+        {% else %}
+          <button class="event-btn secondary full" disabled>Event Selesai</button>
+          {% if joined %}
+            <a
+              class="event-btn secondary full"
+              href="{% url 'events:event_my_activities' event.pk %}"
+            >
+              Lihat Aktivitas Saya
+            </a>
+          {% endif %}
+        {% endif %}
+
+        {% if event.status == 'published' %}
           <button
             class="event-btn secondary full"
             type="button"
@@ -82,6 +162,87 @@
       </aside>
     </div>
   </section>
+
+  {% if is_owner and event.status == 'published' %}
+    {% if event.lifecycle_status == 'not_started' %}
+      <section class="event-lifecycle-banner banner-before" role="status">
+        <span class="banner-icon" aria-hidden="true">◷</span>
+        <div>
+          <strong>Event Anda belum dimulai</strong>
+          <p>
+            Klik Start Event saat kegiatan siap dimulai. Peserta yang sudah bergabung baru
+            dapat memposting aktivitas setelah event dimulai.
+          </p>
+        </div>
+      </section>
+    {% elif event.lifecycle_status == 'ongoing' %}
+      <section class="event-lifecycle-banner banner-ongoing" role="status">
+        <span class="banner-icon" aria-hidden="true">✓</span>
+        <div>
+          <strong>Event sedang berlangsung</strong>
+          {% if activity_window_closed %}
+            <p>
+              Waktu event terjadwal telah berakhir. Selesaikan event untuk menutup kegiatan
+              dan mempertahankan riwayat kontribusi.
+            </p>
+          {% else %}
+            <p>Peserta dapat mencatat aktivitas clean-up. Setiap aktivitas baru menunggu verifikasi Anda.</p>
+          {% endif %}
+        </div>
+      </section>
+    {% else %}
+      <section class="event-lifecycle-banner banner-completed" role="status">
+        <span class="banner-icon" aria-hidden="true">✓</span>
+        <div>
+          <strong>Event selesai</strong>
+          <p>Aktivitas dan hasil verifikasi tetap tersimpan sebagai riwayat event.</p>
+        </div>
+      </section>
+    {% endif %}
+  {% elif joined and event.lifecycle_status == 'not_started' %}
+    <section class="event-lifecycle-banner banner-before" role="status">
+      <span class="banner-icon" aria-hidden="true">◷</span>
+      <div>
+        <strong>Anda sudah bergabung · Menunggu event dimulai</strong>
+        <p>Aktivitas event dapat dikirim setelah penyelenggara memulai kegiatan.</p>
+      </div>
+    </section>
+  {% elif joined and event.lifecycle_status == 'ongoing' and activity_window_closed %}
+    <section class="event-lifecycle-banner banner-before" role="status">
+      <span class="banner-icon" aria-hidden="true">◷</span>
+      <div>
+        <strong>Waktu event terjadwal telah berakhir</strong>
+        <p>Pengiriman aktivitas baru ditutup. Aktivitas yang sudah dikirim tetap dapat dilihat.</p>
+      </div>
+    </section>
+  {% elif joined and event.lifecycle_status == 'ongoing' %}
+    <section class="event-lifecycle-banner banner-ongoing" role="status">
+      <span class="banner-icon" aria-hidden="true">✓</span>
+      <div>
+        <strong>Anda sudah bergabung · Event sedang berlangsung</strong>
+        <p>
+          Mulai catat hasil bersih-bersih Anda melalui Buat Aktivitas. Setiap aktivitas
+          yang diposting ke event akan menunggu verifikasi penyelenggara.
+        </p>
+      </div>
+    </section>
+  {% elif event.lifecycle_status == 'completed' %}
+    <section class="event-lifecycle-banner banner-completed" role="status">
+      <span class="banner-icon" aria-hidden="true">✓</span>
+      <div>
+        <strong>Event selesai</strong>
+        <p>Event ini tidak menerima aktivitas baru. Riwayat aktivitas tetap dapat dilihat.</p>
+      </div>
+    </section>
+  {% elif event.lifecycle_status == 'ongoing' %}
+    <section class="event-lifecycle-banner banner-before" role="status">
+      <span class="banner-icon" aria-hidden="true">◷</span>
+      <div>
+        <strong>Event sedang berlangsung · Pendaftaran ditutup</strong>
+        <p>Aktivitas hanya dapat dikirim oleh peserta yang sudah terdaftar.</p>
+      </div>
+    </section>
+  {% endif %}
 
   <div class="detail-columns">
     <section class="detail-info">
@@ -204,6 +365,57 @@
       {% endfor %}
     </section>
   </div>
+
+  {% if is_owner and event.lifecycle_status != 'not_started' %}
+    <section class="event-contributions" id="event-contributions">
+      <div class="event-contributions-heading">
+        <div>
+          <p class="activity-eyebrow">KEGIATAN PESERTA</p>
+          <h2>Kontribusi Event</h2>
+        </div>
+        <span>{{ event_activities|length }} aktivitas</span>
+      </div>
+
+      {% for activity in event_activities %}
+        <article class="event-contribution-row">
+          <div class="contribution-copy">
+            <h3>
+              <a href="{% url 'apps.activity:activity_detail' activity.pk %}">
+                {{ activity.title|default:'Aktivitas clean-up' }}
+              </a>
+            </h3>
+            <p>
+              {{ activity.user.display_name|default:activity.user.username }} ·
+              {{ activity.created_at|date:'d M Y, H:i' }}
+            </p>
+            <p>{{ activity.description|default:'Tidak ada deskripsi.'|truncatechars:180 }}</p>
+            <span class="activity-verification status-{{ activity.verification_status }}">
+              {{ activity.get_verification_status_display }}
+            </span>
+            {% if activity.waste_collected %}
+              <span class="activity-weight">
+                {{ activity.waste_collected|floatformat:1 }} kg
+              </span>
+            {% endif %}
+          </div>
+          {% if activity.verification_status == 'pending' and activity.user_id != user.id %}
+            <div class="contribution-review-actions">
+              <form method="post" action="{% url 'events:event_activity_review' event.pk activity.pk %}">
+                {% csrf_token %}
+                <button class="event-btn primary" name="decision" value="verified" type="submit">Verifikasi</button>
+              </form>
+              <form method="post" action="{% url 'events:event_activity_review' event.pk activity.pk %}">
+                {% csrf_token %}
+                <button class="event-btn secondary" name="decision" value="rejected" type="submit">Tolak</button>
+              </form>
+            </div>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p class="event-empty-state">Belum ada aktivitas yang dikirim peserta.</p>
+      {% endfor %}
+    </section>
+  {% endif %}
 
   <script>
     document.querySelectorAll('.detail-tabs button').forEach((b) => {
