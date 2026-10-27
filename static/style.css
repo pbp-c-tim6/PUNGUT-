@@ -2925,3 +2925,58 @@ button.ad-btn-primary {
   color: #b91c1c;
   text-decoration: underline;
 }
+.lb-streak {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2rem;
+}
+.lb-streak > div {
+    display: grid;
+    gap: 0.1rem;
+}
+.lb-streak-label {
+    color: var(--lb-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.lb-streak-value {
+    color: var(--lb-green-900);
+    font-size: 1.4rem;
+}
+.lb-streak-note {
+    flex: 1 1 16rem;
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    background: var(--lb-soft);
+    color: var(--lb-text);
+    font-size: 0.8rem;
+}
+.lb-streak-note.is-done {
+    background: var(--lb-green-100);
+    color: var(--lb-green-900);
+}
+.lb-streak-icon {
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--lb-green-100);
+    color: var(--lb-green-900);
+}
+.lb-streak-icon.is-empty {
+    background: var(--lb-soft);
+    color: var(--lb-muted);
+}
+.lb-streak-svg {
+    width: 2.4rem;
+    height: 2.4rem;
+}
+.lb-streak-stage {
+    color: var(--lb-muted);
+    font-size: 0.78rem;
+}

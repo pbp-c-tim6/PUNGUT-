@@ -49,18 +49,55 @@ def _initials(name):
     return "".join(part[0] for part in name.split()[:2]).upper()
 
 
-def _longest_week_streak(user):
-    weeks = ActivityLog.objects.filter(user=user).dates("created_at", "week")
+STREAK_MIN_WEEKS = 3
+
+STREAK_STAGES = [
+    (1, "seed", "Biji"),
+    (STREAK_MIN_WEEKS, "sprout", "Tunas"),
+    (6, "sapling", "Pohon muda"),
+    (12, "tree", "Pohon dewasa"),
+]
+
+def _streak_stage(weeks):
+    reached = [s for s in STREAK_STAGES if weeks >= s[0]]
+    upcoming = [s for s in STREAK_STAGES if weeks < s[0]]
+    stage = reached[-1] if reached else None
+    following = upcoming[0] if upcoming else None
+    return {
+        "stage": stage[1] if stage else "",
+        "stage_label": stage[2] if stage else "",
+        "next_label": following[2] if following else "",
+        "weeks_to_next": following[0] - weeks if following else 0,
+    }
+    
+def week_streak(user, today=None):
+    today = today or timezone.localdate()
+    activity_weeks = ActivityLog.objects.filter(user=user).dates("created_at", "week")
+    report_weeks = verified_reports().filter(reporter=user).dates("created_at", "week")
+    weeks = sorted(set(activity_weeks) | set(report_weeks))
+
     longest = run = 0
     previous = None
     for week in weeks:
         run = run + 1 if previous and week - previous == timedelta(weeks=1) else 1
         longest = max(longest, run)
         previous = week
-    return longest
 
+    this_week = today - timedelta(days=today.weekday())
+    alive = previous is not None and this_week - previous <= timedelta(weeks=1)
+    run = run if alive else 0
+    started = run >= STREAK_MIN_WEEKS
+    return {
+        "current": run if started else 0,
+        "building": 0 if started else run,
+        "longest": longest if longest >= STREAK_MIN_WEEKS else 0,
+        "min_weeks": STREAK_MIN_WEEKS,
+        "active_this_week": previous == this_week,
+        **_streak_stage(run),
+    }
 
-def badge_progress(user):
+def badge_progress(user, streak=None):
+    streak = streak or week_streak(user)
     totals = verified_reports().filter(reporter=user).aggregate(
         contributions=Count("pk"),
         total_kg=Sum("collected_weight_kg"),
@@ -80,7 +117,7 @@ def badge_progress(user):
         "points": int(total_kg),
         "joined": user.joined_events.count(),
         "hosted": Event.objects.filter(creator=user).count(),
-        "week_streak": _longest_week_streak(user),
+        "week_streak": streak["longest"],
         "top_ten": int(in_top_ten),
     }
     result = []
@@ -134,7 +171,8 @@ def leaderboard(request):
 
 @login_required
 def badges(request):
-    all_badges = badge_progress(request.user)
+    streak = week_streak(request.user)
+    all_badges = badge_progress(request.user, streak)
     earned = [b for b in all_badges if b["earned"]]
     locked = [b for b in all_badges if not b["earned"]]
 
@@ -161,6 +199,7 @@ def badges(request):
             "total_count": len(all_badges),
             "percent": round(len(earned) * 100 / len(all_badges)),
             "next_badge": next_badge,
+            "streak": streak,
         },
     )
 	
