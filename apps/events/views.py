@@ -94,7 +94,7 @@ def event_create(request):
             )
             return redirect('events:event_detail', pk=event.pk)
     else:
-        form = EventForm()
+        form = EventForm(initial=request.GET)
     return render(
         request,
         'events/event_form.html',
@@ -139,6 +139,7 @@ def event_comment_like(request, pk, comment_pk):
         if not created:
             like.delete()
     return redirect('events:event_detail', pk=pk)
+
 
 
 @login_required

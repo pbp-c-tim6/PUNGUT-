@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Pungut - Notifikasi{% endblock %}
+{% block body_class %}lb-body{% endblock %}
+
+{% block content %}
+<div class="lb-page">
+  <section class="lb-card lb-head nt-head">
+    <div>
+      <h1>Notifikasi</h1>
+      <p>Pembaruan dari event, laporan, dan komunitas kamu.</p>
+    </div>
+    {% if unread_count %}
+    <form method="post" action="{% url 'apps.gamification:notifications_mark_all' %}">
+      {% csrf_token %}
+      <button class="nt-mark-all" type="submit">Tandai semua dibaca</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="lb-card lb-filters">
+    <div class="lb-chips" aria-label="Filter notifikasi">
+      <a class="lb-chip{% if selected == 'all' %} is-active{% endif %}" href="?filter=all">Semua</a>
+      <a class="lb-chip{% if selected == 'unread' %} is-active{% endif %}" href="?filter=unread">Belum dibaca{% if unread_count %} {{ unread_count }}{% endif %}</a>
+      <a class="lb-chip{% if selected == 'event' %} is-active{% endif %}" href="?filter=event">Event</a>
+      <a class="lb-chip{% if selected == 'report' %} is-active{% endif %}" href="?filter=report">Laporan</a>
+      <a class="lb-chip{% if selected == 'community' %} is-active{% endif %}" href="?filter=community">Komunitas</a>
+    </div>
+  </section>
+
+  <section class="lb-card">
+    {% for group in groups %}
+    <h2 class="nt-group">{{ group.label }}</h2>
+    <ul class="nt-list">
+      {% for notification in group.items %}
+      <li>
+        <form method="post" action="{% url 'apps.gamification:notification_open' notification.pk %}">
+          {% csrf_token %}
+          <button class="nt-item{% if not notification.is_read %} is-unread{% endif %}" type="submit">
+            <span class="nt-icon nt-{{ notification.category }}" aria-hidden="true">
+              {% if notification.category == 'event' %}EV{% elif notification.category == 'report' %}LA{% elif notification.category == 'community' %}KO{% else %}SI{% endif %}
+            </span>
+            <span class="nt-body">
+              <strong>{{ notification.title }}</strong>
+              {% if notification.message %}<span>{{ notification.message }}</span>{% endif %}
+            </span>
+            <span class="nt-time">
+              {% if group.label == 'Hari ini' %}{{ notification.created_at|time:"H:i" }}{% else %}{{ notification.created_at|date:"j M" }}{% endif %}
+            </span>
+            {% if not notification.is_read %}<span class="nt-dot"><span class="nt-sr">Belum dibaca</span></span>{% endif %}
+          </button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% empty %}
+    <p class="lb-empty">Belum ada notifikasi di sini.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

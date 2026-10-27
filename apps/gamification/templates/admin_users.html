@@ -1,0 +1,87 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Pungut - Pengguna{% endblock %}
+
+{% block admin_content %}
+<section class="lb-card lb-head">
+  <h1>Pengguna</h1>
+  <p>Kelola akun komunitas. Akun yang diblokir tidak bisa login sampai diaktifkan kembali.</p>
+</section>
+
+<section class="lb-card lb-filters">
+  <div class="lb-chips" aria-label="Status akun">
+    <a class="lb-chip{% if status == 'all' %} is-active{% endif %}" href="?status=all&q={{ query|urlencode }}">Semua {{ counts.total }}</a>
+    <a class="lb-chip{% if status == 'active' %} is-active{% endif %}" href="?status=active&q={{ query|urlencode }}">Aktif {{ counts.active }}</a>
+    <a class="lb-chip{% if status == 'banned' %} is-active{% endif %}" href="?status=banned&q={{ query|urlencode }}">Diblokir {{ counts.banned }}</a>
+  </div>
+  <form class="ad-search" method="get" role="search">
+    <input type="hidden" name="status" value="{{ status }}">
+    <label class="nt-sr" for="user-search">Cari pengguna</label>
+    <input id="user-search" type="search" name="q" value="{{ query }}" placeholder="Cari username, nama, email">
+    <button class="ad-btn-outline" type="submit">Cari</button>
+  </form>
+</section>
+
+<section class="lb-card">
+  {% if page.object_list %}
+  <div class="lb-table-wrap">
+    <table class="lb-table ad-table">
+      <thead>
+        <tr>
+          <th scope="col">Member</th>
+          <th scope="col">Bergabung</th>
+          <th scope="col">Laporan</th>
+          <th scope="col">Event</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="nt-sr">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in page.object_list %}
+        <tr>
+          <td>
+            <span class="lb-member">
+              <span class="lb-avatar lb-avatar-sm">{{ member.username|slice:":2"|upper }}</span>
+              <span>
+                <strong>{{ member.display_name|default:member.username }}</strong><br>
+                <span class="ad-muted">@{{ member.username }}{% if member.is_superuser %} · superuser{% elif member.is_staff %} · staff{% endif %}</span>
+              </span>
+            </span>
+          </td>
+          <td class="ad-muted">{{ member.date_joined|date:"j M Y" }}</td>
+          <td>{{ member.report_count }}</td>
+          <td>{{ member.event_count }}</td>
+          <td>
+            {% if member.is_active %}<span class="ad-tag">Aktif</span>{% else %}<span class="ad-tag ad-tag-banned">Diblokir</span>{% endif %}
+          </td>
+          <td>
+            {% if member.pk != user.pk and not member.is_superuser %}{% if user.is_superuser or not member.is_staff %}
+            <form method="post" action="{% url 'apps.gamification:admin_user_toggle' member.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              {% if member.is_active %}
+              <button class="ad-btn-outline ad-btn-danger" type="submit">Ban</button>
+              {% else %}
+              <button class="ad-btn-outline" type="submit">Unban</button>
+              {% endif %}
+            </form>
+            {% endif %}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <nav class="ad-pagination" aria-label="Halaman">
+    {% if page.has_previous %}<a class="ad-btn-outline" href="?status={{ status }}&q={{ query|urlencode }}&page={{ page.previous_page_number }}">&larr; Sebelumnya</a>{% endif %}
+    <span class="ad-muted">Halaman {{ page.number }} dari {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="ad-btn-outline" href="?status={{ status }}&q={{ query|urlencode }}&page={{ page.next_page_number }}">Berikutnya &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="lb-empty">Tidak ada pengguna yang cocok.</p>
+  {% endif %}
+</section>
+{% endblock %}
