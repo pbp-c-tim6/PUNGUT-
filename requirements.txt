@@ -4,3 +4,4 @@ gunicorn
 sqlparse==0.6.0
 tzdata==2026.4
 whitenoise
+python-dotenv
