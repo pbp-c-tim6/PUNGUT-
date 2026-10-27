@@ -33,6 +33,38 @@
     <progress class="lb-bar" max="{{ total_count }}" value="{{ earned_count }}" aria-label="Badges diperoleh">{{ percent }}%</progress>
   </section>
 
+  <section class="lb-card lb-streak" aria-label="Streak mingguan">
+    <span class="lb-streak-icon{% if not streak.stage %} is-empty{% endif %}" aria-hidden="true">
+      {% include "streak_icon.html" with stage=streak.stage|default:"seed" %}
+    </span>
+    <div>
+      <span class="lb-streak-label">Streak mingguan</span>
+      {% if streak.current %}
+      <strong class="lb-streak-value">{{ streak.current }} minggu</strong>
+      {% elif streak.building %}
+      <strong class="lb-streak-value">Membangun {{ streak.building }}/{{ streak.min_weeks }}</strong>
+      {% else %}
+      <strong class="lb-streak-value">Belum aktif</strong>
+      {% endif %}
+      {% if streak.stage %}
+      <span class="lb-streak-stage">{{ streak.stage_label }}{% if streak.next_label %} · {{ streak.weeks_to_next }} minggu lagi jadi {{ streak.next_label }}{% else %} · tahap tertinggi{% endif %}</span>
+      {% endif %}
+    </div>
+    <div>
+      <span class="lb-streak-label">Terpanjang</span>
+      <strong>{% if streak.longest %}{{ streak.longest }} minggu{% else %}-{% endif %}</strong>
+    </div>
+    {% if streak.current %}
+    <p class="lb-streak-note{% if streak.active_this_week %} is-done{% endif %}">
+      {% if streak.active_this_week %}
+      Minggu ini sudah tercatat. Lanjutkan minggu depan!
+      {% else %}
+      Belum ada clean-up minggu ini. Lakukan sebelum Minggu berakhir supaya streak tidak putus.
+      {% endif %}
+    </p>
+    {% endif %}
+  </section>
+
   <section class="lb-card">
     <nav class="lb-tabs" aria-label="Filter Badges">
       <a class="lb-tab{% if status == 'all' %} is-active{% endif %}" href="?status=all"{% if status == 'all' %} aria-current="page"{% endif %}>Semua Badges</a>
