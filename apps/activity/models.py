@@ -23,6 +23,25 @@ class ActivityLog(models.Model):
     distance_covered = models.FloatField(default=0.0, help_text="Jangkauan area (km)")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    VERIFICATION_STATUS_CHOICES = [
+        ('pending', 'Menunggu Verifikasi'),
+        ('verified', 'Terverifikasi'),
+        ('rejected', 'Ditolak'),
+        ('not_required', 'Tidak Perlu Verifikasi'),
+    ]
+    verification_status = models.CharField(
+        max_length=20,
+        choices=VERIFICATION_STATUS_CHOICES,
+        default='not_required',
+    )
+    reviewed_at = models.DateTimeField(blank=True, null=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='reviewed_activities',
+    )
 
     class Meta:
         ordering = ['-created_at']

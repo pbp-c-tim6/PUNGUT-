@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -77,10 +77,22 @@ def event_detail(request, pk):
     activity_window_closed = bool(event.event_end and event.event_end <= timezone.now())
     event_activities = ActivityLog.objects.filter(event=event).select_related(
         'user',
-        'reviewed_by',
     )
     if not is_owner:
         event_activities = event_activities.none()
+    comments = list(event.comments.select_related('user').prefetch_related('likes'))
+    if request.user.is_authenticated:
+        user_liked_ids = set(
+            EventCommentLike.objects.filter(
+                comment__event=event,
+                user=request.user,
+            ).values_list('comment_id', flat=True)
+        )
+        for c in comments:
+            c.user_has_liked = c.id in user_liked_ids
+    else:
+        for c in comments:
+            c.user_has_liked = False
     return render(
         request,
         'events/event_detail.html',
@@ -104,7 +116,7 @@ def event_detail(request, pk):
             'activity_window_closed': activity_window_closed,
             'available_slots': max(event.quota - event.participant_count, 0),
             'event_activities': event_activities,
-            'comments': event.comments.select_related('user').prefetch_related('likes'),
+            'comments': comments,
         },
     )
 
@@ -170,16 +182,37 @@ def event_comment_create(request, pk):
 
 
 @login_required
+@require_POST
 def event_comment_like(request, pk, comment_pk):
-    if request.method == 'POST':
-        comment = get_object_or_404(EventComment, pk=comment_pk, event_id=pk)
-        like, created = EventCommentLike.objects.get_or_create(
-            comment=comment,
-            user=request.user,
-        )
-        if not created:
-            like.delete()
+    comment = get_object_or_404(EventComment, pk=comment_pk, event_id=pk)
+    like, created = EventCommentLike.objects.get_or_create(
+        comment=comment,
+        user=request.user,
+    )
+    if not created:
+        like.delete()
+        liked = False
+    else:
+        liked = True
+
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({
+            'liked': liked,
+            'total_likes': comment.likes.count(),
+        })
     return redirect('events:event_detail', pk=pk)
+
+
+@login_required
+@require_POST
+def event_comment_delete(request, pk, comment_pk):
+    comment = get_object_or_404(EventComment, pk=comment_pk, event_id=pk)
+    if comment.user == request.user or comment.event.creator == request.user or request.user.is_superuser:
+        comment.delete()
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'deleted'})
+        return redirect('events:event_detail', pk=pk)
+    return JsonResponse({'error': 'Tidak memiliki izin'}, status=403)
 
 
 

@@ -63,13 +63,25 @@
 
       <span class="nav-bell" aria-label="Notifikasi">♧</span>
       {% if user.is_authenticated %}
-        <a class="nav-avatar" href="{% url 'apps.accounts:profile' user.id %}">
-          {% if user.profile_picture %}
-            <img src="{{ user.profile_picture }}" alt="{{ user.username }}">
-          {% else %}
-            {{ user.username|first|upper }}
-          {% endif %}
-        </a>
+        <div class="profile-menu">
+          <button type="button" class="nav-avatar profile-menu-btn" aria-haspopup="true" aria-expanded="false">
+            {% if user.profile_picture %}
+              <img src="{{ user.profile_picture }}" alt="{{ user.username }}">
+            {% else %}
+              {{ user.username|first|upper }}
+            {% endif %}
+          </button>
+          <div class="profile-dropdown">
+            <a href="{% url 'apps.accounts:profile' user.id %}">
+              <img src="{% static 'images/icon_profile.svg' %}" alt="Profile">
+              <span>Profile</span>
+            </a>
+            <a href="{% url 'apps.accounts:logout' %}">
+              <img src="{% static 'images/icon_logout.svg' %}" alt="Logout">
+              <span>Logout</span>
+            </a>
+          </div>
+        </div>
       {% else %}
         <a class="nav-avatar" href="{% url 'apps.accounts:login' %}">FN</a>
       {% endif %}
@@ -79,20 +91,39 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', function () {
-    const menu = document.querySelector('.create-menu');
-    if (!menu) return;
-    const btn = menu.querySelector('.create-menu-btn');
+    const createMenu = document.querySelector('.create-menu');
+    const profileMenu = document.querySelector('.profile-menu');
 
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      const isOpen = menu.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', isOpen);
-    });
+    if (createMenu) {
+      const createBtn = createMenu.querySelector('.create-menu-btn');
+      createBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (profileMenu) profileMenu.classList.remove('is-open');
+        const isOpen = createMenu.classList.toggle('is-open');
+        createBtn.setAttribute('aria-expanded', isOpen);
+      });
+    }
+
+    if (profileMenu) {
+      const profileBtn = profileMenu.querySelector('.profile-menu-btn');
+      profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (createMenu) createMenu.classList.remove('is-open');
+        const isOpen = profileMenu.classList.toggle('is-open');
+        profileBtn.setAttribute('aria-expanded', isOpen);
+      });
+    }
 
     document.addEventListener('click', function (e) {
-      if (!menu.contains(e.target)) {
-        menu.classList.remove('is-open');
-        btn.setAttribute('aria-expanded', 'false');
+      if (createMenu && !createMenu.contains(e.target)) {
+        createMenu.classList.remove('is-open');
+        const createBtn = createMenu.querySelector('.create-menu-btn');
+        if (createBtn) createBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (profileMenu && !profileMenu.contains(e.target)) {
+        profileMenu.classList.remove('is-open');
+        const profileBtn = profileMenu.querySelector('.profile-menu-btn');
+        if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
       }
     });
   });

@@ -327,7 +327,7 @@
     <section class="comment-panel">
       <div class="comment-heading">
         <h2>Komentar</h2>
-        <span>{{ comments|length }} komentar</span>
+        <span id="event-comment-count">{{ comments|length }} komentar</span>
       </div>
 
       {% if user.is_authenticated %}
@@ -347,22 +347,48 @@
         </p>
       {% endif %}
 
-      {% for comment in comments %}
-        <article class="comment">
-          <span class="comment-avatar">{{ comment.user.username|first|upper }}</span>
-          <div class="comment-content">
-            <b>{{ comment.user.display_name|default:comment.user.username }}</b>
-            <small>{{ comment.created_at|timesince }} lalu</small>
-            <p>{{ comment.content|linebreaksbr }}</p>
-            <form method="post" action="{% url 'events:event_comment_like' event.pk comment.pk %}">
-              {% csrf_token %}
-              <button>♡ Suka · {{ comment.likes.count }}</button>
-            </form>
-          </div>
-        </article>
-      {% empty %}
-        <p class="muted">Belum ada komentar. Mulai percakapan komunitas.</p>
-      {% endfor %}
+      <div class="comments-list">
+        {% for comment in comments %}
+          <article class="comment">
+            <span class="comment-avatar">
+              {% if comment.user.profile_picture %}
+                <img src="{{ comment.user.profile_picture }}" alt="{{ comment.user.username }}">
+              {% else %}
+                {{ comment.user.username|first|upper }}
+              {% endif %}
+            </span>
+            <div class="comment-content">
+              <b>{{ comment.user.display_name|default:comment.user.username }}</b>
+              <small>{{ comment.created_at|timesince }} lalu</small>
+              <p>{{ comment.content|linebreaksbr }}</p>
+              <div class="comment-actions" style="display: flex; gap: 12px; margin-top: 4px; font-size: 0.75rem;">
+                <button 
+                  type="button" 
+                  class="btn-like-event-comment" 
+                  data-url="{% url 'events:event_comment_like' event.pk comment.pk %}"
+                  style="background: none; border: none; padding: 0; cursor: pointer; color: #059669; font-weight: 500; font-family: inherit;"
+                >
+                  <span class="like-label">{% if comment.user_has_liked %}Batal Suka{% else %}Suka{% endif %}</span>
+                  <span class="like-count-badge">{% if comment.likes.count > 0 %} ({{ comment.likes.count }}){% endif %}</span>
+                </button>
+                {% if user == comment.user or user == event.creator or user.is_superuser %}
+                  <button 
+                    type="button" 
+                    class="btn-delete-event-comment" 
+                    data-url="{% url 'events:event_comment_delete' event.pk comment.pk %}" 
+                    onclick="deleteEventComment(this)"
+                    style="background: none; border: none; padding: 0; cursor: pointer; color: #dc2626; font-weight: 500; font-family: inherit;"
+                  >
+                    Hapus
+                  </button>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <p class="muted">Belum ada komentar. Mulai percakapan komunitas.</p>
+        {% endfor %}
+      </div>
     </section>
   </div>
 
@@ -418,6 +444,82 @@
   {% endif %}
 
   <script>
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    document.querySelectorAll('.btn-like-event-comment').forEach(button => {
+      button.addEventListener('click', function () {
+        const url = this.dataset.url;
+        const label = this.querySelector('.like-label');
+        const csrftoken = getCookie('csrftoken');
+
+        fetch(url, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': csrftoken,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
+          }
+        })
+        .then(res => {
+          if (res.redirected) {
+            window.location.href = res.url;
+            return;
+          }
+          return res.json();
+        })
+        .then(data => {
+          if (!data) return;
+          label.textContent = data.liked ? 'Batal Suka' : 'Suka';
+          const badge = this.querySelector('.like-count-badge');
+          if (badge) {
+            badge.textContent = data.total_likes > 0 ? ` (${data.total_likes})` : '';
+          }
+        })
+        .catch(err => console.error(err));
+      });
+    });
+
+    function deleteEventComment(buttonElem) {
+      if (!confirm('Apakah kamu yakin ingin menghapus komentar ini?')) return;
+
+      const url = buttonElem.dataset.url;
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'deleted') {
+          const commentArticle = buttonElem.closest('.comment');
+          if (commentArticle) {
+            commentArticle.remove();
+          }
+          const countSpan = document.getElementById('event-comment-count');
+          if (countSpan) {
+            const currentTotal = document.querySelectorAll('.comments-list .comment').length;
+            countSpan.textContent = `${currentTotal} komentar`;
+          }
+        }
+      })
+      .catch(err => console.error(err));
+    }
+
     document.querySelectorAll('.detail-tabs button').forEach((b) => {
       b.addEventListener('click', () => {
         document.querySelectorAll('.detail-tabs button, .tab-content').forEach((x) => {

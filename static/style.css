@@ -1373,6 +1373,53 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 .create-menu div a:hover {
     background: #f4f6f4;
 }
+.profile-menu {
+    position: relative;
+}
+.profile-menu .profile-menu-btn {
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+.profile-menu .profile-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    background: #ffffff;
+    border: 1px solid var(--p-line);
+    border-radius: 12px;
+    min-width: 150px;
+    padding: .35rem;
+    box-shadow: 0 8px 24px rgba(38, 59, 40, 0.15);
+}
+.profile-menu.is-open .profile-dropdown {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.profile-menu .profile-dropdown a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: .65rem .85rem;
+    font-size: .9rem;
+    font-weight: 500;
+    color: var(--p-ink);
+    text-decoration: none;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+}
+.profile-menu .profile-dropdown a:hover {
+    background-color: #f4f6f4;
+}
+.profile-menu .profile-dropdown a img {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
 .nav-bell {
     font-size:1.3rem
 }
@@ -1807,7 +1854,15 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     background:#cfe1d3;
     display:grid;
     place-items:center;
-    font-weight:700
+    font-weight:700;
+    overflow:hidden;
+}
+.comment .comment-avatar img {
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:50%;
+    display:block;
 }
 .comment .comment-content {
     flex:1
