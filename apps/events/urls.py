@@ -7,6 +7,23 @@ app_name = 'events'
 urlpatterns = [
     path('', views.event_list, name='event_list'),
     path('create/', views.event_create, name='event_create'),
+    path('<int:pk>/start/', views.event_start, name='event_start'),
+    path('<int:pk>/complete/', views.event_complete, name='event_complete'),
+    path(
+        '<int:pk>/activities/create/',
+        views.event_activity_create,
+        name='event_activity_create',
+    ),
+    path(
+        '<int:pk>/activities/mine/',
+        views.event_my_activities,
+        name='event_my_activities',
+    ),
+    path(
+        '<int:pk>/activities/<int:activity_pk>/review/',
+        views.event_activity_review,
+        name='event_activity_review',
+    ),
     path('<int:pk>/join/', views.event_join, name='event_join'),
     path('<int:pk>/comment/', views.event_comment_create, name='event_comment_create'),
     path(

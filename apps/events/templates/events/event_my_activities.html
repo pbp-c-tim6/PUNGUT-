@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Aktivitas Saya · {{ event.title }} | PUNGUT{% endblock %}
+{% block body_class %}pungut-page{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='event' %}
+{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'events/css/event_lifecycle.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="event-breadcrumb">
+    <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+    ›
+    <b>Aktivitas Saya</b>
+  </div>
+
+  <section class="event-my-activities">
+    <header class="event-my-activities-heading">
+      <div>
+        <p class="activity-eyebrow">EVENT CLEAN-UP</p>
+        <h1>Aktivitas Saya</h1>
+        <p>{{ event.title }}</p>
+      </div>
+      <a class="event-btn secondary" href="{% url 'events:event_detail' event.pk %}">Kembali ke Event</a>
+    </header>
+
+    {% for activity in activities %}
+      <article class="event-my-activity-row">
+        <div>
+          <h2>
+            <a href="{% url 'apps.activity:activity_detail' activity.pk %}">
+              {{ activity.title|default:'Aktivitas clean-up' }}
+            </a>
+          </h2>
+          <p>
+            {{ activity.created_at|date:'d M Y, H:i' }} ·
+            {{ activity.description|default:'Tidak ada deskripsi.'|truncatechars:180 }}
+          </p>
+          <div class="event-my-activity-meta">
+            <span class="activity-verification status-{{ activity.verification_status }}">
+              {{ activity.get_verification_status_display }}
+            </span>
+            {% if activity.waste_collected %}
+              <span class="activity-weight">{{ activity.waste_collected|floatformat:1 }} kg</span>
+            {% else %}
+              <span class="activity-weight">Berat belum dicatat</span>
+            {% endif %}
+          </div>
+        </div>
+        <a class="event-btn secondary" href="{% url 'apps.activity:activity_detail' activity.pk %}">Detail Aktivitas</a>
+      </article>
+    {% empty %}
+      <p class="event-empty-state">Belum ada aktivitas Anda untuk event ini.</p>
+    {% endfor %}
+  </section>
+{% endblock %}
