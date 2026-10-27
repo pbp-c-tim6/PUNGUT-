@@ -8,12 +8,10 @@ class ActivityLog(models.Model):
     location = models.CharField(max_length=255, blank=True, default='Greenway Trail')
     duration_minutes = models.PositiveIntegerField(help_text="Durasi dalam menit")
     photo = models.URLField(max_length=500, blank=True, null=True, help_text="URL foto kegiatan clean-up")
-    
-    # Field Dampak Kebersihan
+    views_count = models.PositiveIntegerField(default=0, help_text="Jumlah kali aktivitas dilihat")
     waste_collected = models.FloatField(default=0.0, help_text="Sampah terkumpul (kg)")
     volunteers_count = models.PositiveIntegerField(default=1, help_text="Jumlah relawan")
     distance_covered = models.FloatField(default=0.0, help_text="Jangkauan area (km)")
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
