@@ -9,7 +9,6 @@
 
 {% block content %}
 <div class="post-detail-layout">
-  <!-- KOLOM KIRI (KONTEN UTAMA) -->
   <main class="post-main-column">
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="{% url 'apps.activity:feed' %}">Beranda</a>
@@ -45,51 +44,61 @@
       {% endif %}
 
       <div class="post-summary-stats">
-        <span>💚 <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> warga mendukung</span>
-        <span>{{ comments|length }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan</span>
+        <span>💚 <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai</span>
+        <span>{{ comments|length }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
       </div>
 
-      <div class="post-actions">
-        <!-- TOMBOL SUKA (AJAX) -->
-        <button 
-          type="button" 
-          id="btn-like" 
-          class="btn-action {% if user_has_liked %}is-liked{% endif %}"
-          data-url="{% url 'apps.activity:activity_like' activity.pk %}"
-          aria-label="Sukai postingan"
-        >
-          <span id="like-icon">{% if user_has_liked %}❤️{% else %}🤍{% endif %}</span>
-          <span id="like-text">{% if user_has_liked %}Disukai{% else %}Suka{% endif %}</span>
-        </button>
+      <div class="post-actions-wrapper">
+        <div class="post-actions">
+          <button 
+            type="button" 
+            id="btn-like" 
+            class="btn-action {% if user_has_liked %}is-liked{% endif %}"
+            data-url="{% url 'apps.activity:activity_like' activity.pk %}"
+            aria-label="Sukai postingan"
+          >
+            <span id="like-icon">{% if user_has_liked %}❤️{% else %}🤍{% endif %}</span>
+            <span id="like-text">{% if user_has_liked %}Disukai{% else %}Suka{% endif %}</span>
+          </button>
 
-        <!-- TOMBOL KOMENTAR (Auto Focus & Scroll) -->
-        <button 
-          type="button" 
-          class="btn-action" 
-          onclick="focusCommentInput()"
-        >
-          <span>💬</span>
-          <span>Komentar</span>
-        </button>
+          <button 
+            type="button" 
+            class="btn-action" 
+            onclick="focusCommentInput()"
+          >
+            <span>💬</span>
+            <span>Komentar</span>
+          </button>
 
-        <!-- TOMBOL BAGIKAN (Web Share API / Copy Link) -->
-        <button 
-          type="button" 
-          class="btn-action" 
-          id="btn-share"
-          data-url="{% url 'apps.activity:activity_share' activity.pk %}"
-          data-title="{{ activity.title|default:'Aktivitas Clean-Up' }}"
-          onclick="handleShare(this.dataset.title)"
-        >
-          <span>↗</span>
-          <span>Bagikan</span>
-        </button>
+          <button 
+            type="button" 
+            class="btn-action" 
+            id="btn-share"
+            data-url="{% url 'apps.activity:activity_share' activity.pk %}"
+            data-title="{{ activity.title|default:'Aktivitas Clean-Up' }}"
+            onclick="handleShare(this.dataset.title)"
+          >
+            <span>↗</span>
+            <span>Bagikan</span>
+          </button>
+        </div>
+        {% if user == activity.user or user.is_superuser %}
+          <button 
+            type="button" 
+            class="btn-delete-post" 
+            data-url="{% url 'apps.activity:activity_delete' activity.pk %}" 
+            onclick="deletePost(this)"
+            aria-label="Hapus postingan"
+            title="Hapus postingan"
+          >
+            <img src="{% static 'images/trash_bin.svg' %}" alt="Hapus">
+          </button>
+        {% endif %}
       </div>
+    </article>
   </main>
 
-  <!-- KOLOM KANAN (SIDEBAR) -->
   <aside class="post-sidebar">
-    <!-- KARTU DAMPAK KEBERSIHAN -->
     <div class="impact-card">
       <h3>🌱 Dampak Kebersihan</h3>
       <div class="impact-metrics">
@@ -110,8 +119,6 @@
       </div>
     </div>
 
-    <!-- KARTU DISKUSI KOMENTAR -->
-    <!-- KARTU DISKUSI KOMENTAR -->
     <div class="comments-card">
       <div class="comments-header">
         <h3>Komentar</h3>
@@ -129,22 +136,31 @@
                 <p>{{ comment.content }}</p>
               </div>
 
-              <!-- AKSI BALAS & SUKA -->
               <div class="comment-replies-action">
                 <button type="button" onclick="replyToComment('{{ comment.pk }}', '{{ comment.user.username }}')">Balas</button>
                 <button type="button" class="btn-like-comment" data-url="{% url 'apps.activity:comment_like' comment.pk %}">
                   <span class="like-label">{% if user in comment.likes.all %}Batal Suka{% else %}Suka{% endif %}</span>
-                  {% if comment.likes.count > 0 %}
-                    (<span class="comment-like-count">{{ comment.likes.count }}</span>)
-                  {% endif %}
+                  <span class="like-count-badge">{% if comment.likes.count > 0 %} ({{ comment.likes.count }}){% endif %}</span>
                 </button>
+
+                {% if user == comment.user or user == activity.user %}
+                  <button type="button" class="btn-delete-comment" data-url="{% url 'apps.activity:comment_delete' comment.pk %}" onclick="deleteComment(this)">Hapus</button>
+                {% endif %}
               </div>
 
-              <!-- DAFTAR BALASAN (SUB-KOMENTAR) -->
               {% if comment.replies.all %}
-                <div class="replies-list" style="margin-top: 10px; margin-left: 12px; border-left: 2px solid #e5e7eb; padding-left: 10px;">
+                <div class="comment-thread-toggle">
+                  <button type="button" 
+                          class="btn-toggle-replies" 
+                          style="background: none; border: none; padding: 0; outline: none; box-shadow: none; font-size: 0.75rem; font-family: inherit; font-weight: 500; color: #059669; cursor: pointer;"
+                          onclick="toggleReplies(this, 'replies-{{ comment.pk }}')">
+                    Lihat balasan ({{ comment.replies.count }}) &gt;
+                  </button>
+                </div>
+
+                <div id="replies-{{ comment.pk }}" class="replies-list" style="display: none;">
                   {% for reply in comment.replies.all %}
-                    <div class="comment-item" style="margin-bottom: 8px;">
+                    <div class="comment-item reply-item" style="margin-bottom: 8px;">
                       <span class="comment-avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">{{ reply.user.username|slice:":2"|upper }}</span>
                       <div class="comment-body">
                         <div class="comment-bubble">
@@ -152,11 +168,19 @@
                           <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
                           <p>{{ reply.content }}</p>
                         </div>
+                        {% if user == reply.user or user == activity.user %}
+                          <div class="comment-replies-action" style="margin-top: 2px;">
+                            <button type="button" class="btn-delete-comment" data-url="{% url 'apps.activity:comment_delete' reply.pk %}" onclick="deleteComment(this)">Hapus</button>
+                          </div>
+                        {% endif %}
+
                       </div>
                     </div>
                   {% endfor %}
+
                 </div>
               {% endif %}
+
             </div>
           </div>
         {% empty %}
@@ -164,13 +188,10 @@
         {% endfor %}
       </div>
 
-      <!-- FORM KOMENTAR & BALASAN -->
       <form method="post" action="{% url 'apps.activity:activity_detail' activity.pk %}" class="comment-form-inline">
         {% csrf_token %}
-        <!-- Hidden input untuk menampung ID komentar yang dibalas -->
         <input type="hidden" name="parent_id" id="reply-parent-id" value="">
 
-        <!-- Banner kecil saat mode balas aktif -->
         <div id="replying-banner" style="display: none; background: #e5e7eb; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; justify-content: space-between; align-items: center;">
           <span>Membalas <strong id="replying-user"></strong></span>
           <button type="button" onclick="cancelReply()" style="background: none; border: none; color: #dc2626; cursor: pointer;">✕ Batal</button>
@@ -184,7 +205,6 @@
   </aside>
 </div>
 
-<!-- SECTION POSTINGAN TERKAIT (BAWAH) -->
 <section class="related-posts-section">
   <h2>Postingan Terkait</h2>
   <div class="related-list">
@@ -203,7 +223,6 @@
 </section>
 
 <script>
-  // Helper: Ambil CSRF Token dari cookie Django
   function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== '') {
@@ -219,7 +238,6 @@
     return cookieValue;
   }
 
-  // 1. Logika Like / Suka (Asynchronous via Fetch API)
   const btnLike = document.getElementById('btn-like');
   if (btnLike) {
     btnLike.addEventListener('click', function () {
@@ -265,7 +283,6 @@
     });
   }
 
-  // 2. Logika Scroll & Focus ke Form Komentar
   function focusCommentInput() {
     const input = document.getElementById('comment-input');
     if (input) {
@@ -274,14 +291,12 @@
     }
   }
 
-  // 3. Logika Bagikan (Share Counter + Copy Link / Native Share)
   function handleShare(postTitle) {
   const currentUrl = window.location.href;
   const shareBtn = document.getElementById('btn-share');
   const shareEndpoint = shareBtn ? shareBtn.dataset.url : null;
   const csrftoken = getCookie('csrftoken');
 
-  // Request pembaruan jumlah share ke server
   if (shareEndpoint) {
     fetch(shareEndpoint, {
       method: 'POST',
@@ -301,7 +316,6 @@
     .catch(err => console.error('Gagal mencatat bagikan:', err));
   }
 
-  // Tampilkan antarmuka bawaan Web Share atau salin tautan
   if (navigator.share) {
     navigator.share({
       title: postTitle,
@@ -315,7 +329,6 @@
   }
 }
 
-// Mekanisme Klik 'Balas'
   function replyToComment(commentId, username) {
     const parentInput = document.getElementById('reply-parent-id');
     const replyingBanner = document.getElementById('replying-banner');
@@ -331,7 +344,6 @@
     textarea.focus();
   }
 
-  // Batal Balas
   function cancelReply() {
     const parentInput = document.getElementById('reply-parent-id');
     const replyingBanner = document.getElementById('replying-banner');
@@ -342,7 +354,6 @@
     textarea.placeholder = 'Tulis komentar kamu...';
   }
 
-  // Mekanisme Suka pada Komentar (AJAX)
   document.querySelectorAll('.btn-like-comment').forEach(button => {
     button.addEventListener('click', function () {
       const url = this.dataset.url;
@@ -367,19 +378,79 @@
       .then(data => {
         if (!data) return;
         label.textContent = data.liked ? 'Batal Suka' : 'Suka';
-        let countElem = this.querySelector('.comment-like-count');
-        if (data.total_likes > 0) {
-          if (!countElem) {
-            this.insertAdjacentHTML('beforeend', ' (<span class="comment-like-count">' + data.total_likes + '</span>)');
-          } else {
-            countElem.textContent = data.total_likes;
-          }
-        } else if (countElem) {
-          countElem.parentElement.remove();
+        const badge = this.querySelector('.like-count-badge');
+        if (badge) {
+          badge.textContent = data.total_likes > 0 ? ` (${data.total_likes})` : '';
         }
       })
       .catch(err => console.error('Gagal like komentar:', err));
     });
   });
+
+  function deletePost(buttonElem) {
+    if (!confirm('Apakah kamu yakin ingin menghapus aktivitas ini?')) return;
+
+    const url = buttonElem.dataset.url;
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken'),
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'deleted') {
+        window.location.href = "{% url 'apps.activity:feed' %}";
+      }
+    })
+    .catch(err => console.error(err));
+  }
+
+  function deleteComment(buttonElem) {
+    if (!confirm('Apakah kamu yakin ingin menghapus komentar ini?')) return;
+    
+    const url = buttonElem.dataset.url;
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken'),
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'deleted') {
+        const commentItem = buttonElem.closest('.comment-item');
+        if (commentItem) {
+          commentItem.remove();
+        }
+      }
+    })
+    .catch(err => console.error('Gagal menghapus komentar:', err));
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const list = document.querySelector('.comments-list');
+    if (list) {
+      list.scrollTop = list.scrollHeight;
+    }
+  });
+
+  function toggleReplies(btn, repliesId) {
+    const repliesDiv = document.getElementById(repliesId);
+    if (!repliesDiv) return;
+    
+    const count = repliesDiv.querySelectorAll('.reply-item').length;
+    const isHidden = repliesDiv.style.display === 'none' || getComputedStyle(repliesDiv).display === 'none';
+
+    if (isHidden) {
+      repliesDiv.style.display = 'block';
+      btn.innerHTML = `Sembunyikan balasan (${count}) &or;`;
+    } else {
+      repliesDiv.style.display = 'none';
+      btn.innerHTML = `Lihat balasan (${count}) &gt;`;
+    }
+  }
 </script>
 {% endblock %}

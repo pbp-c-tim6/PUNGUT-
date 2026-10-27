@@ -7,8 +7,6 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .models import ActivityLog, Like, Comment
 from .forms import ActivityLogForm, CommentForm
 
-
-
 def activity_feed(request):
     activities = (
         ActivityLog.objects.select_related('user')
@@ -19,7 +17,6 @@ def activity_feed(request):
         .order_by('-created_at')
     )
     return render(request, 'feed.html', {'activities': activities})
-
 
 @login_required
 def activity_create(request):
@@ -35,7 +32,6 @@ def activity_create(request):
 
     return render(request, 'activity/create.html', {'form': form})
 
-
 @require_http_methods(['GET', 'POST'])
 def activity_detail(request, pk):
     activity = get_object_or_404(
@@ -46,11 +42,17 @@ def activity_detail(request, pk):
         pk=pk,
     )
 
+    if request.method == 'GET':
+        session_key = f'viewed_activity_{activity.pk}'
+        if not request.session.get(session_key, False):
+            ActivityLog.objects.filter(pk=activity.pk).update(views_count=F('views_count') + 1)
+            request.session[session_key] = True
+            activity.views_count += 1
+
     user_has_liked = False
     if request.user.is_authenticated:
         user_has_liked = Like.objects.filter(user=request.user, activity=activity).exists()
 
-    # 1. Menangani submit komentar & balasan komentar
     if request.method == 'POST':
         if not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
@@ -71,7 +73,6 @@ def activity_detail(request, pk):
             )
             return redirect('apps.activity:activity_detail', pk=activity.pk)
 
-    # 2. Ambil hanya komentar utama (parent=None) beserta balasan dan user
     comments = (
         activity.comments.filter(parent=None)
         .select_related('user')
@@ -117,7 +118,6 @@ def comment_like(request, pk):
 def activity_like(request, pk):
     activity = get_object_or_404(ActivityLog, pk=pk)
     
-    # Cari apakah user sudah me-like activity ini
     like_obj = Like.objects.filter(user=request.user, activity=activity).first()
     
     if like_obj:
@@ -137,13 +137,8 @@ def activity_like(request, pk):
 
     return redirect('apps.activity:activity_detail', pk=pk)
 
-
-# ==============================================================================
-# FITUR BAGIKAN (SHARE COUNTER)
-# ==============================================================================
 @require_POST
 def activity_share(request, pk):
-    # Mengupdate counter share_count menggunakan F() expression agar atomic & thread-safe
     updated_count = ActivityLog.objects.filter(pk=pk).update(share_count=F('share_count') + 1)
     
     if not updated_count:
@@ -155,3 +150,29 @@ def activity_share(request, pk):
         'success': True,
         'share_count': activity.share_count,
     })
+
+@login_required
+@require_POST
+def comment_delete(request, pk):
+    comment = get_object_or_404(Comment, pk=pk)
+    activity_pk = comment.activity.pk
+
+    if comment.user == request.user or comment.activity.user == request.user or request.user.is_superuser:
+        comment.delete()
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'deleted'})
+        return redirect('apps.activity:activity_detail', pk=activity_pk)
+
+    return JsonResponse({'error': 'Tidak memiliki izin'}, status=403)
+
+@login_required
+@require_POST
+def activity_delete(request, pk):
+    activity = get_object_or_404(ActivityLog, pk=pk)
+    if activity.user == request.user or request.user.is_superuser:
+        activity.delete()
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            return JsonResponse({'status': 'deleted'})
+        return redirect('apps.activity:feed')
+    return JsonResponse({'error': 'Tidak memiliki izin'}, status=403)
+

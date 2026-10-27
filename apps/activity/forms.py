@@ -1,7 +1,5 @@
 from django import forms
-
 from .models import ActivityLog, Comment
-
 
 class ActivityLogForm(forms.ModelForm):
     class Meta:
@@ -15,6 +13,7 @@ class ActivityLogForm(forms.ModelForm):
             'waste_collected',
             'volunteers_count',
             'distance_covered',
+
         ]
         labels = {
             'title': 'Judul Kegiatan',
@@ -36,7 +35,6 @@ class ActivityLogForm(forms.ModelForm):
             'volunteers_count': forms.NumberInput(attrs={'class': 'form-input', 'min': 1}),
             'distance_covered': forms.NumberInput(attrs={'class': 'form-input', 'step': '0.1', 'min': 0}),
         }
-
 
 class CommentForm(forms.ModelForm):
     class Meta:
