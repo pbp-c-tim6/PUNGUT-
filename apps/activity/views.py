@@ -7,8 +7,6 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .models import ActivityLog, Like, Comment
 from .forms import ActivityLogForm, CommentForm
 
-
-
 def activity_feed(request):
     activities = (
         ActivityLog.objects.select_related('user')
@@ -19,7 +17,6 @@ def activity_feed(request):
         .order_by('-created_at')
     )
     return render(request, 'feed.html', {'activities': activities})
-
 
 @login_required
 def activity_create(request):
@@ -34,7 +31,6 @@ def activity_create(request):
         form = ActivityLogForm()
 
     return render(request, 'activity/create.html', {'form': form})
-
 
 @require_http_methods(['GET', 'POST'])
 def activity_detail(request, pk):
@@ -137,10 +133,6 @@ def activity_like(request, pk):
 
     return redirect('apps.activity:activity_detail', pk=pk)
 
-
-# ==============================================================================
-# FITUR BAGIKAN (SHARE COUNTER)
-# ==============================================================================
 @require_POST
 def activity_share(request, pk):
     # Mengupdate counter share_count menggunakan F() expression agar atomic & thread-safe

@@ -695,26 +695,26 @@ body {
 .profile-header {
     display: flex;
     align-items: center;
-    gap: 42px;
-    min-height: 69px;
-    padding: 0 35px;
-    border-bottom: 1px solid #e4e8e3;
+    gap: 3.2rem;
+    min-height: 78px;
+    padding: 0 2rem;
+    border-bottom: 1px solid #e4e5df;
     background: #fff;
 }
 .profile-brand, .profile-header-avatar { text-decoration: none; }
-.profile-brand { display: flex; align-items: center; gap: 8px; margin-right: 5px; }
-.profile-brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; background: #314d32; color: #fff; font-size: 12px; font-weight: 700; }
-.profile-brand strong { font-size: 14px; letter-spacing: .01em; }
-.profile-nav { display: flex; align-items: center; gap: 29px; flex: 1; }
-.profile-nav a { color: #5e6f5f; font-size: 10px; text-decoration: none; }
-.profile-nav a:hover { color: var(--profile-green); }
-.profile-header-actions { display: flex; align-items: center; gap: 9px; }
-.profile-search { width: 188px; padding: 8px 10px; border: 1px solid #dfe4df; border-radius: 8px; background: #f6f7f6; color: #9baa9d !important; font-size: 10px; text-decoration: none; }
-.profile-create, .profile-save { border: 0; border-radius: 8px; background: #315d34; color: #fff !important; font-weight: 700; text-decoration: none; }
-.profile-create { padding: 8px 12px; font-size: 10px; }
-.profile-notification { position: relative; color: #536755; font-size: 18px; }
-.profile-notification sup { position: absolute; top: -4px; right: -5px; width: 11px; height: 11px; border-radius: 50%; background: #315d34; color: #fff; font-size: 7px; text-align: center; }
-.profile-header-avatar { display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid #578262; border-radius: 50%; background: #b7dfca; color: #315d34; font-size: 10px; font-weight: 700; }
+.profile-brand { display: flex; align-items: center; gap: .75rem; margin-right: 5px; color: var(--p-green, #315d34); font-size: 1.2rem; }
+.profile-brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: var(--p-green, #314d32); color: #fff; font-size: 1.2rem; font-weight: 800; }
+.profile-brand strong { font-size: 1.2rem; font-weight: 800; letter-spacing: .01em; color: var(--p-green, #315d34); }
+.profile-nav { display: flex; align-items: center; gap: .45rem; flex: 1; }
+.profile-nav a { color: #647252; font-size: .91rem; padding: .65rem .9rem; border-radius: 10px; text-decoration: none; }
+.profile-nav a:hover, .profile-nav a.active { background: #e8f0e6; color: var(--p-green, #315d34); font-weight: 700; }
+.profile-header-actions { display: flex; align-items: center; gap: .8rem; }
+.profile-search { min-height: 42px; width: 230px; padding: 0 .8rem; border: 1px solid #d8d7ce; border-radius: 12px; background: #f4f3f0; color: #8ca78f !important; font-size: .91rem; text-decoration: none; display: flex; align-items: center; gap: .5rem; }
+.profile-create, .profile-save { border: 0; border-radius: 10px; background: var(--p-green, #315d34); color: #fff !important; font-weight: 700; text-decoration: none; }
+.profile-create { padding: .75rem 1rem; font-size: .91rem; cursor: pointer; }
+.profile-notification { position: relative; color: #536755; font-size: 1.3rem; }
+.profile-notification sup { position: absolute; top: -4px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--p-green, #315d34); color: #fff; font-size: 8px; text-align: center; }
+.profile-header-avatar { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #91d2bf; color: #315247; font-size: .91rem; font-weight: 700; }
 .profile-main { width: auto; max-width: none; padding: 15px 35px 34px; }
 .profile-page-heading { display: flex; align-items: center; justify-content: space-between; min-height: 81px; padding: 0 17px; border: 1px solid #e0e8e0; border-radius: 11px; background: #fff; }
 .profile-page-heading h1 { margin: 0; font-size: 25px; letter-spacing: -.03em; }
@@ -1228,38 +1228,58 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     color:var(--p-ink)
 }
 .create-menu {
-    position:relative
+    position: relative;
 }
-.create-menu>button,.event-btn.primary {
-    background:var(--p-green);
-    color:#fff;
-    border:1px solid var(--p-green)
+.create-menu > button, .event-btn.primary {
+    background: var(--p-green);
+    color: #fff;
+    border: 1px solid var(--p-green);
 }
-.create-menu>button {
-    border-radius:10px;
-    padding:.75rem 1rem;
-    font-weight:700
+.create-menu > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    padding: .75rem 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .91rem;
 }
+
+/* Animasi rotasi panah chevron */
+.create-menu-chevron {
+    transition: transform 0.25s ease;
+}
+.create-menu.is-open .create-menu-chevron {
+    transform: rotate(180deg);
+}
+
 .create-menu div {
-    display:none;
-    position:absolute;
-    top:100%;
-    right:0;
-    z-index:3;
-    background:white;
-    border:1px solid var(--p-line);
-    border-radius:10px;
-    min-width:170px;
-    padding:.35rem;
-    box-shadow:0 8px 24px #263b281c
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 10;
+    background: white;
+    border: 1px solid var(--p-line);
+    border-radius: 10px;
+    min-width: 170px;
+    padding: .35rem;
+    box-shadow: 0 8px 24px rgba(38, 59, 40, 0.15);
 }
-.create-menu:hover div,.create-menu:focus-within div {
-    display:grid
+.create-menu.is-open div {
+    display: grid;
 }
+
 .create-menu div a {
-    padding:.6rem;
-    color:var(--p-ink);
-    text-decoration:none
+    padding: .6rem;
+    color: var(--p-ink);
+    text-decoration: none;
+    border-radius: 6px;
+}
+.create-menu div a:hover {
+    background: #f4f6f4;
 }
 .nav-bell {
     font-size:1.3rem
@@ -2255,4 +2275,5 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     .lb-badge-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
 }
