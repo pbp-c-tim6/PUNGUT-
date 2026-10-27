@@ -4,25 +4,35 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.activity.forms import ActivityLogForm
+from apps.activity.models import ActivityLog
 
 from .forms import EventForm, LocationReportForm
 from .models import Event, EventComment, EventCommentLike, LocationReport
 
 
 def event_list(request):
-    events = Event.objects.filter(status='published').annotate(
+    active_events = Event.objects.filter(status='published').filter(
+        Q(lifecycle_status='ongoing')
+        | Q(lifecycle_status='not_started', event_date__gte=timezone.now())
+    )
+    events = active_events.annotate(
         participant_count=Count('participants', distinct=True),
     )
     now = timezone.now()
-    events = events.filter(event_date__gte=now)
     filters = request.GET.get('filter', 'all')
     if filters == 'week':
         events = events.filter(
-            event_date__date__lte=(now + timedelta(days=7)).date(),
+            Q(lifecycle_status='ongoing')
+            | Q(event_date__date__lte=(now + timedelta(days=7)).date()),
         )
     if filters == 'beach':
         events = events.filter(category='beach')
@@ -36,7 +46,7 @@ def event_list(request):
         events = events.order_by('-created_at')
     else:
         events = events.order_by('event_date')
-    all_events = Event.objects.filter(status='published', event_date__gte=now)
+    all_events = active_events
     context = {
         'events': events,
         'event_count': events.count(),
@@ -59,17 +69,41 @@ def event_detail(request, pk):
         from django.http import Http404
 
         raise Http404
+    is_owner = request.user.is_authenticated and request.user.pk == event.creator_id
     joined = (
         request.user.is_authenticated
         and event.participants.filter(pk=request.user.pk).exists()
     )
+    activity_window_closed = bool(event.event_end and event.event_end <= timezone.now())
+    event_activities = ActivityLog.objects.filter(event=event).select_related(
+        'user',
+        'reviewed_by',
+    )
+    if not is_owner:
+        event_activities = event_activities.none()
     return render(
         request,
         'events/event_detail.html',
         {
             'event': event,
             'joined': joined,
+            'is_owner': is_owner,
+            'can_join': (
+                event.status == 'published'
+                and event.lifecycle_status == 'not_started'
+                and not joined
+                and not is_owner
+                and not activity_window_closed
+                and event.participant_count < event.quota
+            ),
+            'can_create_activity': (
+                joined
+                and not is_owner
+                and event.accepts_activities
+            ),
+            'activity_window_closed': activity_window_closed,
             'available_slots': max(event.quota - event.participant_count, 0),
+            'event_activities': event_activities,
             'comments': event.comments.select_related('user').prefetch_related('likes'),
         },
     )
@@ -83,6 +117,9 @@ def event_create(request):
             event = form.save(commit=False)
             event.creator = request.user
             event.status = 'draft' if 'save_draft' in request.POST else 'published'
+            event.lifecycle_status = 'not_started'
+            event.started_at = None
+            event.completed_at = None
             event.save()
             messages.success(
                 request,
@@ -106,7 +143,11 @@ def event_create(request):
 def event_join(request, pk):
     event = get_object_or_404(Event, pk=pk, status='published')
     if request.method == 'POST':
-        if event.participants.filter(pk=request.user.pk).exists():
+        if event.lifecycle_status != 'not_started':
+            messages.error(request, 'Pendaftaran event sudah ditutup.')
+        elif event.event_end and event.event_end <= timezone.now():
+            messages.error(request, 'Waktu event sudah berakhir dan pendaftaran ditutup.')
+        elif event.participants.filter(pk=request.user.pk).exists():
             messages.info(request, 'Kamu sudah bergabung di event ini.')
         elif event.participants.count() >= event.quota:
             messages.error(request, 'Kuota event sudah penuh.')
@@ -174,6 +215,132 @@ def event_delete(request, pk):
         return redirect('events:event_list')
 
     return render(request, 'events/event_confirm_delete.html', {'event': event})
+
+
+@login_required
+@require_POST
+def event_start(request, pk):
+    with transaction.atomic():
+        event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
+        if event.creator_id != request.user.pk:
+            raise PermissionDenied
+        try:
+            event.start()
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, 'Event berhasil dimulai.')
+    return redirect('events:event_detail', pk=pk)
+
+
+@login_required
+@require_POST
+def event_complete(request, pk):
+    with transaction.atomic():
+        event = get_object_or_404(Event.objects.select_for_update(), pk=pk)
+        if event.creator_id != request.user.pk:
+            raise PermissionDenied
+        try:
+            event.complete()
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, 'Event ditandai selesai.')
+    return redirect('events:event_detail', pk=pk)
+
+
+@login_required
+def event_activity_create(request, pk):
+    event = get_object_or_404(Event, pk=pk, status='published')
+    if not event.accepts_activities:
+        messages.error(request, 'Event belum berlangsung atau sudah berakhir.')
+        return redirect('events:event_detail', pk=event.pk)
+    if (
+        request.user.pk == event.creator_id
+        or not event.participants.filter(pk=request.user.pk).exists()
+    ):
+        raise PermissionDenied
+
+    if request.method == 'POST':
+        form = ActivityLogForm(request.POST, request.FILES or None)
+        if form.is_valid():
+            activity = form.save(commit=False)
+            activity.user = request.user
+            activity.event = event
+            activity.verification_status = 'pending'
+            activity.reviewed_at = None
+            activity.reviewed_by = None
+            activity.save()
+            form.save_m2m()
+            messages.success(
+                request,
+                'Aktivitas tersimpan dan menunggu verifikasi penyelenggara.',
+            )
+            return redirect('apps.activity:activity_detail', pk=activity.pk)
+    else:
+        form = ActivityLogForm()
+
+    return render(
+        request,
+        'activity/create.html',
+        {
+            'form': form,
+            'event': event,
+        },
+    )
+
+
+@login_required
+def event_my_activities(request, pk):
+    event = get_object_or_404(Event, pk=pk)
+    if event.status == 'draft' and request.user.pk != event.creator_id:
+        from django.http import Http404
+
+        raise Http404
+    activities = (
+        ActivityLog.objects.filter(event=event, user=request.user)
+        .select_related('reviewed_by')
+        .order_by('-created_at')
+    )
+    return render(
+        request,
+        'events/event_my_activities.html',
+        {'event': event, 'activities': activities},
+    )
+
+
+@login_required
+@require_POST
+def event_activity_review(request, pk, activity_pk):
+    event = get_object_or_404(Event, pk=pk)
+    if event.creator_id != request.user.pk:
+        raise PermissionDenied
+    if event.lifecycle_status not in ('ongoing', 'completed'):
+        messages.error(request, 'Aktivitas hanya dapat ditinjau setelah event dimulai.')
+        return redirect('events:event_detail', pk=event.pk)
+
+    activity = get_object_or_404(ActivityLog, pk=activity_pk, event=event)
+    if activity.user_id == request.user.pk:
+        raise PermissionDenied
+    if activity.verification_status != 'pending':
+        messages.info(request, 'Aktivitas ini sudah pernah ditinjau.')
+        return redirect('events:event_detail', pk=event.pk)
+
+    decision = request.POST.get('decision')
+    if decision not in ('verified', 'rejected'):
+        return HttpResponseBadRequest('Keputusan verifikasi tidak valid.')
+
+    activity.verification_status = decision
+    activity.reviewed_at = timezone.now()
+    activity.reviewed_by = request.user
+    activity.save(update_fields=[
+        'verification_status',
+        'reviewed_at',
+        'reviewed_by',
+        'updated_at',
+    ])
+    messages.success(request, 'Status aktivitas berhasil diperbarui.')
+    return redirect('events:event_detail', pk=event.pk)
 
 
 def report_list(request):
