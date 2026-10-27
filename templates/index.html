@@ -16,7 +16,7 @@
     <a class="button button-light" href="{% url 'events:report_create' %}"><span>＋</span> Post activity</a>
     <a class="button button-dark" href="{% url 'events:event_create' %}"><span>▣</span> Create event</a>
     {% if user.is_authenticated %}
-      <a class="profile-chip" href="{% url 'apps.accounts:profile' %}"><span class="avatar avatar-small">{{ user.username|first|upper }}</span>{{ user.username }}</a>
+      <a class="profile-chip" href="{% url 'apps.accounts:profile' user.id %}"><span class="avatar avatar-small">{{ user.username|first|upper }}</span>{{ user.username }}</a>
     {% else %}
       <a class="profile-chip" href="{% url 'apps.accounts:login' %}"><span class="avatar avatar-small">F</span>Full Name</a>
     {% endif %}

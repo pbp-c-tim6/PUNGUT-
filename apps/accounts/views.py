@@ -1,9 +1,11 @@
 import datetime
 from django.db.models import Sum
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
+from apps.accounts.models import Follow, User
 from django.contrib.auth import login, logout
 
 def register(request):
@@ -44,16 +46,34 @@ def logout_user(request):
 
 
 @login_required
-def profile(request):
-    activities = request.user.activities.all()[:3]
+def profile(request, user_id):
+    profile_user = get_object_or_404(User, id=user_id)
+    activities = profile_user.activities.all()[:3]
     context = {
-        "profile_user": request.user,
+        "profile_user": profile_user,
         "activities": activities,
-        "activity_count": request.user.activities.count(),
-        "collected_total": request.user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
-        "follower_count": request.user.followers_set.count(),
+        "activity_count": profile_user.activities.count(),
+        "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
+        "follower_count": profile_user.followers_set.count(),
+        "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
     }
     return render(request, "profile.html", context)
+
+
+@login_required
+@require_POST
+def follow_profile(request, user_id):
+    profile_user = get_object_or_404(User, id=user_id)
+
+    if request.user != profile_user:
+        follow, created = Follow.objects.get_or_create(
+            follower=request.user,
+            following=profile_user,
+        )
+        if not created:
+            follow.delete()
+
+    return redirect("apps.accounts:profile", user_id=profile_user.id)
 
 
 @login_required
@@ -64,7 +84,7 @@ def edit_profile(request):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Profil berhasil diperbarui.")
-        return redirect("apps.accounts:profile")
+        return redirect("apps.accounts:profile", user_id=request.user.id)
     
     context = {
         "form": form,
