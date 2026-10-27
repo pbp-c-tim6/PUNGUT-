@@ -22,7 +22,11 @@
   <p><strong>Quota:</strong> {{ event.quota }}</p>
   <p><strong>Organizer:</strong> {{ event.creator }}</p>
   {% if event.latitude and event.longitude %}
-    <p><strong>Coordinates:</strong> {{ event.latitude }}, {{ event.longitude }}</p>
+    <p>
+      <strong>Coordinates:</strong> {{ event.latitude }}, {{ event.longitude }}
+      &nbsp;•&nbsp;
+      <a href="{% url 'maps:map_home' %}?event_id={{ event.pk }}">Lihat di Peta &rarr;</a>
+    </p>
   {% else %}
     <p><strong>Coordinates:</strong> Not provided</p>
   {% endif %}

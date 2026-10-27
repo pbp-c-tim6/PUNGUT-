@@ -25,7 +25,7 @@ def event_create(request):
             event.save()
             return redirect('events:event_detail', pk=event.pk)
     else:
-        form = EventForm()
+        form = EventForm(initial=request.GET)
     return render(request, 'events/event_form.html', {'form': form, 'title': 'Create Event'})
 
 

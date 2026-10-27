@@ -1,8 +1,17 @@
 from django.db import models
 from django.conf import settings
 
+
 class ActivityLog(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='activities')
+    event = models.ForeignKey(
+        'events.Event',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='activity_logs',
+        help_text="Event terkait dengan aktivitas ini (opsional)",
+    )
     title = models.CharField(max_length=255, blank=True)
     description = models.TextField(blank=True)
     duration_minutes = models.PositiveIntegerField(help_text="Durasi dalam menit")
