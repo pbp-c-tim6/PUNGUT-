@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Feed - PUNGUT{% endblock %}
+
+{% block content %}
+<section class="activity-page">
+  <header class="activity-heading">
+    <div>
+      <p class="activity-eyebrow">KOMUNITAS PUNGUT</p>
+      <h1>Activity Feed</h1>
+      <p class="activity-intro">Cerita dan kontribusi relawan dalam menjaga lingkungan.</p>
+    </div>
+    {% if user.is_authenticated %}
+      <a class="activity-button activity-button-primary" href="{% url 'apps.activity:activity_create' %}">＋ Buat aktivitas</a>
+    {% else %}
+      <a class="activity-button activity-button-primary" href="{% url 'apps.accounts:login' %}">Login untuk berbagi</a>
+    {% endif %}
+  </header>
+
+  <div class="activity-feed">
+    {% for activity in activities %}
+      <article class="activity-card">
+        <div class="activity-author">
+          <span class="activity-avatar">{{ activity.user.username|first|upper }}</span>
+          <div>
+            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
+            <span>{{ activity.created_at|timesince }} yang lalu</span>
+          </div>
+          <span class="activity-duration">{{ activity.duration_minutes }} menit</span>
+        </div>
+        <h2>{{ activity.title|default:"Aktivitas clean-up" }}</h2>
+        {% if activity.description %}
+          <p class="activity-description">{{ activity.description|linebreaksbr }}</p>
+        {% endif %}
+        {% if activity.photo %}
+          <img class="activity-photo" src="{{ activity.photo }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">
+        {% endif %}
+        <div class="activity-card-footer">
+          <span>{{ activity.like_count }} suka</span>
+          <!-- Diubah ke apps.activity:activity_detail -->
+          <a href="{% url 'apps.activity:activity_detail' activity.pk %}">{{ activity.comment_count }} komentar</a>
+          <a class="activity-detail-link" href="{% url 'apps.activity:activity_detail' activity.pk %}">Lihat aktivitas</a>
+        </div>
+      </article>
+    {% empty %}
+      <div class="activity-empty">
+        <h2>Belum ada aktivitas</h2>
+        <p>Jadilah relawan pertama yang membagikan cerita clean-up di komunitas.</p>
+        {% if user.is_authenticated %}
+          <a class="activity-button activity-button-primary" href="{% url 'apps.activity:activity_create' %}">Buat aktivitas</a>
+        {% else %}
+          <a class="activity-button activity-button-primary" href="{% url 'apps.accounts:login' %}">Login untuk mulai berbagi</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

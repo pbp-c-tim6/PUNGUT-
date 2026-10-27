@@ -1,40 +1,262 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}Location Report{% endblock %}
+{% block title %}{{ report.title|default:'Laporan Lokasi' }} | PUNGUT{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'report.css' %}">
+  <link rel="stylesheet" href="{% static 'report-detail.css' %}">
+{% endblock %}
+{% block body_class %}pungut-page report-page{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='report' %}
+{% endblock %}
+{% block main_class %}pungut-main report-main report-detail-main{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block content %}
-<div class="page-header detail-header">
-  <div>
-    <p class="eyebrow">Location Report</p>
-    <h1>{{ report.category|title }} Report</h1>
+  <div class="report-breadcrumb">
+    <a href="{% url 'events:report_list' %}">Laporan</a>
+    <span>›</span>
+    <span>{{ report.title|default:'Detail Laporan' }}</span>
   </div>
-  <div class="button-row">
-    {% if request.user == report.reporter %}
-      <a class="button" href="{% url 'events:report_update' report.pk %}">Edit</a>
-      <a class="button danger" href="{% url 'events:report_delete' report.pk %}">Delete</a>
-    {% endif %}
-  </div>
-</div>
 
-<div class="detail-card">
-  <p><strong>Reporter:</strong> {{ report.reporter }}</p>
-  <p><strong>Category:</strong> {{ report.category|title }}</p>
-  <p><strong>Urgency:</strong> {{ report.urgency|title }}</p>
-  {% if report.latitude and report.longitude %}
-    <p><strong>Coordinates:</strong> {{ report.latitude }}, {{ report.longitude }}</p>
-  {% else %}
-    <p><strong>Coordinates:</strong> Not provided</p>
+  {% if messages %}
+    <div class="report-messages">
+      {% for message in messages %}
+        <p>{{ message }}</p>
+      {% endfor %}
+    </div>
   {% endif %}
-  {% if report.photo %}
-    <p><strong>Photo:</strong> <a href="{{ report.photo }}">Open photo</a></p>
-  {% endif %}
-  <div class="description-box">
-    <h3>Description</h3>
-    <p>{{ report.description|default:'No description provided yet.' }}</p>
-  </div>
-</div>
 
-<div class="bottom-actions">
-  <a class="button" href="{% url 'events:report_list' %}">Back to Reports</a>
-</div>
+  <article class="report-detail-card">
+    <header class="report-detail-heading">
+      <div>
+        <span class="report-eyebrow">LAPORAN LOKASI</span>
+        <h1>{{ report.title|default:report.get_category_display }}</h1>
+        <p>Dibagikan {{ report.created_at|date:'d F Y, H:i' }}</p>
+      </div>
+      <div class="report-detail-actions">
+        {% if request.user == report.reporter %}
+          <a
+            class="report-btn report-outline"
+            href="{% url 'events:report_update' report.pk %}"
+          >
+            Edit Laporan
+          </a>
+          <a
+            class="report-btn report-delete-btn"
+            href="{% url 'events:report_delete' report.pk %}"
+          >
+            Hapus
+          </a>
+        {% endif %}
+        <a
+          class="report-btn report-outline report-back-top"
+          href="{% url 'events:report_list' %}"
+        >
+          Kembali
+        </a>
+      </div>
+    </header>
+
+    <div class="report-detail-tags">
+      <span class="report-detail-tag">{{ report.get_category_display }}</span>
+      <span class="report-detail-tag urgency-{{ report.urgency }}">
+        Urgensi: {{ report.get_urgency_display }}
+      </span>
+      <span class="report-detail-tag cleanup-{{ report.cleanup_status }}">
+        {{ report.get_cleanup_status_display }}
+      </span>
+    </div>
+
+    <div class="report-detail-layout">
+      <div class="report-detail-copy">
+        <section class="report-detail-section">
+          <h2>Informasi Laporan</h2>
+          <dl class="report-meta-grid">
+            <div>
+              <dt>Pelapor</dt>
+              <dd>
+                {{ report.reporter.display_name|default:report.reporter.get_full_name|default:report.reporter.username }}
+              </dd>
+            </div>
+            <div>
+              <dt>Lokasi</dt>
+              <dd>{{ report.location_name|default:'Alamat belum dicantumkan' }}</dd>
+            </div>
+            <div>
+              <dt>Kategori sampah</dt>
+              <dd>{{ report.get_category_display }}</dd>
+            </div>
+            <div>
+              <dt>Tingkat urgensi</dt>
+              <dd>{{ report.get_urgency_display }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="report-detail-section report-description">
+          <h2>Deskripsi</h2>
+          <p>
+            {{ report.description|default:'Pelapor belum menambahkan deskripsi.'|linebreaksbr }}
+          </p>
+        </section>
+
+        <section class="report-result-panel">
+          <div>
+            <span class="report-eyebrow">HASIL PENGUMPULAN</span>
+            <h2>Status clean-up</h2>
+            <p>{{ report.get_cleanup_status_display }}</p>
+          </div>
+
+          {% if report.cleanup_status == 'cleaned' and report.collected_weight_kg %}
+            <div class="report-weight-result">
+              <span>
+                {% if report.verification_status == 'verified' %}
+                  Berat terverifikasi
+                {% elif report.verification_status == 'rejected' %}
+                  Berat ditolak
+                {% else %}
+                  Berat yang dilaporkan
+                {% endif %}
+              </span>
+              <strong>
+                {{ report.collected_weight_kg|floatformat:'-2' }} <small>kg</small>
+              </strong>
+              <span class="verification-pill verification-{{ report.verification_status }}">
+                {{ report.get_verification_status_display }}
+              </span>
+            </div>
+
+            {% if report.cleanup_notes %}
+              <div class="report-result-notes">
+                <b>Catatan hasil</b>
+                <p>{{ report.cleanup_notes|linebreaksbr }}</p>
+              </div>
+            {% endif %}
+
+            {% if report.verification_status == 'pending' %}
+              <p class="report-verification-help">
+                Berat ini belum masuk peringkat. Kontribusi hanya dihitung setelah diverifikasi admin.
+              </p>
+            {% elif report.verification_status == 'rejected' %}
+              <p class="report-verification-help">
+                Kontribusi yang ditolak tidak dihitung ke peringkat.
+              </p>
+            {% endif %}
+          {% elif report.cleanup_status == 'cleaned' %}
+            <p class="report-empty-inline">
+              Clean-up telah dilakukan, tetapi belum ada berat sampah yang dicatat.
+            </p>
+          {% else %}
+            <p class="report-empty-inline">
+              Belum ada hasil pengumpulan yang dicatat untuk laporan ini.
+            </p>
+          {% endif %}
+        </section>
+      </div>
+
+      <aside class="report-detail-aside">
+        <section class="report-detail-section evidence-section">
+          <h2>Foto / Bukti</h2>
+          {% if report.photo_file %}
+            <a
+              class="report-evidence"
+              href="{{ report.photo_file.url }}"
+              target="_blank"
+              rel="noopener"
+            >
+              <img
+                src="{{ report.photo_file.url }}"
+                alt="Foto bukti untuk {{ report.title|default:'laporan lokasi' }}"
+              >
+              <span>Buka foto ↗</span>
+            </a>
+          {% elif report.photo %}
+            <a
+              class="report-evidence legacy-evidence"
+              href="{{ report.photo }}"
+              target="_blank"
+              rel="noopener"
+            >
+              <span>Foto bukti lama</span>
+              <b>Buka foto ↗</b>
+            </a>
+          {% else %}
+            <div class="report-detail-empty report-photo-empty">
+              <span aria-hidden="true">▧</span>
+              <b>Belum ada foto bukti</b>
+              <small>Pelapor belum mengunggah foto untuk laporan ini.</small>
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="report-detail-section location-section">
+          <h2>Lokasi di Peta</h2>
+          <p class="report-location-label">
+            {{ report.location_name|default:'Alamat belum dicantumkan' }}
+          </p>
+          {% if has_coordinates %}
+            <div
+              id="report-detail-map"
+              class="report-detail-map"
+              data-lat="{{ report.latitude }}"
+              data-lon="{{ report.longitude }}"
+              aria-label="Peta lokasi laporan"
+            ></div>
+            <a
+              class="report-map-link"
+              target="_blank"
+              rel="noopener"
+              href="https://www.google.com/maps?q={{ report.latitude }},{{ report.longitude }}"
+            >
+              Buka di Google Maps ↗
+            </a>
+          {% else %}
+            <div class="report-detail-empty map-empty">
+              <span aria-hidden="true">⌖</span>
+              <b>Pin lokasi belum tersedia</b>
+              <small>Koordinat peta tidak ditambahkan pada laporan ini.</small>
+            </div>
+          {% endif %}
+        </section>
+      </aside>
+    </div>
+  </article>
+
+  <div class="report-detail-bottom">
+    <a class="report-btn report-outline" href="{% url 'events:report_list' %}">
+      ← Kembali ke Laporan
+    </a>
+  </div>
+
+  {% if has_coordinates %}
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    >
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script>
+      const reportMapElement = document.getElementById('report-detail-map');
+      const reportLat = Number(reportMapElement.dataset.lat);
+      const reportLon = Number(reportMapElement.dataset.lon);
+      const reportMap = L.map(reportMapElement, {scrollWheelZoom: false})
+        .setView([reportLat, reportLon], 14);
+
+      L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap contributors',
+        },
+      ).addTo(reportMap);
+      L.marker([reportLat, reportLon]).addTo(reportMap);
+    </script>
+  {% endif %}
 {% endblock %}
