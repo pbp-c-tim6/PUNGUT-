@@ -1,140 +1,558 @@
 {% extends 'base.html' %}
 
-{% block title %}Maps{% endblock %}
+{% block title %}Peta Cleanup — Cleanup Social{% endblock %}
 
 {% block content %}
 
-<h1>Maps</h1>
+<style>
+  /* ── Layout wrapper ── */
+  .map-page-wrapper {
+    display: flex;
+    gap: 0;
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.12);
+    min-height: 600px;
+  }
 
-<p>
-    Find clean-up events and reported locations around you.
-</p>
+  /* ── Map container ── */
+  #pungut-map {
+    flex: 1;
+    height: 640px;
+    transition: width 0.35s ease;
+  }
 
-<h2>Search Location</h2>
+  /* ── Sidebar panel ── */
+  #event-sidebar {
+    width: 0;
+    overflow: hidden;
+    background: #fff;
+    transition: width 0.35s ease;
+    border-left: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    min-height: 640px;
+  }
+  #event-sidebar.open {
+    width: 360px;
+    min-width: 300px;
+  }
+  .sidebar-inner {
+    padding: 20px;
+    overflow-y: auto;
+    height: 100%;
+  }
+  .sidebar-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    float: right;
+    color: #6b7280;
+    padding: 0;
+    line-height: 1;
+  }
+  .sidebar-close:hover { color: #111; }
 
-<form id="search-form">
-    <input
-        type="text"
-        id="location-search"
-        placeholder="Search location..."
-    >
+  /* ── Sidebar header ── */
+  .sidebar-type-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .badge-event  { background: #dcfce7; color: #16a34a; }
+  .badge-report { background: #fee2e2; color: #dc2626; }
 
-    <select id="category-filter">
-        <option value="">All categories</option>
-        <option value="Plastic">Plastic</option>
-        <option value="Organic">Organic</option>
-        <option value="Mixed">Mixed</option>
-        <option value="Other">Other</option>
-    </select>
+  .sidebar-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    color: #111;
+  }
+  .sidebar-meta {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 16px;
+  }
+  .sidebar-meta span { margin-right: 10px; }
 
-    <button type="submit">Search</button>
+  /* ── Point box ── */
+  .point-box {
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+    border: 1px solid #86efac;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .point-box h4 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #15803d;
+    margin: 0 0 10px;
+  }
+  .point-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: #374151;
+  }
+  .point-row .pts {
+    font-weight: 700;
+    font-size: 15px;
+    color: #16a34a;
+  }
+
+  /* ── Divider ── */
+  .sidebar-divider {
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    margin: 14px 0;
+  }
+
+  /* ── Activity list ── */
+  .activity-section h4 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #6b7280;
+    margin-bottom: 10px;
+  }
+  .activity-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .activity-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #e0f2fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    color: #0369a1;
+    font-weight: 700;
+  }
+  .activity-body { flex: 1; }
+  .activity-user { font-size: 13px; font-weight: 600; color: #111; }
+  .activity-desc { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .activity-date { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+  .activity-empty {
+    font-size: 13px;
+    color: #9ca3af;
+    text-align: center;
+    padding: 16px 0;
+  }
+  .activity-loading {
+    font-size: 13px;
+    color: #6b7280;
+    text-align: center;
+    padding: 12px 0;
+  }
+
+  /* ── CTA buttons ── */
+  .sidebar-cta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .btn-primary {
+    display: block;
+    text-align: center;
+    padding: 10px 16px;
+    background: #16a34a;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s;
+  }
+  .btn-primary:hover { background: #15803d; color: #fff; }
+  .btn-secondary {
+    display: block;
+    text-align: center;
+    padding: 10px 16px;
+    background: #f3f4f6;
+    color: #374151;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s;
+  }
+  .btn-secondary:hover { background: #e5e7eb; }
+
+  /* ── Search bar (above map) ── */
+  .map-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .map-controls input,
+  .map-controls select {
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .map-controls input:focus,
+  .map-controls select:focus { border-color: #16a34a; }
+  .map-controls input { flex: 1; min-width: 160px; }
+  .btn-filter {
+    padding: 8px 16px;
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .btn-filter:hover { background: #15803d; }
+  .btn-reset {
+    padding: 8px 14px;
+    background: #f3f4f6;
+    color: #374151;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .btn-reset:hover { background: #e5e7eb; }
+
+  .map-legend {
+    font-size: 13px;
+    color: #6b7280;
+    margin-top: 8px;
+  }
+</style>
+
+<h1 style="margin-bottom:4px;">🗺️ Peta Cleanup</h1>
+<p style="color:#6b7280;margin-bottom:16px;">Temukan lokasi kegiatan bersih-bersih dan laporan sampah di sekitarmu.</p>
+
+<!-- Search & Filter -->
+<form id="search-form" class="map-controls" autocomplete="off">
+  <input
+    type="text"
+    id="location-search"
+    placeholder="Cari event, lokasi..."
+    aria-label="Cari event atau lokasi"
+  >
+
+  <select id="type-filter" aria-label="Filter tipe">
+    <option value="">Semua Tipe</option>
+    <option value="event">Cleanup Events</option>
+    <option value="report">Laporan Lokasi</option>
+  </select>
+
+  <select id="category-filter" aria-label="Filter kategori laporan">
+    <option value="">Semua Kategori</option>
+    <option value="Plastic">Plastik</option>
+    <option value="Organic">Organik</option>
+    <option value="Mixed">Campuran</option>
+    <option value="Other">Lainnya</option>
+  </select>
+
+  <button type="submit" class="btn-filter">Filter</button>
+  <button type="button" id="reset-filter" class="btn-reset">Reset</button>
 </form>
 
-<h2>Map</h2>
+<!-- Map + Sidebar -->
+<div class="map-page-wrapper">
+  <div id="pungut-map"></div>
 
-<div id="pungut-map" style="width: 100%; height: 500px;"></div>
+  <!-- Sidebar Panel -->
+  <div id="event-sidebar" role="complementary" aria-label="Detail panel">
+    <div class="sidebar-inner" id="sidebar-content">
+      <!-- Diisi dinamis via JS -->
+    </div>
+  </div>
+</div>
 
-<p>
-    🔴 Location Report
-    &nbsp;&nbsp;
-    🟢 Cleanup Event
+<p class="map-legend">
+  🔴 Laporan Lokasi &nbsp;&nbsp; 🟢 Cleanup Event
+  &nbsp;&nbsp;&nbsp;
+  <span>Klik marker untuk melihat detail.</span>
 </p>
 
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-/>
-
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 {{ map_points|json_script:"map-points" }}
 
 <script>
-    const map = L.map("pungut-map").setView([-6.2, 106.816666], 12);
+  // ── Init map ──────────────────────────────────────────────
+  const map = L.map("pungut-map").setView([-6.2, 106.816666], 12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
 
-    L.tileLayer(
-        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-            attribution: "&copy; OpenStreetMap contributors"
+  const mapPoints = JSON.parse(document.getElementById("map-points").textContent);
+  const sidebar  = document.getElementById("event-sidebar");
+  const sidebarContent = document.getElementById("sidebar-content");
+
+  // ── Sidebar helpers ───────────────────────────────────────
+  function openSidebar(html) {
+    sidebarContent.innerHTML = html;
+    sidebar.classList.add("open");
+    // Sedikit delay agar peta resize sempurna
+    setTimeout(() => map.invalidateSize(), 360);
+  }
+
+  function closeSidebar() {
+    sidebar.classList.remove("open");
+    setTimeout(() => map.invalidateSize(), 360);
+  }
+
+  // Delegasi close button
+  document.addEventListener("click", function(e) {
+    if (e.target && e.target.id === "sidebar-close-btn") closeSidebar();
+  });
+
+  // ── Render sidebar: EVENT ──────────────────────────────────
+  function renderEventSidebar(point) {
+    const actActivitiesUrl = `/maps/events/${point.id}/activities/`;
+
+    const html = `
+      <button class="sidebar-close" id="sidebar-close-btn" title="Tutup">✕</button>
+      <div style="clear:both; margin-bottom:8px;"></div>
+
+      <span class="sidebar-type-badge badge-event">Cleanup Event</span>
+      <h2 class="sidebar-title">${escHtml(point.title)}</h2>
+      <div class="sidebar-meta">
+        <span>📍 ${escHtml(point.location)}</span>
+        <span>📅 ${point.date}</span>
+        <span>👥 Quota: ${point.quota}</span>
+        <span>👤 ${escHtml(point.creator)}</span>
+      </div>
+
+      ${point.description ? `<p style="font-size:13px;color:#374151;margin-bottom:14px;">${escHtml(point.description)}</p>` : ""}
+
+      <!-- Point estimate box -->
+      <div class="point-box">
+        <h4>🏆 Estimasi Poin</h4>
+        <div class="point-row">
+          <span>Ikut event ini</span>
+          <span class="pts">+${point.point_join} pts</span>
+        </div>
+        <div class="point-row">
+          <span>Log aktivitas</span>
+          <span class="pts">+${point.point_log} pts</span>
+        </div>
+      </div>
+
+      <hr class="sidebar-divider">
+
+      <!-- Aktivitas terkait event -->
+      <div class="activity-section">
+        <h4>📋 Aktivitas di Event ini <span id="act-count">(${point.activity_count})</span></h4>
+        <div id="activity-list">
+          <p class="activity-loading">Memuat aktivitas...</p>
+        </div>
+      </div>
+
+      <hr class="sidebar-divider">
+
+      <div class="sidebar-cta">
+        <a href="${point.detail_url}" class="btn-primary">Lihat Detail Event →</a>
+        <a href="${point.log_activity_url}" class="btn-secondary">Log Aktivitas</a>
+      </div>
+    `;
+
+    openSidebar(html);
+
+    // Fetch aktivitas dari JSON endpoint
+    fetch(actActivitiesUrl)
+      .then(r => r.json())
+      .then(data => {
+        const listEl = document.getElementById("activity-list");
+        if (!listEl) return;
+
+        const countEl = document.getElementById("act-count");
+        if (countEl) countEl.textContent = `(${data.activity_count})`;
+
+        if (data.activities.length === 0) {
+          listEl.innerHTML = '<p class="activity-empty">Belum ada aktivitas yang tercatat untuk event ini.<br><small>Jadilah yang pertama!</small></p>';
+          return;
         }
+
+        listEl.innerHTML = data.activities.map(a => `
+          <div class="activity-item">
+            <div class="activity-avatar">${a.user.charAt(0).toUpperCase()}</div>
+            <div class="activity-body">
+              <div class="activity-user">${escHtml(a.user)}</div>
+              <div class="activity-desc">${escHtml(a.title)}${a.description ? ' — ' + escHtml(a.description.substring(0, 60)) : ''}</div>
+              <div class="activity-date">${a.date} · ${a.duration_minutes} menit</div>
+            </div>
+          </div>
+        `).join("");
+      })
+      .catch(() => {
+        const listEl = document.getElementById("activity-list");
+        if (listEl) listEl.innerHTML = '<p class="activity-empty">Gagal memuat aktivitas.</p>';
+      });
+  }
+
+  // ── Render sidebar: REPORT ─────────────────────────────────
+  function renderReportSidebar(point) {
+    const urgencyColor = {
+      "High": "#dc2626", "Medium": "#d97706", "Low": "#16a34a"
+    }[point.urgency] || "#6b7280";
+
+    const html = `
+      <button class="sidebar-close" id="sidebar-close-btn" title="Tutup">✕</button>
+      <div style="clear:both; margin-bottom:8px;"></div>
+
+      <span class="sidebar-type-badge badge-report">Laporan Lokasi</span>
+      <h2 class="sidebar-title">${escHtml(point.category)}</h2>
+      <div class="sidebar-meta">
+        <span>🔴 Urgensi: <strong style="color:${urgencyColor}">${point.urgency}</strong></span>
+      </div>
+      ${point.description ? `<p style="font-size:13px;color:#374151;margin-bottom:14px;">${escHtml(point.description)}</p>` : ""}
+
+      <!-- Point estimate box -->
+      <div class="point-box" style="background:linear-gradient(135deg,#fff7ed,#ffedd5);border-color:#fdba74;">
+        <h4 style="color:#c2410c;">🏆 Estimasi Poin</h4>
+        <div class="point-row">
+          <span>Submit laporan ini</span>
+          <span class="pts" style="color:#c2410c;">+20 pts</span>
+        </div>
+        <div class="point-row">
+          <span>Buat event dari laporan</span>
+          <span class="pts" style="color:#c2410c;">+50 pts</span>
+        </div>
+      </div>
+
+      <div class="sidebar-cta">
+        <a href="${point.create_event_url}" class="btn-primary">+ Buat Event di Sini</a>
+        <a href="${point.detail_url}" class="btn-secondary">Lihat Detail Laporan</a>
+      </div>
+    `;
+    openSidebar(html);
+  }
+
+  // ── Utils ──────────────────────────────────────────────────
+  function escHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ── Render markers ─────────────────────────────────────────
+  const markers = [];
+
+  mapPoints.forEach(function(point) {
+    const isEvent = point.type === "event";
+
+    const marker = L.circleMarker(
+      [point.latitude, point.longitude],
+      {
+        color:       isEvent ? "#16a34a" : "#dc2626",
+        fillColor:   isEvent ? "#22c55e" : "#ef4444",
+        fillOpacity: 0.85,
+        radius: isEvent ? 9 : 7,
+        weight: 2,
+      }
     ).addTo(map);
 
-    const mapPoints = JSON.parse(
-        document.getElementById("map-points").textContent
-    );
-
-    const markers = [];
-
-    mapPoints.forEach(function(point) {
-        const marker = L.circleMarker(
-            [point.latitude, point.longitude],
-            {
-                color: point.type === "report" ? "red" : "green",
-                radius: 8
-            }
-        ).addTo(map);
-
-        if (point.type === "report") {
-            marker.bindPopup(
-                "<b>Location Report</b><br>" +
-                "Category: " + point.category + "<br>" +
-                "Urgency: " + point.urgency
-            );
-        } else {
-            marker.bindPopup(
-                "<b>" + point.title + "</b><br>" +
-                "Location: " + point.location
-            );
-        }
-
-        markers.push({
-            marker: marker,
-            search: point.search.toLowerCase(),
-            category: point.category || ""
-        });
+    marker.on("click", function() {
+      map.setView([point.latitude, point.longitude], Math.max(map.getZoom(), 14));
+      if (isEvent) renderEventSidebar(point);
+      else         renderReportSidebar(point);
     });
 
+    markers.push({
+      marker,
+      type:     point.type,
+      id:       point.id,
+      search:   point.search.toLowerCase(),
+      category: (point.category || "").toLowerCase(),
+    });
+  });
 
-    document.getElementById("search-form").addEventListener(
-        "submit",
-        function(event) {
-            event.preventDefault();
-
-            const searchText = document
-                .getElementById("location-search")
-                .value
-                .toLowerCase()
-                .trim();
-
-            const category = document
-                .getElementById("category-filter")
-                .value
-                .toLowerCase();
-
-            if (searchText === "" && category === "") {
-                return;
-            }
-
-            const result = markers.find(function(item) {
-                const matchesSearch =
-                    searchText === "" ||
-                    item.search.includes(searchText);
-
-                const matchesCategory =
-                    category === "" ||
-                    item.category.toLowerCase() === category;
-
-                return matchesSearch && matchesCategory;
-            });
-
-            if (result) {
-                map.setView(result.marker.getLatLng(), 15);
-                result.marker.openPopup();
-            } else {
-                alert("Location not found.");
-            }
-        }
+  // ── Focus ke event tertentu (via ?event_id=) ───────────────
+  const selectedEventId = "{{ selected_event_id }}";
+  if (selectedEventId) {
+    const target = markers.find(item =>
+      item.type === "event" && String(item.id) === String(selectedEventId)
     );
+    if (target) {
+      map.setView(target.marker.getLatLng(), 15);
+      // Simulasi klik untuk buka sidebar
+      const pt = mapPoints.find(p => String(p.id) === String(selectedEventId) && p.type === "event");
+      if (pt) renderEventSidebar(pt);
+    }
+  }
+
+  // ── Filter & Search ────────────────────────────────────────
+  document.getElementById("search-form").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const searchText  = document.getElementById("location-search").value.toLowerCase().trim();
+    const typeFilter  = document.getElementById("type-filter").value;
+    const category    = document.getElementById("category-filter").value.toLowerCase();
+
+    let firstMatch = null;
+
+    markers.forEach(function(item) {
+      const matchesSearch   = searchText === "" || item.search.includes(searchText);
+      const matchesType     = typeFilter === "" || item.type === typeFilter;
+      const matchesCategory = category === "" || item.category === category;
+      const categoryPassed  = item.type === "report" ? matchesCategory : (category === "");
+      const isVisible       = matchesSearch && matchesType && categoryPassed;
+
+      if (isVisible) {
+        if (!map.hasLayer(item.marker)) item.marker.addTo(map);
+        if (!firstMatch) firstMatch = item;
+      } else {
+        if (map.hasLayer(item.marker)) map.removeLayer(item.marker);
+      }
+    });
+
+    if (firstMatch) {
+      map.setView(firstMatch.marker.getLatLng(), 14);
+    } else {
+      alert("Lokasi atau event tidak ditemukan.");
+    }
+  });
+
+  // ── Reset filter ───────────────────────────────────────────
+  document.getElementById("reset-filter").addEventListener("click", function() {
+    document.getElementById("location-search").value = "";
+    document.getElementById("type-filter").value = "";
+    document.getElementById("category-filter").value = "";
+
+    markers.forEach(function(item) {
+      if (!map.hasLayer(item.marker)) item.marker.addTo(map);
+    });
+
+    closeSidebar();
+    map.setView([-6.2, 106.816666], 12);
+  });
 </script>
 
 {% endblock %}

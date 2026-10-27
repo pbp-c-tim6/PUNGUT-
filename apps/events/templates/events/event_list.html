@@ -15,9 +15,14 @@
       <h1>Jelajahi Event Clean-Up</h1>
       <p>Temukan dan ikuti kegiatan bersih-bersih lingkungan di seluruh Indonesia.</p>
     </div>
-    <a class="event-btn primary" href="{% url 'events:event_create' %}">
-      ＋ Buat Event
-    </a>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="event-btn secondary" href="{% url 'maps:map_home' %}">
+        🗺 Peta Kegiatan
+      </a>
+      <a class="event-btn primary" href="{% url 'events:event_create' %}">
+        ＋ Buat Event
+      </a>
+    </div>
   </section>
 
   <section class="impact-bar">
@@ -97,6 +102,7 @@
   </div>
 
   <section class="event-grid">
+
     {% for event in events %}
       <article class="event-card">
         <a class="event-cover" href="{% url 'events:event_detail' event.pk %}">

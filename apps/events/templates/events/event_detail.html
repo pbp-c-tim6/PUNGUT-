@@ -114,6 +114,10 @@
             >
               Buka di Google Maps ↗
             </a>
+            &nbsp;·&nbsp;
+            <a href="{% url 'maps:map_home' %}?event_id={{ event.pk }}">
+              Lihat di Peta PUNGUT →
+            </a>
           {% else %}
             <span>Koordinat lokasi belum tersedia</span>
           {% endif %}

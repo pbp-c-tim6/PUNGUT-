@@ -9,7 +9,7 @@
   </div>
   <div class="profile-breadcrumb">
     <a href="{% url 'core:home' %}">Beranda</a><span>/</span
-    ><a href="{% url 'apps.accounts:profile' %}">Profil</a><span>/</span
+    ><a href="{% url 'apps.accounts:profile' user.id %}">Profil</a><span>/</span
     ><strong>Edit Profil</strong>
   </div>
 </div>
@@ -18,7 +18,7 @@
   <aside class="profile-sidebar" aria-label="Pengaturan profil">
     <a
       class="profile-sidebar-link is-active"
-      href="{% url 'apps.accounts:profile' %}"
+      href="{% url 'apps.accounts:profile' user.id %}"
       >♙ <span>Edit Profil</span></a
     >
   </aside>
