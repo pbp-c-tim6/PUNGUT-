@@ -1,0 +1,234 @@
+.event-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.event-lifecycle-badge,
+.activity-verification {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  background: #edf3ed;
+  color: #3d6046;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.event-lifecycle-badge.status-not_started,
+.activity-verification.status-pending {
+  background: #fff5df;
+  color: #8a621c;
+}
+
+.event-lifecycle-badge.status-ongoing,
+.activity-verification.status-verified {
+  background: #e8f3eb;
+  color: #315d42;
+}
+
+.event-lifecycle-badge.status-completed,
+.activity-verification.status-rejected {
+  background: #edf0ed;
+  color: #59695b;
+}
+
+.event-lifecycle-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin: 0 0 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  color: #3c5944;
+}
+
+.event-lifecycle-banner p {
+  margin: 0.2rem 0 0;
+  line-height: 1.5;
+}
+
+.event-lifecycle-banner strong {
+  display: block;
+}
+
+.event-lifecycle-banner .banner-icon {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  flex: 0 0 1.8rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 70%);
+  font-weight: 800;
+}
+
+.banner-before {
+  border-color: #f1e5c9;
+  background: #fff8e8;
+}
+
+.banner-ongoing {
+  border-color: #dce9dc;
+  background: #eaf2eb;
+}
+
+.banner-completed {
+  border-color: #e1e6e0;
+  background: #f0f3ef;
+}
+
+.event-messages {
+  margin: 0 0 1rem;
+}
+
+.event-message {
+  margin: 0.4rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: #eaf2eb;
+  color: #315d42;
+}
+
+.event-message.error {
+  background: #fff0ed;
+  color: #8a382d;
+}
+
+.event-contributions,
+.event-my-activities {
+  margin-top: 1rem;
+  padding: 1.4rem;
+  border: 1px solid var(--p-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.event-contributions-heading,
+.event-my-activities-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.event-contributions-heading h2,
+.event-my-activities-heading h1 {
+  margin: 0.2rem 0 0;
+  color: #2c4734;
+}
+
+.event-contributions-heading > span {
+  color: #789078;
+  font-size: 0.85rem;
+}
+
+.event-contribution-row,
+.event-my-activity-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid #e7ede6;
+}
+
+.contribution-copy {
+  min-width: 0;
+}
+
+.contribution-copy h3,
+.event-my-activity-row h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+
+.contribution-copy h3 a,
+.event-my-activity-row h2 a {
+  color: #2c4734;
+  text-decoration: none;
+}
+
+.contribution-copy p,
+.event-my-activity-row p {
+  margin: 0.25rem 0 0.6rem;
+  color: #718372;
+  line-height: 1.5;
+}
+
+.activity-weight {
+  display: inline-block;
+  margin-left: 0.4rem;
+  color: #315d42;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.contribution-review-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+.contribution-review-actions .event-btn {
+  font-size: 0.82rem;
+  padding: 0.55rem 0.75rem;
+}
+
+.event-empty-state {
+  margin: 0;
+  padding: 1.1rem;
+  border-radius: 10px;
+  background: #f5f8f4;
+  color: #7a8e79;
+}
+
+.event-my-activities-heading {
+  align-items: flex-end;
+  margin-bottom: 1.2rem;
+}
+
+.event-my-activities-heading p {
+  margin: 0.3rem 0 0;
+  color: #80947f;
+}
+
+.event-my-activity-row {
+  align-items: center;
+}
+
+.event-my-activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.event-origin-panel {
+  border-left: 4px solid #477254;
+}
+
+@media (max-width: 720px) {
+  .event-contribution-row,
+  .event-my-activity-row {
+    flex-direction: column;
+  }
+
+  .contribution-review-actions {
+    width: 100%;
+  }
+
+  .contribution-review-actions form,
+  .contribution-review-actions .event-btn {
+    flex: 1;
+  }
+
+  .event-my-activities-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

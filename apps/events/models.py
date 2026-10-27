@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 def validate_report_photo(upload):
@@ -37,6 +38,11 @@ class Event(models.Model):
     STATUS_CHOICES = [
         ('published', 'Published'),
         ('draft', 'Draft'),
+    ]
+    LIFECYCLE_STATUS_CHOICES = [
+        ('not_started', 'Belum Dimulai'),
+        ('ongoing', 'Sedang Berlangsung'),
+        ('completed', 'Selesai'),
     ]
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -73,6 +79,13 @@ class Event(models.Model):
         choices=STATUS_CHOICES,
         default='published',
     )
+    lifecycle_status = models.CharField(
+        max_length=12,
+        choices=LIFECYCLE_STATUS_CHOICES,
+        default='not_started',
+    )
+    started_at = models.DateTimeField(blank=True, null=True)
+    completed_at = models.DateTimeField(blank=True, null=True)
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,
@@ -86,6 +99,34 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+    def start(self):
+        if self.status != 'published':
+            raise ValidationError('Hanya event terpublikasi yang dapat dimulai.')
+        if self.lifecycle_status != 'not_started':
+            raise ValidationError('Event ini sudah dimulai atau selesai.')
+        now = timezone.now()
+        if self.event_end and self.event_end <= now:
+            raise ValidationError('Waktu event sudah berakhir.')
+
+        self.lifecycle_status = 'ongoing'
+        self.started_at = now
+        self.save(update_fields=['lifecycle_status', 'started_at', 'updated_at'])
+
+    def complete(self):
+        if self.lifecycle_status != 'ongoing':
+            raise ValidationError('Hanya event yang sedang berlangsung yang dapat diselesaikan.')
+        self.lifecycle_status = 'completed'
+        self.completed_at = timezone.now()
+        self.save(update_fields=['lifecycle_status', 'completed_at', 'updated_at'])
+
+    @property
+    def accepts_activities(self):
+        return (
+            self.status == 'published'
+            and self.lifecycle_status == 'ongoing'
+            and (self.event_end is None or self.event_end > timezone.now())
+        )
 
 
 class LocationReport(models.Model):
