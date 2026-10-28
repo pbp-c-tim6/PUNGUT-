@@ -535,6 +535,14 @@
   flex-shrink: 0;
 }
 
+.related-thumb-empty {
+  display: grid;
+  place-items: center;
+  background: #e8f0e8;
+  color: #66856b;
+  font-size: 1.5rem;
+}
+
 .related-details {
   flex: 1;
 }

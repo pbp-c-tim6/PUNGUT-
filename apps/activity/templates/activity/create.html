@@ -1,6 +1,12 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Buat Aktivitas - PUNGUT{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'activity/css/activity_upload.css' %}">
+  <script defer src="{% static 'activity/js/activity_upload.js' %}"></script>
+{% endblock %}
 
 {% block content %}
 <section class="activity-page-container">
@@ -10,21 +16,88 @@
     <p class="activity-intro">Catat kegiatanmu dan ceritakan aksi nyata yang kamu lakukan untuk lingkungan.</p>
   </header>
 
-  <form method="post" class="activity-panel activity-form post-card">
+  {% if event %}
+    <section class="activity-panel activity-form-heading">
+      <p class="activity-eyebrow">AKTIVITAS EVENT</p>
+      <h2>{{ event.title }}</h2>
+      <p class="activity-intro">
+        Aktivitas ini akan dikirim untuk event tersebut dan menunggu verifikasi penyelenggara.
+      </p>
+      <a class="btn-action" href="{% url 'events:event_detail' event.pk %}">Kembali ke event</a>
+    </section>
+  {% endif %}
+
+  <form
+    method="post"
+    enctype="multipart/form-data"
+    class="activity-panel activity-form post-card"
+  >
     {% csrf_token %}
-    <h2 style="margin-top: 0; margin-bottom: 20px;">Detail aktivitas</h2>
-    
+    <h2>Detail aktivitas</h2>
+
     {% for field in form %}
-      <div class="activity-field" style="margin-bottom: 16px;">
-        <label for="{{ field.id_for_label }}" style="display: block; font-weight: 600; margin-bottom: 6px;">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<small style="color: #6b7280; display: block; margin-top: 4px;">{{ field.help_text }}</small>{% endif %}
-        {% for error in field.errors %}<p class="activity-error" style="color: #dc2626; margin: 4px 0 0 0;">{{ error }}</p>{% endfor %}
-      </div>
+      {% if field.name == 'photo_file' %}
+        <div class="activity-field activity-photo-field">
+          <label for="{{ field.id_for_label }}">Foto Kegiatan</label>
+          {{ field }}
+          <label
+            class="activity-upload-area"
+            id="activity-upload-area"
+            for="{{ field.id_for_label }}"
+            tabindex="0"
+          >
+            <span class="activity-upload-icon" aria-hidden="true">▧</span>
+            <strong>Unggah Foto Kegiatan</strong>
+            <small id="photo-upload-help">JPG, JPEG, PNG, maks. 5 MB</small>
+            <span class="activity-upload-button">Pilih Foto</span>
+          </label>
+          <div class="activity-upload-preview" id="activity-upload-preview" hidden>
+            <img id="activity-photo-preview" alt="Pratinjau foto kegiatan">
+            <div class="activity-upload-preview-copy">
+              <strong id="activity-photo-name"></strong>
+              <div class="activity-upload-preview-actions">
+                <label
+                  class="activity-upload-button"
+                  for="{{ field.id_for_label }}"
+                >
+                  Ganti Foto
+                </label>
+                <button
+                  class="activity-upload-remove"
+                  id="activity-photo-remove"
+                  type="button"
+                >
+                  Hapus Pilihan
+                </button>
+              </div>
+            </div>
+          </div>
+          <p
+            class="activity-upload-error"
+            id="photo-upload-error"
+            role="alert"
+            hidden
+          ></p>
+          {% for error in field.errors %}
+            <p class="activity-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="activity-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <small>{{ field.help_text }}</small>
+          {% endif %}
+          {% for error in field.errors %}
+            <p class="activity-error">{{ error }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
     {% endfor %}
-    
+
     {% for error in form.non_field_errors %}
-      <p class="activity-error" style="color: #dc2626;">{{ error }}</p>
+      <p class="activity-error">{{ error }}</p>
     {% endfor %}
 
     <div class="activity-form-actions" style="display: flex; gap: 12px; margin-top: 24px; align-items: center;">

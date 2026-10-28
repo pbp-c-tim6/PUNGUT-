@@ -16,7 +16,7 @@ POINT_ESTIMATES = {
 
 
 def map_home(request):
-    events = Event.objects.exclude(
+    events = Event.objects.filter(is_archived=False).exclude(
         latitude__isnull=True,
         longitude__isnull=True,
     ).select_related("creator")

@@ -1,64 +1,126 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}PUNGUT | Location Reports{% endblock %}
+{% block title %}Laporan Lokasi | PUNGUT{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'report.css' %}">
+  <link rel="stylesheet" href="{% static 'report-list.css' %}">
+{% endblock %}
+{% block body_class %}pungut-page report-page report-list-page{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='report' %}
+{% endblock %}
+{% block main_class %}pungut-main report-main report-list-main{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block content %}
-  <div class="page-header">
-    <div>
-      <p class="eyebrow">PUNGUT</p>
-      <h1>Location Reports</h1>
-    </div>
-    <a class="button primary" href="{% url 'events:report_create' %}">Create Report</a>
+  <div class="report-breadcrumb">
+    <a href="{% url 'core:home' %}">Beranda</a>
+    <span aria-hidden="true">›</span>
+    <span>Laporan</span>
   </div>
 
-  <p class="lead">
-    Laporan lokasi kotor untuk membantu komunitas menemukan area yang perlu dibersihkan.
-  </p>
+  <section class="reports-hero">
+    <div>
+      <span class="reports-eyebrow">AKSI BERSIH BERSAMA</span>
+      <h1>Laporan Lokasi</h1>
+      <p>
+        Temukan lokasi yang membutuhkan perhatian dan bantu komunitas merencanakan
+        aksi bersih-bersih.
+      </p>
+    </div>
+    <a class="report-btn report-submit" href="{% url 'events:report_create' %}">
+      ＋ Buat Laporan
+    </a>
+  </section>
 
-  <div class="toolbar">
-    <a class="button" href="{% url 'events:event_list' %}">Back to Events</a>
+  <div class="reports-overview">
+    <div>
+      <h2>Laporan komunitas</h2>
+      <p>Pembaruan lokasi sampah dari para relawan.</p>
+    </div>
+    <span class="reports-count">
+      {{ reports|length }} laporan
+    </span>
   </div>
 
   {% if reports %}
-    <div class="card-grid">
+    <section class="reports-grid" aria-label="Daftar laporan lokasi">
       {% for report in reports %}
-        <article class="card">
-          <div class="card-topline">
-            <span class="badge">{{ report.category|title }}</span>
-            <span>{{ report.urgency|title }}</span>
+        <a
+          class="report-list-card"
+          href="{% url 'events:report_detail' report.pk %}"
+          aria-label="Buka detail laporan {{ report.title|default:report.get_category_display }}"
+        >
+          <div class="report-list-card-top">
+            <div class="report-list-tags">
+              <span class="report-list-tag category-{{ report.category }}">
+                {{ report.get_category_display }}
+              </span>
+              <span class="report-list-tag urgency-{{ report.urgency }}">
+                {{ report.get_urgency_display }}
+              </span>
+            </div>
+            <span class="report-list-status cleanup-{{ report.cleanup_status }}">
+              {{ report.get_cleanup_status_display }}
+            </span>
           </div>
-          <h2>
-            <a href="{% url 'events:report_detail' report.pk %}">
-              {{ report.title|default:report.get_category_display }}
-            </a>
-          </h2>
-          <p>
-            <strong>Lokasi:</strong>
-            {{ report.location_name|default:'Belum dicantumkan' }}
+
+          <h3>
+            {{ report.title|default:report.get_category_display }}
+          </h3>
+          <p class="report-list-description">
+            {{ report.description|default:'Belum ada deskripsi untuk laporan ini.'|truncatewords:28 }}
           </p>
-          <p><strong>Reporter:</strong> {{ report.reporter }}</p>
-          <p>
-            <strong>Coordinates:</strong>
-            {% if report.latitude and report.longitude %}
-              {{ report.latitude }}, {{ report.longitude }}
-            {% else %}
-              Not provided
-            {% endif %}
-          </p>
-          <p>{{ report.description|default:'No description yet.' }}</p>
+
+          <dl class="report-list-meta">
+            <div>
+              <dt>Lokasi</dt>
+              <dd>{{ report.location_name|default:'Belum dicantumkan' }}</dd>
+            </div>
+            <div>
+              <dt>Pelapor</dt>
+              <dd>
+                {{ report.reporter.display_name|default:report.reporter.get_full_name|default:report.reporter.username }}
+              </dd>
+            </div>
+            <div>
+              <dt>Tanggal laporan</dt>
+              <dd>{{ report.created_at|date:'d M Y, H:i' }}</dd>
+            </div>
+          </dl>
+
           {% if report.cleanup_status == 'cleaned' and report.collected_weight_kg %}
-            <p>
-              <strong>Berat:</strong>
-              {{ report.collected_weight_kg|floatformat:'-2' }} kg ·
-              {{ report.get_verification_status_display }}
-            </p>
+            <div class="report-list-weight">
+              <div>
+                <span>Berat terkumpul</span>
+                <strong>{{ report.collected_weight_kg|floatformat:'-2' }} kg</strong>
+              </div>
+              <span class="report-list-verification verification-{{ report.verification_status }}">
+                {{ report.get_verification_status_display }}
+              </span>
+              {% if report.verification_status == 'pending' %}
+                <p>Belum masuk peringkat sampai diverifikasi.</p>
+              {% elif report.verification_status == 'rejected' %}
+                <p>Berat ini tidak dihitung ke peringkat.</p>
+              {% endif %}
+            </div>
           {% endif %}
-        </article>
+
+          <span class="report-list-link">
+            Lihat detail laporan <span aria-hidden="true">→</span>
+          </span>
+        </a>
       {% endfor %}
-    </div>
+    </section>
   {% else %}
-    <div class="empty-state">
-      <p>Belum ada laporan lokasi.</p>
-    </div>
+    <section class="reports-empty">
+      <span class="reports-empty-icon" aria-hidden="true">⌖</span>
+      <h2>Belum ada laporan lokasi</h2>
+      <p>Jadilah yang pertama melaporkan lokasi yang membutuhkan aksi bersih-bersih.</p>
+      <a class="report-btn report-submit" href="{% url 'events:report_create' %}">
+        Buat Laporan Pertama
+      </a>
+    </section>
   {% endif %}
 {% endblock %}

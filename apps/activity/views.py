@@ -33,6 +33,42 @@ def activity_create(request):
     return render(request, 'activity/create.html', {'form': form})
 
 @require_http_methods(['GET', 'POST'])
+def comments_thread(request, pk):
+    activity = get_object_or_404(
+        ActivityLog.objects.select_related('user'),
+        pk=pk,
+    )
+    if request.method == 'POST':
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.user = request.user
+            comment.activity = activity
+            comment.save()
+            return redirect('apps.activity:comments_thread', pk=activity.pk)
+    else:
+        form = CommentForm()
+
+    comments = (
+        activity.comments.filter(parent__isnull=True)
+        .select_related('user')
+        .order_by('created_at')
+    )
+    return render(
+        request,
+        'activity/comments_thread.html',
+        {
+            'activity': activity,
+            'comments': comments,
+            'form': form,
+        },
+    )
+
+
+@require_http_methods(['GET', 'POST'])
 def activity_detail(request, pk):
     activity = get_object_or_404(
         ActivityLog.objects.select_related('user').annotate(
@@ -150,7 +186,6 @@ def activity_share(request, pk):
         'success': True,
         'share_count': activity.share_count,
     })
-
 @login_required
 @require_POST
 def comment_delete(request, pk):
@@ -175,4 +210,3 @@ def activity_delete(request, pk):
             return JsonResponse({'status': 'deleted'})
         return redirect('apps.activity:feed')
     return JsonResponse({'error': 'Tidak memiliki izin'}, status=403)
-
