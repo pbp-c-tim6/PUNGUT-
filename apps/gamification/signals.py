@@ -137,7 +137,11 @@ def notify_activity_review(sender, instance, created, **kwargs):
             recipient_id=instance.user_id,
             category="event",
             title="Aktivitas Diverifikasi" if verified else "Aktivitas Ditolak",
-            message=f"{title.capitalize()} di event {event.title} {'diverifikasi' if verified else 'ditolak'} oleh penyelenggara.",
+            message=(
+                f"{title.capitalize()} di event {event.title} diverifikasi. {instance.waste_collected:g} kg tercatat di leaderboard."
+                if verified and instance.waste_collected
+                else f"{title.capitalize()} di event {event.title} {'diverifikasi' if verified else 'ditolak'} oleh penyelenggara."
+            ),
             url=url,
         )
 
