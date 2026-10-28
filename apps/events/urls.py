@@ -32,11 +32,6 @@ urlpatterns = [
         views.event_comment_like,
         name='event_comment_like',
     ),
-    path(
-        '<int:pk>/comments/<int:comment_pk>/delete/',
-        views.event_comment_delete,
-        name='event_comment_delete',
-    ),
     path('<int:pk>/', views.event_detail, name='event_detail'),
     path('<int:pk>/edit/', views.event_update, name='event_update'),
     path('<int:pk>/delete/', views.event_delete, name='event_delete'),

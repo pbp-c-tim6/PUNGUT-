@@ -3,6 +3,10 @@
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
+from apps.activity.migration_operations import (
+    AddConstraintIfMissing,
+    AddFieldIfMissing,
+)
 
 
 class Migration(migrations.Migration):
@@ -14,27 +18,27 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
+        AddFieldIfMissing(
             model_name='activitylog',
             name='event',
             field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='cleanup_activities', to='events.event'),
         ),
-        migrations.AddField(
+        AddFieldIfMissing(
             model_name='activitylog',
             name='reviewed_at',
             field=models.DateTimeField(blank=True, null=True),
         ),
-        migrations.AddField(
+        AddFieldIfMissing(
             model_name='activitylog',
             name='reviewed_by',
             field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='reviewed_activity_logs', to=settings.AUTH_USER_MODEL),
         ),
-        migrations.AddField(
+        AddFieldIfMissing(
             model_name='activitylog',
             name='verification_status',
             field=models.CharField(choices=[('not_required', 'Tidak perlu verifikasi'), ('pending', 'Menunggu verifikasi'), ('verified', 'Terverifikasi'), ('rejected', 'Ditolak')], default='not_required', max_length=12),
         ),
-        migrations.AddConstraint(
+        AddConstraintIfMissing(
             model_name='activitylog',
             constraint=models.CheckConstraint(condition=models.Q(models.Q(('event__isnull', True), ('verification_status', 'not_required')), models.Q(('event__isnull', False), ('verification_status__in', ['pending', 'verified', 'rejected'])), _connector='OR'), name='activity_event_verification_status_valid'),
         ),
