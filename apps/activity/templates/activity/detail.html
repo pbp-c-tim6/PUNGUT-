@@ -22,7 +22,11 @@
           <span class="avatar">{{ activity.user.username|first|upper }}</span>
           <div>
             <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
-            <span class="post-meta">{{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }}</span>
+            <span class="post-meta">
+              {{ activity.created_at|timesince }} yang lalu ·
+              {{ activity.location|default:"Greenway Trail" }} ·
+              {{ activity.duration_minutes }} menit
+            </span>
           </div>
         </div>
         {% if activity.waste_collected %}
@@ -30,16 +34,28 @@
         {% endif %}
       </header>
 
+      {% if activity.event_id %}
+        <p class="post-meta">
+          Event:
+          <a href="{% url 'events:event_detail' activity.event_id %}">{{ activity.event.title }}</a>
+          · Verifikasi: {{ activity.get_verification_status_display }}
+        </p>
+      {% endif %}
+
       <h1 class="post-title">{{ activity.title }}</h1>
       
       {% if activity.description %}
         <p class="post-desc">{{ activity.description|linebreaksbr }}</p>
       {% endif %}
 
-      {% if activity.photo %}
+      {% if activity.photo_file or activity.photo %}
         <div class="post-media">
           <span class="media-tag">📷 Foto Aksi Bersih</span>
-          <img src="{{ activity.photo }}" alt="{{ activity.title }}">
+          {% if activity.photo_file %}
+            <img src="{{ activity.photo_file.url }}" alt="{{ activity.title }}">
+          {% else %}
+            <img src="{{ activity.photo }}" alt="{{ activity.title }}">
+          {% endif %}
         </div>
       {% endif %}
 
@@ -123,6 +139,7 @@
       <div class="comments-header">
         <h3>Komentar</h3>
         <span class="comment-badge">{{ activity.comment_count|default:comments|length }}</span>
+        <a href="{% url 'apps.activity:comments_thread' activity.pk %}">Lihat semua</a>
       </div>
 
       <div class="comments-list">
@@ -210,7 +227,13 @@
   <div class="related-list">
     {% for item in related_activities %}
       <article class="related-item">
-        <img src="{{ item.photo }}" alt="{{ item.title }}" class="related-thumb">
+        {% if item.photo_file %}
+          <img src="{{ item.photo_file.url }}" alt="{{ item.title }}" class="related-thumb">
+        {% elif item.photo %}
+          <img src="{{ item.photo }}" alt="{{ item.title }}" class="related-thumb">
+        {% else %}
+          <div class="related-thumb related-thumb-empty" aria-hidden="true">♧</div>
+        {% endif %}
         <div class="related-details">
           <h4>{{ item.title }}</h4>
           <span class="related-meta">{{ item.created_at|timesince }} yang lalu · {{ item.location }}</span>

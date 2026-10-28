@@ -45,7 +45,13 @@
   <div class="cleanup-grid">
     {% for activity in activities %}
     <article class="cleanup-card">
-      {% if activity.photo %}<img src="{{ activity.photo }}" alt="{{ activity.title|default:'Cleanup activity' }}">{% else %}<div class="cleanup-placeholder">♧</div>{% endif %}
+      {% if activity.photo_file %}
+        <img src="{{ activity.photo_file.url }}" alt="{{ activity.title|default:'Cleanup activity' }}">
+      {% elif activity.photo %}
+        <img src="{{ activity.photo }}" alt="{{ activity.title|default:'Cleanup activity' }}">
+      {% else %}
+        <div class="cleanup-placeholder">♧</div>
+      {% endif %}
       <div class="cleanup-card-copy">
         <h3>{{ activity.title|default:"Cleanup activity" }}</h3>
         <p>♧ {{ activity.duration_minutes }} min · {{ activity.created_at|timesince }} ago</p>

@@ -33,7 +33,7 @@
     <div class="lb-podium-slot lb-place-{{ entry.rank }}">
       <span class="lb-avatar">{{ entry.initials }}</span>
       <strong class="lb-podium-name">{{ entry.name }}</strong>
-      <span class="lb-podium-pts">{{ entry.points }} pts</span>
+      <span class="lb-podium-pts">{{ entry.impact_kg|floatformat:2 }} kg · {{ entry.points|floatformat:2 }} pts</span>
       <div class="lb-podium-step">{{ entry.rank }}</div>
     </div>
     {% endfor %}
@@ -63,7 +63,7 @@
               </span>
             </td>
             <td class="lb-col-cleanups">{{ entry.cleanups }} cleanups</td>
-            <td>{{ entry.impact_kg|floatformat:0 }} kg</td>
+            <td>{{ entry.impact_kg|floatformat:2 }} kg</td>
             <td>{{ entry.points }} pts</td>
           </tr>
           {% endfor %}

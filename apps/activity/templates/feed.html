@@ -34,8 +34,18 @@
           {% if activity.description %}
             <p class="activity-description">{{ activity.description|linebreaksbr }}</p>
           {% endif %}
-          {% if activity.photo %}
-            <img class="activity-photo" src="{{ activity.photo }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">
+          {% if activity.photo_file %}
+            <img
+              class="activity-photo"
+              src="{{ activity.photo_file.url }}"
+              alt="Foto aktivitas {{ activity.title|default:'clean-up' }}"
+            >
+          {% elif activity.photo %}
+            <img
+              class="activity-photo"
+              src="{{ activity.photo }}"
+              alt="Foto aktivitas {{ activity.title|default:'clean-up' }}"
+            >
           {% endif %}
           <div class="activity-card-footer">
             <span>{{ activity.like_count }} suka</span>

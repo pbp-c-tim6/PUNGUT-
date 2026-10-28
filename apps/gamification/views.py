@@ -1,12 +1,12 @@
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
 from apps.activity.models import ActivityLog
-from apps.events.models import Event
+from apps.events.models import Event, LocationReport
 
 # metric None = data belum tersedia, lencana selalu terkunci
 BADGES = [
@@ -69,29 +69,47 @@ def leaderboard(request):
     if period not in ("month", "all", "neighborhood"):
         period = "month"
 
-    activities = ActivityLog.objects.all()
+    reports = LocationReport.objects.filter(
+        cleanup_status="cleaned",
+        verification_status="verified",
+        collected_weight_kg__isnull=False,
+    )
 
     if period == "month":
         start = timezone.localdate().replace(day=1)
-        activities = activities.filter(created_at__date__gte=start)
+        reports = reports.filter(created_at__date__gte=start)
+    elif period == "neighborhood":
+        if request.user.is_authenticated and request.user.neighborhood:
+            reports = reports.filter(
+                reporter__neighborhood=request.user.neighborhood
+            )
+        else:
+            reports = reports.none()
 
     stats = (
-        activities.values("user_id", "user__username", "user__display_name")
-        .annotate(cleanups=Count("id"))
-        .order_by("-cleanups", "user__username")
+        reports.values(
+            "reporter_id",
+            "reporter__username",
+            "reporter__display_name",
+        )
+        .annotate(
+            cleanups=Count("id"),
+            impact_kg=Sum("collected_weight_kg"),
+        )
+        .order_by("-impact_kg", "reporter__username")
     )
 
     rows = []
     for rank, entry in enumerate(stats, start=1):
-        name = entry["user__display_name"] or entry["user__username"]
+        name = entry["reporter__display_name"] or entry["reporter__username"]
         rows.append({
             "rank": rank,
-            "user_id": entry["user_id"],
+            "user_id": entry["reporter_id"],
             "name": name,
             "initials": "".join(part[0] for part in name.split()[:2]).upper(),
             "cleanups": entry["cleanups"],
-            "impact_kg": 0,
-            "points": 0,
+            "impact_kg": entry["impact_kg"],
+            "points": entry["impact_kg"],
         })
 
     return render(
