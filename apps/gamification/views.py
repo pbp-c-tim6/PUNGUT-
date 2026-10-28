@@ -196,10 +196,8 @@ def my_dashboard(request):
     earned = [b for b in all_badges if b["earned"]]
 
     totals = user_waste_totals(user)
-    rank = next(
-        (leader["rank"] for leader in verified_waste_leaders() if leader["user_id"] == user.id),
-        None,
-    )
+    leaders = verified_waste_leaders()
+    rank = next((leader["rank"] for leader in leaders if leader["user_id"] == user.id), None)
     upcoming_events = (
         user.joined_events.filter(status="published", event_date__gte=timezone.now())
         .exclude(lifecycle_status="completed")
@@ -214,6 +212,7 @@ def my_dashboard(request):
             "cleanups": totals["contributions"],
             "joined_count": user.joined_events.count(),
             "rank": rank,
+            "leader_count": len(leaders),
             "streak": streak,
             "earned_badges": earned[:4],
             "earned_count": len(earned),

@@ -33,7 +33,7 @@
         Laporan
       </a>
       <a
-        class="{% if active == 'leaderboard' or request.resolver_match.url_name == 'leaderboard' or request.resolver_match.url_name == 'badges' or request.resolver_match.url_name == 'my_dashboard' %}active{% endif %}"
+        class="{% if active == 'leaderboard' or request.resolver_match.url_name == 'leaderboard' or request.resolver_match.url_name == 'badges' %}active{% endif %}"
         href="{% url 'apps.gamification:leaderboard' %}"
       >
         Peringkat
