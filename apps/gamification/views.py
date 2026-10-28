@@ -9,12 +9,13 @@ from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from apps.activity.models import ActivityLog
-from apps.events.models import Event, LocationReport
+from apps.activity.models import ActivityLog, Comment
+from apps.events.models import Event, EventComment, LocationReport
 
 from .models import Notification
 from .services import send_event_reminders, user_waste_totals, verified_reports, verified_waste_leaders
@@ -541,3 +542,124 @@ def admin_user_toggle(request, pk):
     if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)
     return redirect("apps.gamification:admin_users")
+
+
+CONTENT_KINDS = {
+    "activity": "Aktivitas",
+    "comment": "Komentar",
+    "event_comment": "Komentar event",
+}
+CONTENT_PER_PAGE = 20
+DELETE_REASONS = {
+    "spam": "spam",
+    "inappropriate": "konten tidak pantas",
+    "false": "informasi palsu",
+    "other": "melanggar aturan komunitas",
+}
+
+
+def _content_queryset(kind):
+    if kind == "activity":
+        return ActivityLog.objects.select_related("user", "event")
+    if kind == "comment":
+        return Comment.objects.select_related("user", "activity")
+    return EventComment.objects.select_related("user", "event")
+
+
+def _content_search(kind, query):
+    by_author = Q(user__username__icontains=query) | Q(user__display_name__icontains=query)
+    if kind == "activity":
+        return by_author | Q(title__icontains=query) | Q(description__icontains=query)
+    return by_author | Q(content__icontains=query)
+
+
+def _content_row(kind, item):
+    if kind == "activity":
+        text = item.title or "Aktivitas clean-up"
+        detail = item.description
+        where = item.event.title if item.event_id else "Postingan pribadi"
+        url = reverse("apps.activity:activity_detail", args=[item.pk])
+    elif kind == "comment":
+        text, detail = item.content, ("Balasan komentar" if item.parent_id else "")
+        where = item.activity.title or "Aktivitas clean-up"
+        url = reverse("apps.activity:activity_detail", args=[item.activity_id])
+    else:
+        text, detail = item.content, ""
+        where = item.event.title
+        url = reverse("events:event_detail", args=[item.event_id])
+    return {
+        "pk": item.pk,
+        "author": item.user,
+        "text": text,
+        "detail": detail,
+        "where": where,
+        "url": url,
+        "created_at": item.created_at,
+    }
+
+
+def _can_moderate(moderator, owner):
+    if owner.pk == moderator.pk:
+        return True
+    return not owner.is_superuser and (moderator.is_superuser or not owner.is_staff)
+
+
+@staff_member_required
+def admin_content(request):
+    kind = request.GET.get("type", "activity")
+    if kind not in CONTENT_KINDS:
+        kind = "activity"
+    query = request.GET.get("q", "").strip()
+
+    items = _content_queryset(kind)
+    if query:
+        items = items.filter(_content_search(kind, query))
+    page = Paginator(items.order_by("-created_at"), CONTENT_PER_PAGE).get_page(request.GET.get("page"))
+    rows = [_content_row(kind, item) for item in page.object_list]
+    for row in rows:
+        row["can_delete"] = _can_moderate(request.user, row["author"])
+
+    return render(
+        request,
+        "admin_content.html",
+        {
+            "kind": kind,
+            "kinds": [
+                {"key": key, "label": label, "count": _content_queryset(key).count()}
+                for key, label in CONTENT_KINDS.items()
+            ],
+            "query": query,
+            "page": page,
+            "rows": rows,
+            "reasons": DELETE_REASONS,
+        },
+    )
+
+
+@staff_member_required
+@require_POST
+def admin_content_delete(request, kind, pk):
+    if kind not in CONTENT_KINDS:
+        raise Http404
+    item = get_object_or_404(_content_queryset(kind), pk=pk)
+    owner = item.user
+    if not _can_moderate(request.user, owner):
+        messages.error(request, "Kamu tidak punya izin menghapus konten milik admin lain.")
+    else:
+        reason = DELETE_REASONS.get(request.POST.get("reason"), DELETE_REASONS["other"])
+        snippet = _content_row(kind, item)["text"]
+        if len(snippet) > 60:
+            snippet = snippet[:57] + "..."
+        item.delete()
+        if owner.pk != request.user.pk:
+            Notification.objects.create(
+                recipient=owner,
+                category="system",
+                title="Konten Dihapus",
+                message=f"{CONTENT_KINDS[kind]} kamu \"{snippet}\" dihapus admin karena {reason}.",
+            )
+        messages.success(request, f"{CONTENT_KINDS[kind]} \"{snippet}\" dihapus.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect(f"{reverse('apps.gamification:admin_content')}?type={kind}")

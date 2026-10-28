@@ -1,5 +1,7 @@
 from django.urls import path
 from .views import (
+    admin_content,
+    admin_content_delete,
     admin_dashboard,
     admin_export,
     admin_moderation,
@@ -29,4 +31,6 @@ urlpatterns = [
     path('dashboard/moderation/<int:pk>/<str:decision>/', admin_moderation_decide, name='admin_moderation_decide'),
     path('dashboard/users/', admin_users, name='admin_users'),
     path('dashboard/users/<int:pk>/toggle-active/', admin_user_toggle, name='admin_user_toggle'),
+    path('dashboard/content/', admin_content, name='admin_content'),
+    path('dashboard/content/<str:kind>/<int:pk>/delete/', admin_content_delete, name='admin_content_delete'),
 ]

@@ -1,0 +1,79 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Pungut - Konten{% endblock %}
+
+{% block admin_content %}
+<section class="lb-card lb-head">
+  <h1>Konten</h1>
+  <p>Tinjau aktivitas dan komentar komunitas. Konten yang dihapus tidak bisa dikembalikan, dan pemiliknya mendapat notifikasi beserta alasannya.</p>
+</section>
+
+<section class="lb-card lb-filters">
+  <div class="lb-chips" aria-label="Jenis konten">
+    {% for item in kinds %}
+    <a class="lb-chip{% if kind == item.key %} is-active{% endif %}" href="?type={{ item.key }}&q={{ query|urlencode }}">{{ item.label }} {{ item.count }}</a>
+    {% endfor %}
+  </div>
+  <form class="ad-search" method="get" role="search">
+    <input type="hidden" name="type" value="{{ kind }}">
+    <label class="nt-sr" for="content-search">Cari konten</label>
+    <input id="content-search" type="search" name="q" value="{{ query }}" placeholder="Cari isi atau nama penulis">
+    <button class="ad-btn-outline" type="submit">Cari</button>
+  </form>
+</section>
+
+<section class="lb-card">
+  {% if rows %}
+  <div class="lb-table-wrap">
+    <table class="lb-table ad-table">
+      <thead>
+        <tr>
+          <th scope="col">Konten</th>
+          <th scope="col">Penulis</th>
+          <th scope="col">Tanggal</th>
+          <th scope="col"><span class="nt-sr">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="ad-content-cell">
+            <a class="ad-content-text" href="{{ row.url }}">{{ row.text|truncatechars:140 }}</a>
+            <span class="ad-muted">{% if row.detail %}{{ row.detail|truncatechars:90 }} · {% endif %}di {{ row.where }}</span>
+          </td>
+          <td>
+            <strong>{{ row.author.display_name|default:row.author.username }}</strong><br>
+            <span class="ad-muted">@{{ row.author.username }}</span>
+          </td>
+          <td class="ad-muted">{{ row.created_at|date:"j M Y, H:i" }}</td>
+          <td>
+            {% if row.can_delete %}
+            <form class="ad-content-action" method="post" action="{% url 'apps.gamification:admin_content_delete' kind row.pk %}" onsubmit="return confirm('Hapus konten ini? Tindakan ini tidak bisa dibatalkan.');">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <label class="nt-sr" for="reason-{{ row.pk }}">Alasan</label>
+              <select id="reason-{{ row.pk }}" name="reason" class="ad-select">
+                {% for key, label in reasons.items %}<option value="{{ key }}">{{ label|capfirst }}</option>{% endfor %}
+              </select>
+              <button class="ad-btn-outline ad-btn-danger" type="submit">Hapus</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page.has_other_pages %}
+  <nav class="ad-pagination" aria-label="Halaman">
+    {% if page.has_previous %}<a class="ad-btn-outline" href="?type={{ kind }}&q={{ query|urlencode }}&page={{ page.previous_page_number }}">&larr; Sebelumnya</a>{% endif %}
+    <span class="ad-muted">Halaman {{ page.number }} dari {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="ad-btn-outline" href="?type={{ kind }}&q={{ query|urlencode }}&page={{ page.next_page_number }}">Berikutnya &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="lb-empty">{% if query %}Tidak ada konten yang cocok.{% else %}Belum ada konten.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}
