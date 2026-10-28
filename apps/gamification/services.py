@@ -1,6 +1,12 @@
-from django.db.models import Count, Sum
+from datetime import timedelta
 
-from apps.events.models import LocationReport
+from django.db.models import Count, Q, Sum
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.events.models import Event, LocationReport
+
+REMINDER_WINDOW = timedelta(hours=24)
 
 
 def verified_reports():
@@ -63,3 +69,42 @@ def verified_waste_leaders(since=None, neighborhood=None):
             }
         )
     return leaders
+
+
+def send_event_reminders(user):
+    """Create a one-time reminder for joined or hosted events starting within 24 hours."""
+    from .models import Notification
+
+    now = timezone.now()
+    events = (
+        Event.objects.filter(Q(participants=user) | Q(creator=user))
+        .filter(
+            status="published",
+            lifecycle_status="not_started",
+            event_date__gt=now,
+            event_date__lte=now + REMINDER_WINDOW,
+        )
+        .distinct()
+    )
+    due = {reverse("events:event_detail", args=[event.pk]): event for event in events}
+    if not due:
+        return
+    sent = set(
+        Notification.objects.filter(recipient=user, title="Pengingat Event", url__in=due)
+        .values_list("url", flat=True)
+    )
+    today = timezone.localdate()
+    reminders = []
+    for url, event in due.items():
+        if url in sent:
+            continue
+        start = timezone.localtime(event.event_date)
+        day = "hari ini" if start.date() == today else "besok"
+        reminders.append(Notification(
+            recipient=user,
+            category="event",
+            title="Pengingat Event",
+            message=f"{event.title} dimulai {day} pukul {start:%H:%M}.",
+            url=url,
+        ))
+    Notification.objects.bulk_create(reminders)

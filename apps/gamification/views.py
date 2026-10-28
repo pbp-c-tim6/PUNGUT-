@@ -17,7 +17,7 @@ from apps.activity.models import ActivityLog
 from apps.events.models import Event, LocationReport
 
 from .models import Notification
-from .services import verified_reports, verified_waste_leaders
+from .services import send_event_reminders, verified_reports, verified_waste_leaders
 
 
 NOTIFICATION_FILTERS = {
@@ -256,6 +256,7 @@ def notifications(request):
     if selected not in NOTIFICATION_FILTERS:
         selected = "all"
 
+    send_event_reminders(request.user)
     mine = request.user.notifications.all()
     shown = mine.filter(NOTIFICATION_FILTERS[selected]) if selected != "all" else mine
 
