@@ -72,7 +72,11 @@ def _streak_stage(weeks):
     
 def week_streak(user, today=None):
     today = today or timezone.localdate()
-    activity_weeks = ActivityLog.objects.filter(user=user).dates("created_at", "week")
+    activity_weeks = (
+        ActivityLog.objects.filter(user=user)
+        .exclude(verification_status__in=["pending", "rejected"])
+        .dates("created_at", "week")
+    )
     report_weeks = verified_reports().filter(reporter=user).dates("created_at", "week")
     weeks = sorted(set(activity_weeks) | set(report_weeks))
 
@@ -175,16 +179,6 @@ def badges(request):
     all_badges = badge_progress(request.user, streak)
     earned = [b for b in all_badges if b["earned"]]
     locked = [b for b in all_badges if not b["earned"]]
-
-    status = request.GET.get("status", "all")
-    if status == "earned":
-        shown = earned
-    elif status == "locked":
-        shown = locked
-    else:
-        status = "all"
-        shown = all_badges
-
     candidates = [b for b in locked if b["current"] is not None and b["unit"]]
     next_badge = max(candidates, key=lambda b: b["current"] / b["target"], default=None)
 
@@ -192,14 +186,55 @@ def badges(request):
         request,
         "badges.html",
         {
-            "badges": shown,
-            "status": status,
+            "badges": all_badges,
             "earned_count": len(earned),
-            "locked_count": len(locked),
             "total_count": len(all_badges),
             "percent": round(len(earned) * 100 / len(all_badges)),
             "next_badge": next_badge,
             "streak": streak,
+        },
+    )
+
+
+@login_required
+def my_dashboard(request):
+    user = request.user
+    streak = week_streak(user)
+    all_badges = badge_progress(user, streak)
+    earned = [b for b in all_badges if b["earned"]]
+
+    totals = verified_reports().filter(reporter=user).aggregate(
+        total_kg=Sum("collected_weight_kg"),
+        cleanups=Count("pk"),
+    )
+    total_kg = totals["total_kg"] or 0
+    rank = next(
+        (leader["rank"] for leader in verified_waste_leaders() if leader["user_id"] == user.id),
+        None,
+    )
+    upcoming_events = (
+        user.joined_events.filter(status="published", event_date__gte=timezone.now())
+        .exclude(lifecycle_status="completed")
+        .order_by("event_date")[:3]
+    )
+
+    return render(
+        request,
+        "my_dashboard.html",
+        {
+            "total_kg": total_kg,
+            "cleanups": totals["cleanups"],
+            "joined_count": user.joined_events.count(),
+            "rank": rank,
+            "streak": streak,
+            "earned_badges": earned[:4],
+            "earned_count": len(earned),
+            "badge_total": len(all_badges),
+            "pending_reports": LocationReport.objects.filter(
+                reporter=user, verification_status="pending"
+            ).count(),
+            "upcoming_events": upcoming_events,
+            "recent_activities": user.activities.order_by("-created_at")[:5],
         },
     )
 	

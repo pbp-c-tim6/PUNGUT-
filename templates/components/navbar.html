@@ -1,4 +1,4 @@
-{% load static %}
+{% load static gamification_tags %}
 
 <header class="pungut-header">
   <div class="pungut-nav">
@@ -61,8 +61,21 @@
         </div>
       </div>
 
-      <span class="nav-bell" aria-label="Notifikasi">♧</span>
+      {% unread_notifications user as nav_unread %}
+      <a class="nav-bell" href="{% url 'apps.gamification:notifications' %}" aria-label="Notifikasi{% if nav_unread %}, {{ nav_unread }} belum dibaca{% endif %}">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/>
+        </svg>
+        {% if nav_unread %}<span class="nav-bell-count">{% if nav_unread > 9 %}9+{% else %}{{ nav_unread }}{% endif %}</span>{% endif %}
+      </a>
       {% if user.is_authenticated %}
+        {% user_streak user as nav_streak %}
+        {% if nav_streak.current %}
+        <a class="nav-streak{% if not nav_streak.active_this_week %} is-pending{% endif %}" href="{% url 'apps.gamification:badges' %}" title="Streak {{ nav_streak.current }} minggu · {{ nav_streak.stage_label }}{% if not nav_streak.active_this_week %} · belum ada clean-up minggu ini{% endif %}">
+          {% include "streak_icon.html" with stage=nav_streak.stage %}
+          <span>{{ nav_streak.current }}</span>
+        </a>
+        {% endif %}
         <div class="profile-menu">
           <button type="button" class="nav-avatar profile-menu-btn" aria-haspopup="true" aria-expanded="false">
             {% if user.profile_picture %}
@@ -75,7 +88,17 @@
             <a href="{% url 'apps.accounts:profile' user.id %}">
               <img src="{% static 'images/icon_profile.svg' %}" alt="Profile">
               <span>Profile</span>
+            </a>
+            <a href="{% url 'apps.gamification:my_dashboard' %}">
+              <img src="{% static 'images/icon_dashboard.svg' %}" alt="">
+              <span>Dashboard</span>
             </a>
+            {% if user.is_staff %}
+            <a href="{% url 'apps.gamification:admin_dashboard' %}">
+              <img src="{% static 'images/icon_admin.svg' %}" alt="">
+              <span>Admin</span>
+            </a>
+            {% endif %}
             <a href="{% url 'apps.accounts:logout' %}">
               <img src="{% static 'images/icon_logout.svg' %}" alt="Logout">
               <span>Logout</span>

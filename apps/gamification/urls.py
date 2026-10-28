@@ -8,6 +8,7 @@ from .views import (
     admin_users,
     badges,
     leaderboard,
+    my_dashboard,
     notification_open,
     notifications,
     notifications_mark_all,
@@ -18,6 +19,7 @@ app_name = 'apps.gamification'
 urlpatterns = [
     path('', leaderboard, name='leaderboard'),
     path('badges/', badges, name='badges'),
+    path('me/', my_dashboard, name='my_dashboard'),
     path('notifications/', notifications, name='notifications'),
     path('notifications/read-all/', notifications_mark_all, name='notifications_mark_all'),
     path('notifications/<int:pk>/open/', notification_open, name='notification_open'),
