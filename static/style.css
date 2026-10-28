@@ -3076,7 +3076,8 @@ button.ad-btn-primary {
     color: #536755;
     text-decoration: none;
 }
-.nav-bell:hover {
+.nav-bell:hover,
+.nav-bell.is-active {
     background: #e8f0e6;
     color: var(--p-green, #315d34);
 }
