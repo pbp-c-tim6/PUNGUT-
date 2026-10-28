@@ -25,9 +25,11 @@
       <strong>{{ joined_count }}</strong>
     </div>
     <div class="lb-card lb-stat">
-      <span class="lb-streak-label">Peringkat</span>
+      <span class="lb-streak-label">Peringkat leaderboard</span>
       <strong>{% if rank %}#{{ rank }}{% else %}-{% endif %}</strong>
-      {% if not rank %}<span class="lb-stat-note">Belum ada laporan terverifikasi</span>{% endif %}
+      <span class="lb-stat-note">
+        {% if rank %}dari {{ leader_count }} peserta · <a href="{% url 'apps.gamification:leaderboard' %}?period=all">Lihat</a>{% else %}Belum masuk leaderboard. Kumpulkan kg terverifikasi dari laporan atau aktivitas event.{% endif %}
+      </span>
     </div>
   </section>
 

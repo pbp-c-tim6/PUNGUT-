@@ -3229,3 +3229,7 @@ button.ad-btn-primary {
     font: inherit;
     font-size: 0.78rem;
 }
+.lb-stat-note a {
+    color: var(--lb-green-900);
+    font-weight: 600;
+}
