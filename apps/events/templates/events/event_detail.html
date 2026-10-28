@@ -406,7 +406,7 @@
     <section class="comment-panel">
       <div class="comment-heading">
         <h2>Komentar</h2>
-        <span>{{ comments|length }} komentar</span>
+        <span id="event-comment-count">{{ comments|length }} komentar</span>
       </div>
 
       {% if event.is_archived %}
@@ -503,6 +503,82 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="{% static 'events/js/event_location_map.js' %}"></script>
   <script>
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    document.querySelectorAll('.btn-like-event-comment').forEach(button => {
+      button.addEventListener('click', function () {
+        const url = this.dataset.url;
+        const label = this.querySelector('.like-label');
+        const csrftoken = getCookie('csrftoken');
+
+        fetch(url, {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': csrftoken,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
+          }
+        })
+        .then(res => {
+          if (res.redirected) {
+            window.location.href = res.url;
+            return;
+          }
+          return res.json();
+        })
+        .then(data => {
+          if (!data) return;
+          label.textContent = data.liked ? 'Batal Suka' : 'Suka';
+          const badge = this.querySelector('.like-count-badge');
+          if (badge) {
+            badge.textContent = data.total_likes > 0 ? ` (${data.total_likes})` : '';
+          }
+        })
+        .catch(err => console.error(err));
+      });
+    });
+
+    function deleteEventComment(buttonElem) {
+      if (!confirm('Apakah kamu yakin ingin menghapus komentar ini?')) return;
+
+      const url = buttonElem.dataset.url;
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'deleted') {
+          const commentArticle = buttonElem.closest('.comment');
+          if (commentArticle) {
+            commentArticle.remove();
+          }
+          const countSpan = document.getElementById('event-comment-count');
+          if (countSpan) {
+            const currentTotal = document.querySelectorAll('.comments-list .comment').length;
+            countSpan.textContent = `${currentTotal} komentar`;
+          }
+        }
+      })
+      .catch(err => console.error(err));
+    }
+
     document.querySelectorAll('.detail-tabs button').forEach((b) => {
       b.addEventListener('click', () => {
         document.querySelectorAll('.detail-tabs button, .tab-content').forEach((x) => {

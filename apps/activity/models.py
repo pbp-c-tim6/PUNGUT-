@@ -202,6 +202,7 @@ def validate_activity_photo(upload):
             upload.seek(original_position)
 
 
+
 class ActivityLog(models.Model):
     VERIFICATION_STATUS_CHOICES = [
         ('not_required', 'Tidak perlu verifikasi'),
@@ -214,22 +215,10 @@ class ActivityLog(models.Model):
     event = models.ForeignKey(
         'events.Event',
         on_delete=models.SET_NULL,
-        blank=True,
         null=True,
-        related_name='cleanup_activities',
-    )
-    verification_status = models.CharField(
-        max_length=12,
-        choices=VERIFICATION_STATUS_CHOICES,
-        default='not_required',
-    )
-    reviewed_at = models.DateTimeField(blank=True, null=True)
-    reviewed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
         blank=True,
-        null=True,
-        related_name='reviewed_activity_logs',
+        related_name='activity_logs',
+        help_text="Event terkait dengan aktivitas ini (opsional)",
     )
     title = models.CharField(max_length=255, blank=True)
     description = models.TextField(blank=True)
@@ -248,6 +237,25 @@ class ActivityLog(models.Model):
     distance_covered = models.FloatField(default=0.0, help_text="Jangkauan area (km)")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    VERIFICATION_STATUS_CHOICES = [
+        ('pending', 'Menunggu Verifikasi'),
+        ('verified', 'Terverifikasi'),
+        ('rejected', 'Ditolak'),
+        ('not_required', 'Tidak Perlu Verifikasi'),
+    ]
+    verification_status = models.CharField(
+        max_length=20,
+        choices=VERIFICATION_STATUS_CHOICES,
+        default='not_required',
+    )
+    reviewed_at = models.DateTimeField(blank=True, null=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='reviewed_activities',
+    )
 
     class Meta:
         ordering = ['-created_at']
@@ -266,17 +274,6 @@ class ActivityLog(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.duration_minutes} mins ({self.created_at.strftime('%Y-%m-%d')})"
-
-class Follow(models.Model):
-    follower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='following_set')
-    following = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='followers_set')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ('follower', 'following')
-
-    def __str__(self):
-        return f"{self.follower.username} started following {self.following.username}!"
 
 class Like(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='activity_likes')

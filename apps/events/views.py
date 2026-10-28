@@ -85,10 +85,22 @@ def event_detail(request, pk):
     )
     event_activities = ActivityLog.objects.filter(event=event).select_related(
         'user',
-        'reviewed_by',
     )
     if not is_owner:
         event_activities = event_activities.none()
+    comments = list(event.comments.select_related('user').prefetch_related('likes'))
+    if request.user.is_authenticated:
+        user_liked_ids = set(
+            EventCommentLike.objects.filter(
+                comment__event=event,
+                user=request.user,
+            ).values_list('comment_id', flat=True)
+        )
+        for c in comments:
+            c.user_has_liked = c.id in user_liked_ids
+    else:
+        for c in comments:
+            c.user_has_liked = False
     return render(
         request,
         'events/event_detail.html',
@@ -140,7 +152,7 @@ def event_detail(request, pk):
             'activity_window_closed': activity_window_closed,
             'available_slots': max(event.quota - event.participant_count, 0),
             'event_activities': event_activities,
-            'comments': event.comments.select_related('user').prefetch_related('likes'),
+            'comments': comments,
         },
     )
 
@@ -167,7 +179,7 @@ def event_create(request):
             )
             return redirect('events:event_detail', pk=event.pk)
     else:
-        form = EventForm()
+        form = EventForm(initial=request.GET)
     return render(
         request,
         'events/event_form.html',
@@ -258,6 +270,7 @@ def event_comment_create(request, pk):
 
 
 @login_required
+@require_POST
 def event_comment_like(request, pk, comment_pk):
     event = get_object_or_404(
         Event,

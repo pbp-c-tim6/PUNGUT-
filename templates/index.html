@@ -1,114 +1,115 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Pungut | Cleanup activity dashboard{% endblock %}
-{% block body_class %}dashboard-page{% endblock %}
-{% block main_class %}landing-container{% endblock %}
-
-{% block site_header %}
-<header class="dashboard-header">
-  <a class="dashboard-brand" href="{% url 'core:home' %}" aria-label="Pungut home">
-    <span class="brand-mark">P</span>
-    <span><strong>Pungut</strong><small>Cleanup activity &amp; event dashboard</small></span>
-  </a>
-  <div class="header-actions">
-    <a class="search-box" href="{% url 'apps.activity:feed' %}"><span aria-hidden="true">⌕</span> Search cleanup activities or events</a>
-    <a class="button button-light" href="{% url 'events:report_create' %}"><span>＋</span> Post activity</a>
-    <a class="button button-dark" href="{% url 'events:event_create' %}"><span>▣</span> Create event</a>
-    {% if user.is_authenticated %}
-      <a class="profile-chip" href="{% url 'apps.accounts:profile' %}"><span class="avatar avatar-small">{{ user.username|first|upper }}</span>{{ user.username }}</a>
-    {% else %}
-      <a class="profile-chip" href="{% url 'apps.accounts:login' %}"><span class="avatar avatar-small">F</span>Full Name</a>
-    {% endif %}
-  </div>
-</header>
-{% endblock %}
+{% block title %}Beranda | PUNGUT{% endblock %}
+{% block body_class %}pungut-page home-page{% endblock %}
+{% block main_class %}pungut-main home-main{% endblock %}
 {% block site_footer %}{% endblock %}
 
 {% block content %}
-<div class="dashboard-grid">
-  <aside class="dashboard-sidebar">
-    <div class="sidebar-section">
-      <p class="sidebar-label">Navigation</p>
-      <a class="sidebar-link is-active" href="{% url 'core:home' %}"><span>⌂</span> Dashboard</a>
-      <a class="sidebar-link" href="{% url 'apps.activity:feed' %}"><span>↗</span> My activities</a>
-      <a class="sidebar-link" href="{% url 'events:event_list' %}"><span>□</span> My events</a>
-      <a class="sidebar-link" href="{% url 'apps.gamification:leaderboard' %}"><span>♧</span> Volunteers</a>
-      <a class="sidebar-link" href="{% url 'apps.accounts:login' %}"><span>⚙</span> Settings</a>
-    </div>
-    <div class="sidebar-section quick-actions">
-      <p class="sidebar-label">Quick actions</p>
-      <a class="sidebar-link" href="{% url 'events:report_create' %}"><span>＋</span> Post cleanup activity</a>
-      <a class="sidebar-link" href="{% url 'events:event_create' %}"><span>▣</span> Create cleanup event</a>
-    </div>
-  </aside>
+<section class="home-hero">
+  <div>
+    <p class="home-eyebrow">KOMUNITAS PUNGUT</p>
+    <h1>Bersih-bersih bersama,<br>berdampak nyata.</h1>
+    <p>Temukan kegiatan clean-up, bergabung dengan relawan, dan bagikan kontribusimu untuk lingkungan yang lebih baik.</p>
+  </div>
+  <div class="home-hero-actions">
+    <a class="event-btn primary" href="{% url 'events:event_create' %}">＋ Buat Event</a>
+    <a class="event-btn secondary" href="{% url 'apps.activity:activity_create' %}">＋ Buat Aktivitas</a>
+  </div>
+</section>
 
-  <section class="dashboard-content">
-    <div class="content-heading">
+<section class="home-section">
+  <div class="home-section-container">
+    <div class="home-section-heading">
       <div>
-        <h1>Nearby cleanup feed</h1>
-        <p>See what neighbors are cleaning, where they are working, and how much waste<br class="desktop-only"> they are collecting right now.</p>
+        <p class="home-eyebrow">KEGIATAN TERBARU</p>
+        <h2>Event clean-up terbaru</h2>
       </div>
-      <div class="heading-actions">
-        <a class="button button-light" href="{% url 'events:report_create' %}">＋ Post activity</a>
-        <a class="button button-dark" href="{% url 'events:event_create' %}">▣ Create event</a>
-      </div>
+      <a class="home-see-more" href="{% url 'events:event_list' %}">Lihat lebih banyak event →</a>
     </div>
-
-    <div class="feed-toolbar">
-      <div class="filter-tabs">
-        <a class="filter-tab is-active" href="{% url 'core:home' %}">Nearby</a>
-        <a class="filter-tab" href="{% url 'apps.activity:feed' %}">Recent</a>
-        <a class="filter-tab" href="{% url 'events:event_list' %}">Events</a>
-      </div>
-      <span class="distance-note">Showing activities within 5 miles</span>
-    </div>
-
-    <div class="feed-list">
-      {% for activity in activities %}
-      <article class="activity-card">
-        <div class="activity-card-top">
-          <div class="activity-person"><span class="avatar">{{ activity.user.username|first|upper }}</span><span><strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong><small>{{ activity.created_at|timesince }} ago · Nearby</small></span></div>
-          <span class="weight-pill">{{ activity.duration_minutes }} min</span>
+    <div class="home-event-grid">
+      {% for event in events %}
+      <article class="event-card home-event-card">
+        <a class="event-cover" href="{% url 'events:event_detail' event.pk %}">
+          {% if event.cover_image %}
+          <img src="{{ event.cover_image.url }}" alt="Foto {{ event.title }}">
+          {% else %}
+          <div class="cover-placeholder">PUNGUT · AKSI BERSIH</div>
+          {% endif %}
+          <span class="category-badge">{{ event.get_category_display }}</span>
+        </a>
+        <div class="event-card-body">
+          <div class="card-title-row">
+            <h2><a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a></h2>
+            <span class="attendee-badge">{{ event.participants.count }} ikut</span>
+          </div>
+          <p class="event-meta">
+            {% if event.event_date %}{{ event.event_date|date:"D, H:i" }}{% else %}Tanggal menyusul{% endif %}
+            · {{ event.location_name|default:"Lokasi menyusul" }}
+          </p>
+          <p class="event-distance">{{ event.description|default:"Bergabung dalam kegiatan clean-up bersama komunitas."|truncatechars:105 }}</p>
+          <div class="card-actions">
+            <a class="event-btn secondary" href="{% url 'events:event_detail' event.pk %}">Lihat Detail</a>
+            <form method="post" action="{% url 'events:event_join' event.pk %}">
+              {% csrf_token %}
+              <button class="event-btn primary" type="submit">Gabung Event</button>
+            </form>
+          </div>
         </div>
-        <h2>{{ activity.title|default:"Cleanup activity" }}</h2>
-        <p>{{ activity.description|default:"A neighbor is making the community cleaner. Join in and help keep the area beautiful."|truncatechars:140 }}</p>
-        <div class="meta-row"><span>◉ Nearby</span><span>♧ Community activity</span></div>
-        <div class="meta-row"><span>▣ {{ activity.created_at|date:"D, h:i A" }}</span><span>◌ Today</span></div>
-        <div class="card-actions"><a class="text-button" href="{% url 'apps.activity:feed' %}">View activity</a><a class="text-button" href="{% url 'maps:map_home' %}">View route</a></div>
       </article>
       {% empty %}
-      <article class="activity-card">
-        <div class="activity-card-top"><div class="activity-person"><span class="avatar">FN</span><span><strong>Full Name</strong><small>2h ago · North Beach</small></span></div><span class="weight-pill">12 kg</span></div>
-        <h2>Riverfront cleanup</h2><p>Collected plastic bottles, straws, and microplastics from the river path and nearby benches.</p>
-        <div class="meta-row"><span>◉ North Beach</span><span>♧ 4 volunteers</span></div><div class="meta-row"><span>▣ Today, 10:00 AM</span><span>0.8 miles away</span></div><div class="card-actions"><a class="text-button" href="{% url 'apps.activity:feed' %}">View activity</a><a class="text-button" href="{% url 'maps:map_home' %}">View route</a></div>
-      </article>
-      <article class="activity-card">
-        <div class="activity-card-top"><div class="activity-person"><span class="avatar avatar-blue">MK</span><span><strong>Maya Kim</strong><small>5h ago · Greenway Trail</small></span></div><span class="weight-pill">8 kg</span></div>
-        <h2>Park trail cleanup</h2><p>Picked up discarded bags, bottles, and fast food wrappers along the first mile of the trail.</p>
-        <div class="meta-row"><span>◉ Greenway Trail</span><span>♧ 3 volunteers</span></div><div class="meta-row"><span>▣ Today, 09:00 AM</span><span>1.2 miles away</span></div><div class="card-actions"><a class="text-button" href="{% url 'apps.activity:feed' %}">View activity</a><a class="text-button" href="{% url 'maps:map_home' %}">View route</a></div>
-      </article>
-      <article class="activity-card">
-        <div class="activity-card-top"><div class="activity-person"><span class="avatar avatar-purple">AC</span><span><strong>Alex Chen</strong><small>Yesterday · South Shore</small></span></div><span class="weight-pill">18 kg</span></div>
-        <h2>Beach sweep</h2><p>Focused on the tide line and collected a mix of plastic debris, fishing line, and discarded containers.</p>
-        <div class="meta-row"><span>◉ South Shore</span><span>♧ 6 volunteers</span></div><div class="meta-row"><span>▣ Yesterday, 06:00 PM</span><span>2.4 miles away</span></div><div class="card-actions"><a class="text-button" href="{% url 'apps.activity:feed' %}">View activity</a><a class="text-button" href="{% url 'maps:map_home' %}">View route</a></div>
-      </article>
+      <div class="event-empty">
+        <h2>Belum ada event terbaru</h2>
+        <p>Buat event clean-up pertama untuk mengajak komunitas bergerak.</p>
+        <a class="event-btn primary" href="{% url 'events:event_create' %}">Buat Event</a>
+      </div>
       {% endfor %}
     </div>
-  </section>
+  </div>
+</section>
 
-  <aside class="dashboard-right">
-    <section class="panel event-form-panel">
-      <h2>Create cleanup event</h2><p>Organize a group cleanup and invite volunteers to join.</p>
-      <a class="button button-dark button-full" href="{% url 'events:event_create' %}">Create an event</a>
-    </section>
-    <section class="panel upcoming-panel"><h2>Upcoming events</h2><p>Planned group cleanups that need volunteers.</p>
-      {% for event in events %}<a class="upcoming-event" href="{% url 'events:event_detail' event.pk %}"><span class="calendar-icon">▣</span><span><strong>{{ event.title }}</strong><small>{{ event.event_date|date:"D, h:i A" }} · {{ event.location_name }}</small></span></a>{% empty %}
-      <a class="upcoming-event" href="{% url 'events:event_list' %}"><span class="calendar-icon">▣</span><span><strong>Riverfront cleanup</strong><small>Sat, 10:00 AM · North Beach</small></span></a>
-      <a class="upcoming-event" href="{% url 'events:event_list' %}"><span class="calendar-icon">▣</span><span><strong>Park trail cleanup</strong><small>Sun, 09:00 AM · Greenway Trail</small></span></a>
-      <a class="upcoming-event" href="{% url 'events:event_list' %}"><span class="calendar-icon">▣</span><span><strong>Beach sweep</strong><small>Tue, 06:00 PM · South Shore</small></span></a>
+<section class="home-section">
+  <div class="home-section-container">
+    <div class="home-section-heading">
+      <div>
+        <p class="home-eyebrow">KONTRIBUSI KOMUNITAS</p>
+        <h2>Aktivitas terbaru</h2>
+      </div>
+      <a class="home-see-more" href="{% url 'apps.activity:feed' %}">Lihat lebih banyak aktivitas →</a>
+    </div>
+    <div class="home-activity-grid">
+    {% for activity in activities %}
+      <article class="activity-card home-activity-card">
+        <div class="activity-author">
+          <span class="activity-avatar">
+            {% if activity.user.profile_picture %}
+              <img src="{{ activity.user.profile_picture }}" alt="{{ activity.user.username }}">
+            {% else %}
+              {{ activity.user.username|first|upper }}
+            {% endif %}
+          </span>
+          <div>
+            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
+            <span>{{ activity.created_at|timesince }} yang lalu</span>
+          </div>
+        </div>
+        <h2>{{ activity.title|default:"Aktivitas clean-up" }}</h2>
+        {% if activity.description %}<p class="activity-description">{{ activity.description|truncatechars:130 }}</p>{% endif %}
+        {% if activity.photo %}<img class="activity-photo" src="{{ activity.photo }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">{% endif %}
+        <div class="activity-card-footer">
+          <span>{{ activity.duration_minutes }} menit</span>
+          <span>{{ activity.waste_collected }} kg terkumpul</span>
+          <a class="activity-detail-link" href="{% url 'apps.activity:activity_detail' activity.pk %}">Lihat aktivitas</a>
+        </div>
+      </article>
+      {% empty %}
+      <div class="activity-empty">
+        <h2>Belum ada aktivitas</h2>
+        <p>Jadilah relawan pertama yang membagikan cerita clean-up.</p>
+      </div>
       {% endfor %}
-    </section>
-  </aside>
-</div>
+    </div>
+  </div>
+</section>
 {% endblock %}

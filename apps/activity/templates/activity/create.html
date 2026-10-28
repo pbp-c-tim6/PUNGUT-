@@ -100,9 +100,9 @@
       <p class="activity-error">{{ error }}</p>
     {% endfor %}
 
-    <div class="activity-form-actions">
-      <button class="btn-action" type="submit">Bagikan aktivitas</button>
-      <a class="btn-action" href="{% url 'apps.activity:feed' %}">Batal</a>
+    <div class="activity-form-actions" style="display: flex; gap: 12px; margin-top: 24px; align-items: center;">
+      <a class="event-btn secondary" href="{% url 'apps.activity:feed' %}">Batal</a>
+      <button class="event-btn primary" type="submit" style="border: none; font: inherit;">Bagikan aktivitas</button>
     </div>
   </form>
 </section>

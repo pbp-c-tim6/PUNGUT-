@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load gamification_tags %}
 
 {% block title %}Profil | PUNGUT{% endblock %}
 {% block body_class %}public-profile-page{% endblock %}
@@ -25,17 +26,28 @@
       <div><strong>{{ activity_count }}</strong><span>Cleanups</span></div>
       <div><strong>{{ collected_total }}</strong><span>Collected</span></div>
       <div><strong>{{ follower_count }}</strong><span>Followers</span></div>
+      {% user_streak profile_user as profile_streak %}
+      <div><strong>{{ profile_streak.current }}</strong><span>Week streak</span></div>
+      {% if user.id == profile_user.id %}
       <a class="public-profile-edit" href="{% url 'apps.accounts:edit_profile' %}">Edit profile</a>
+      {% else %}
+      <form method="post" action="{% url 'apps.accounts:follow_profile' profile_user.id %}" class="public-profile-follow-form">
+        {% csrf_token %}
+        <button type="submit" class="public-profile-edit{% if is_following %} is-following{% endif %}">
+          {% if is_following %}Following{% else %}Follow{% endif %}
+        </button>
+      </form>
+      {% endif %}
     </div>
   </div>
 </section>
 
 <section class="public-profile-content">
   <nav class="public-profile-tabs" aria-label="Profil sections">
-    <a class="is-active" href="{% url 'apps.accounts:profile' %}">Aktivitas</a>
+    <a class="is-active" href="{% url 'apps.accounts:profile' profile_user.id %}">Aktivitas</a>
     <a href="{% url 'events:event_list' %}">Event</a>
     <a href="{% url 'apps.gamification:leaderboard' %}">Lencana</a>
-    <a href="{% url 'apps.accounts:profile' %}">Tentang</a>
+    <a href="{% url 'apps.accounts:profile' profile_user.id %}">Tentang</a>
   </nav>
 
   <div class="public-profile-section-heading">

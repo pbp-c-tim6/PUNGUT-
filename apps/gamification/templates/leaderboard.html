@@ -13,6 +13,7 @@
   <nav class="lb-tabs" aria-label="Bagian peringkat">
     <a class="lb-tab is-active" href="{% url 'apps.gamification:leaderboard' %}" aria-current="page">Leaderboard</a>
     <a class="lb-tab" href="{% url 'apps.gamification:badges' %}">Badges</a>
+    <a class="lb-tab" href="{% url 'apps.gamification:my_dashboard' %}">Dashboard Saya</a>
   </nav>
 
   <section class="lb-card lb-filters">
@@ -23,17 +24,25 @@
     </div>
     <details class="lb-help">
       <summary>Cara kerja penilaian?</summary>
-      <p>Poin dihitung dari bobot sampah (kg) yang terkumpul dalam event clean-up. Setiap 1 kg bernilai 1 poin.</p>
+      <p>Poin dihitung dari bobot sampah (kg) pada laporan clean-up yang diverifikasi admin dan aktivitas event yang diverifikasi penyelenggara. Setiap 1 kg bernilai 1 poin, dibulatkan ke bawah.</p>
     </details>
   </section>
 
-  {% if rows %}
+  {% if needs_neighborhood %}
+  <section class="lb-card lb-empty">
+    {% if user.is_authenticated %}
+    <p>Isi lingkungan kamu di <a href="{% url 'apps.accounts:edit_profile' %}">profil</a> untuk melihat peringkat di sekitarmu.</p>
+    {% else %}
+    <p><a href="{% url 'apps.accounts:login' %}">Masuk</a> untuk melihat peringkat di lingkunganmu.</p>
+    {% endif %}
+  </section>
+  {% elif rows %}
   <section class="lb-card lb-podium" aria-label="Tiga teratas">
     {% for entry in top_three %}
-    <div class="lb-podium-slot lb-place-{{ entry.rank }}">
+    <div class="lb-podium-slot lb-place-{{ forloop.counter }}">
       <span class="lb-avatar">{{ entry.initials }}</span>
       <strong class="lb-podium-name">{{ entry.name }}</strong>
-      <span class="lb-podium-pts">{{ entry.impact_kg|floatformat:2 }} kg · {{ entry.points|floatformat:2 }} pts</span>
+      <span class="lb-podium-pts">{{ entry.points }} pts · {{ entry.impact_kg|floatformat:2 }} kg</span>
       <div class="lb-podium-step">{{ entry.rank }}</div>
     </div>
     {% endfor %}
