@@ -25,9 +25,8 @@
     {% with current=request.resolver_match.url_name %}
     <a href="{% url 'apps.gamification:admin_dashboard' %}"{% if current == 'admin_dashboard' %} aria-current="page"{% endif %}>Ringkasan</a>
     <a href="{% url 'apps.gamification:admin_users' %}"{% if current == 'admin_users' %} aria-current="page"{% endif %}>Pengguna</a>
-    <a href="{% url 'admin:events_event_changelist' %}">Event</a>
-    <a href="{% url 'admin:events_locationreport_changelist' %}">Laporan</a>
     <a href="{% url 'apps.gamification:admin_moderation' %}"{% if current == 'admin_moderation' %} aria-current="page"{% endif %}>Moderasi</a>
+    <a href="{% url 'apps.gamification:admin_content' %}"{% if current == 'admin_content' %} aria-current="page"{% endif %}>Konten</a>
     {% endwith %}
   </nav>
     <div class="ad-content">

@@ -10,12 +10,6 @@
     <p>Ringkasan kontribusi {{ user.display_name|default:user.username }} untuk lingkungan sekitar.</p>
   </section>
 
-  <nav class="lb-tabs" aria-label="Bagian peringkat">
-    <a class="lb-tab" href="{% url 'apps.gamification:leaderboard' %}">Leaderboard</a>
-    <a class="lb-tab" href="{% url 'apps.gamification:badges' %}">Badges</a>
-    <a class="lb-tab is-active" href="{% url 'apps.gamification:my_dashboard' %}" aria-current="page">Dashboard Saya</a>
-  </nav>
-
   <section class="lb-stats" aria-label="Statistik">
     <div class="lb-card lb-stat">
       <span class="lb-streak-label">Sampah terverifikasi</span>
