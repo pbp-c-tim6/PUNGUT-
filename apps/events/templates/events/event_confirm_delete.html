@@ -1,18 +1,70 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}Delete Event{% endblock %}
+{% block title %}Hapus Event | PUNGUT{% endblock %}
+{% block body_class %}pungut-page{% endblock %}
+{% block site_header %}
+  {% include 'events/event_nav.html' with active='event' %}
+{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'events/css/event_management.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <h1>Delete Event</h1>
-</div>
+  <div class="event-breadcrumb">
+    <a href="{% url 'events:event_list' %}">Event</a>
+    <span aria-hidden="true">›</span>
+    <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+    <span aria-hidden="true">›</span>
+    <b>Hapus Event</b>
+  </div>
 
-<div class="form-card">
-  <p>Are you sure you want to delete <strong>{{ event.title }}</strong>?</p>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit" class="button danger">Delete</button>
-    <a class="button" href="{% url 'events:event_detail' event.pk %}">Cancel</a>
-  </form>
-</div>
+  <section class="event-delete-card">
+    <span class="event-delete-eyebrow">KONFIRMASI PENYELENGGARA</span>
+    <h1>Hapus Event?</h1>
+
+    {% if can_delete_event %}
+      <p>
+        Apakah Anda yakin ingin menghapus event ini? Event yang dihapus tidak akan
+        tersedia lagi untuk peserta.
+      </p>
+      <div class="event-delete-summary">
+        <strong>{{ event.title }}</strong>
+        <span>
+          {% if event.event_date %}
+            {{ event.event_date|date:'l, d F Y · H:i' }} WIB
+          {% else %}
+            Jadwal belum ditentukan
+          {% endif %}
+        </span>
+        <small>Data peserta, komentar, dan riwayat terkait akan tetap tersimpan.</small>
+      </div>
+      <form method="post" class="event-confirm-actions">
+        {% csrf_token %}
+        <a class="event-btn secondary" href="{% url 'events:event_detail' event.pk %}">
+          Batal
+        </a>
+        <button class="event-btn danger" type="submit">Ya, Hapus Event</button>
+      </form>
+    {% else %}
+      <p class="event-delete-warning">
+        Event hanya dapat dihapus paling lambat 24 jam sebelum jadwal dimulai.
+      </p>
+      <div class="event-delete-summary">
+        <strong>{{ event.title }}</strong>
+        <span>
+          {% if event.event_date %}
+            {{ event.event_date|date:'l, d F Y · H:i' }} WIB
+          {% else %}
+            Jadwal belum ditentukan
+          {% endif %}
+        </span>
+      </div>
+      <a class="event-btn secondary" href="{% url 'events:event_detail' event.pk %}">
+        Kembali ke Event
+      </a>
+    {% endif %}
+  </section>
 {% endblock %}

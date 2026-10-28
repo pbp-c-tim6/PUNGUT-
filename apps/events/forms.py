@@ -44,6 +44,8 @@ class EventForm(forms.ModelForm):
                 'placeholder': 'Pantai Utara, Jakarta Timur',
                 'autocomplete': 'street-address',
             }),
+            'latitude': forms.HiddenInput(),
+            'longitude': forms.HiddenInput(),
             'description': forms.Textarea(attrs={
                 'rows': 4,
                 'placeholder': 'Jelaskan kondisi sampah atau bahaya di lokasi ini...',
@@ -51,9 +53,19 @@ class EventForm(forms.ModelForm):
             'organizer_notes': forms.Textarea(attrs={'rows': 3}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, editable_fields=None, **kwargs):
         super().__init__(*args, **kwargs)
-        is_draft = 'save_draft' in self.data
+        if editable_fields is not None:
+            self.fields = {
+                name: field
+                for name, field in self.fields.items()
+                if name in editable_fields
+            }
+
+        is_draft = (
+            'save_draft' in self.data
+            or (self.instance.pk and self.instance.status == 'draft')
+        )
         if is_draft:
             for name in (
                 'title',
@@ -64,7 +76,8 @@ class EventForm(forms.ModelForm):
                 'quota',
                 'category',
             ):
-                self.fields[name].required = False
+                if name in self.fields:
+                    self.fields[name].required = False
         else:
             for name in (
                 'title',
@@ -75,9 +88,11 @@ class EventForm(forms.ModelForm):
                 'quota',
                 'category',
             ):
-                self.fields[name].required = True
-        self.fields['latitude'].required = False
-        self.fields['longitude'].required = False
+                if name in self.fields:
+                    self.fields[name].required = True
+        for name in ('latitude', 'longitude'):
+            if name in self.fields:
+                self.fields[name].required = False
         if self.instance and self.instance.pk and self.instance.event_date:
             local_date = timezone.localtime(self.instance.event_date)
             self.initial.setdefault('event_day', local_date.date())
@@ -102,17 +117,51 @@ class EventForm(forms.ModelForm):
             cleaned.get('end_time'),
         )
         if event_day and start:
-            start_dt = timezone.make_aware(
+            proposed_start = timezone.make_aware(
                 datetime.combine(event_day, start),
                 timezone.get_current_timezone(),
             )
-            if not self.data.get('save_draft') and start_dt <= timezone.now():
+            previous_start = self.instance.event_date if self.instance.pk else None
+            start_changed = previous_start is None or proposed_start != previous_start
+            is_draft = (
+                'save_draft' in self.data
+                or (self.instance.pk and self.instance.status == 'draft')
+            )
+            if (
+                not is_draft
+                and start_changed
+                and proposed_start <= timezone.now()
+            ):
                 self.add_error(
                     'event_day',
                     'Tanggal dan jam event harus di masa depan.',
                 )
             if end and end <= start:
                 self.add_error('end_time', 'Jam selesai harus setelah jam mulai.')
+
+        latitude = cleaned.get('latitude')
+        longitude = cleaned.get('longitude')
+        if (latitude is None) != (longitude is None):
+            message = (
+                'Pilih titik lokasi pada peta agar latitude dan longitude terisi bersama.'
+            )
+            self.add_error('latitude', message)
+            self.add_error('longitude', message)
+        if latitude is not None and not Decimal('-90') <= latitude <= Decimal('90'):
+            self.add_error('latitude', 'Latitude harus berada di antara -90 dan 90.')
+        if longitude is not None and not Decimal('-180') <= longitude <= Decimal('180'):
+            self.add_error('longitude', 'Longitude harus berada di antara -180 dan 180.')
+
+        quota = cleaned.get('quota')
+        if (
+            self.instance.pk
+            and quota is not None
+            and quota < self.instance.participants.count()
+        ):
+            self.add_error(
+                'quota',
+                'Kuota tidak boleh lebih kecil daripada jumlah peserta yang sudah bergabung.',
+            )
         return cleaned
 
     def clean_cover_image(self):
@@ -127,29 +176,33 @@ class EventForm(forms.ModelForm):
 
     def save(self, commit=True):
         event = super().save(commit=False)
-        event_day, start_time = (
-            self.cleaned_data.get('event_day'),
-            self.cleaned_data.get('start_time'),
-        )
-        event.event_date = (
-            timezone.make_aware(
-                datetime.combine(event_day, start_time),
-                timezone.get_current_timezone(),
+        if 'event_day' in self.fields and 'start_time' in self.fields:
+            event_day = self.cleaned_data.get('event_day')
+            start_time = self.cleaned_data.get('start_time')
+            event.event_date = (
+                timezone.make_aware(
+                    datetime.combine(event_day, start_time),
+                    timezone.get_current_timezone(),
+                )
+                if event_day and start_time
+                else None
             )
-            if event_day and start_time
-            else None
-        )
-        end_time = self.cleaned_data.get('end_time')
-        event.event_end = (
-            timezone.make_aware(
-                datetime.combine(event_day, end_time),
-                timezone.get_current_timezone(),
-            )
-            if event_day and end_time
-            else None
-        )
-        event.quota = self.cleaned_data.get('quota') or 10
-        event.category = self.cleaned_data.get('category') or 'other'
+
+            if 'end_time' in self.fields:
+                end_time = self.cleaned_data.get('end_time')
+                event.event_end = (
+                    timezone.make_aware(
+                        datetime.combine(event_day, end_time),
+                        timezone.get_current_timezone(),
+                    )
+                    if event_day and end_time
+                    else None
+                )
+
+        if 'quota' in self.cleaned_data:
+            event.quota = self.cleaned_data.get('quota') or 10
+        if 'category' in self.cleaned_data:
+            event.category = self.cleaned_data.get('category') or 'other'
         if commit:
             event.save()
             self.save_m2m()

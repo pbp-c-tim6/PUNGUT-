@@ -25,6 +25,7 @@ urlpatterns = [
         name='event_activity_review',
     ),
     path('<int:pk>/join/', views.event_join, name='event_join'),
+    path('<int:pk>/cancel-join/', views.event_cancel_join, name='event_cancel_join'),
     path('<int:pk>/comment/', views.event_comment_create, name='event_comment_create'),
     path(
         '<int:pk>/comments/<int:comment_pk>/like/',

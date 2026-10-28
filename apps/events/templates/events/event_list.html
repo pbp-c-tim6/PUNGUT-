@@ -8,8 +8,19 @@
 {% endblock %}
 {% block main_class %}pungut-main{% endblock %}
 {% block site_footer %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'events/css/event_lifecycle.css' %}">
+{% endblock %}
 
 {% block content %}
+  {% if messages %}
+    <div class="event-messages" aria-live="polite">
+      {% for message in messages %}
+        <p class="event-message {{ message.tags }}">{{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   <section class="event-hero">
     <div>
       <h1>Jelajahi Event Clean-Up</h1>

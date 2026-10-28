@@ -1,5 +1,4 @@
 import uuid
-
 from datetime import timedelta
 
 from django.contrib import messages
@@ -7,10 +6,10 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
-from django.http import HttpResponseBadRequest
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.activity.forms import ActivityLogForm
 from apps.activity.models import ActivityLog
@@ -20,7 +19,10 @@ from .models import Event, EventComment, EventCommentLike, LocationReport
 
 
 def event_list(request):
-    active_events = Event.objects.filter(status='published').filter(
+    active_events = Event.objects.filter(
+        status='published',
+        is_archived=False,
+    ).filter(
         Q(lifecycle_status='ongoing')
         | Q(lifecycle_status='not_started', event_date__gte=timezone.now())
     )
@@ -65,16 +67,22 @@ def event_detail(request, pk):
         ),
         pk=pk,
     )
-    if event.status == 'draft' and request.user != event.creator:
-        from django.http import Http404
-
-        raise Http404
     is_owner = request.user.is_authenticated and request.user.pk == event.creator_id
     joined = (
         request.user.is_authenticated
         and event.participants.filter(pk=request.user.pk).exists()
     )
+    if event.status == 'draft' and not is_owner:
+        raise Http404
+    if event.is_archived and not (is_owner or joined):
+        raise Http404
+
     activity_window_closed = bool(event.event_end and event.event_end <= timezone.now())
+    event_start_passed = bool(event.event_date and event.event_date <= timezone.now())
+    has_user_activity = (
+        joined
+        and ActivityLog.objects.filter(event=event, user=request.user).exists()
+    )
     event_activities = ActivityLog.objects.filter(event=event).select_related(
         'user',
         'reviewed_by',
@@ -88,12 +96,40 @@ def event_detail(request, pk):
             'event': event,
             'joined': joined,
             'is_owner': is_owner,
+            'can_edit_event': (
+                is_owner
+                and not event.is_archived
+                and event.lifecycle_status != 'completed'
+            ),
+            'edit_restricted': event.lifecycle_status == 'ongoing',
+            'can_delete_event': is_owner and event.can_be_deleted(),
+            'delete_block_message': (
+                'Event hanya dapat dihapus paling lambat 24 jam sebelum jadwal dimulai.'
+            ),
+            'can_cancel_join': (
+                joined
+                and not is_owner
+                and not event.is_archived
+                and event.lifecycle_status in ('not_started', 'ongoing')
+                and not (
+                    event.lifecycle_status == 'ongoing'
+                    and has_user_activity
+                )
+            ),
+            'has_user_activity': has_user_activity,
+            'cancel_join_block_message': (
+                'Keikutsertaan tidak dapat dibatalkan setelah aktivitas dikirim.'
+                if has_user_activity
+                else 'Keikutsertaan tidak dapat dibatalkan setelah event selesai.'
+            ),
             'can_join': (
                 event.status == 'published'
+                and not event.is_archived
                 and event.lifecycle_status == 'not_started'
                 and not joined
                 and not is_owner
-                and not activity_window_closed
+                and event.event_date is not None
+                and not event_start_passed
                 and event.participant_count < event.quota
             ),
             'can_create_activity': (
@@ -141,11 +177,25 @@ def event_create(request):
 
 @login_required
 def event_join(request, pk):
-    event = get_object_or_404(Event, pk=pk, status='published')
-    if request.method == 'POST':
+    if request.method != 'POST':
+        get_object_or_404(
+            Event,
+            pk=pk,
+            status='published',
+            is_archived=False,
+        )
+        return redirect('events:event_detail', pk=pk)
+
+    with transaction.atomic():
+        event = get_object_or_404(
+            Event.objects.select_for_update(),
+            pk=pk,
+            status='published',
+            is_archived=False,
+        )
         if event.lifecycle_status != 'not_started':
             messages.error(request, 'Pendaftaran event sudah ditutup.')
-        elif event.event_end and event.event_end <= timezone.now():
+        elif event.event_date is None or event.event_date <= timezone.now():
             messages.error(request, 'Waktu event sudah berakhir dan pendaftaran ditutup.')
         elif event.participants.filter(pk=request.user.pk).exists():
             messages.info(request, 'Kamu sudah bergabung di event ini.')
@@ -158,8 +208,46 @@ def event_join(request, pk):
 
 
 @login_required
+@require_POST
+def event_cancel_join(request, pk):
+    with transaction.atomic():
+        event = get_object_or_404(
+            Event.objects.select_for_update(),
+            pk=pk,
+            is_archived=False,
+        )
+
+        if event.creator_id == request.user.pk:
+            messages.error(request, 'Penyelenggara tidak dapat membatalkan status pemilik event.')
+        elif not event.participants.filter(pk=request.user.pk).exists():
+            messages.error(request, 'Kamu belum bergabung sebagai peserta event ini.')
+        elif event.lifecycle_status == 'completed':
+            messages.error(request, 'Keikutsertaan tidak dapat dibatalkan setelah event selesai.')
+        elif event.lifecycle_status == 'ongoing' and ActivityLog.objects.filter(
+            event=event,
+            user=request.user,
+        ).exists():
+            messages.error(
+                request,
+                'Keikutsertaan tidak dapat dibatalkan setelah aktivitas dikirim.',
+            )
+        elif event.lifecycle_status not in ('not_started', 'ongoing'):
+            messages.error(request, 'Keikutsertaan event ini tidak dapat dibatalkan.')
+        else:
+            event.participants.remove(request.user)
+            messages.success(request, 'Keikutsertaan event berhasil dibatalkan.')
+
+    return redirect('events:event_detail', pk=event.pk)
+
+
+@login_required
 def event_comment_create(request, pk):
-    event = get_object_or_404(Event, pk=pk, status='published')
+    event = get_object_or_404(
+        Event,
+        pk=pk,
+        status='published',
+        is_archived=False,
+    )
     if request.method == 'POST' and request.POST.get('content', '').strip():
         EventComment.objects.create(
             event=event,
@@ -171,8 +259,14 @@ def event_comment_create(request, pk):
 
 @login_required
 def event_comment_like(request, pk, comment_pk):
+    event = get_object_or_404(
+        Event,
+        pk=pk,
+        status='published',
+        is_archived=False,
+    )
     if request.method == 'POST':
-        comment = get_object_or_404(EventComment, pk=comment_pk, event_id=pk)
+        comment = get_object_or_404(EventComment, pk=comment_pk, event=event)
         like, created = EventCommentLike.objects.get_or_create(
             comment=comment,
             user=request.user,
@@ -183,37 +277,100 @@ def event_comment_like(request, pk, comment_pk):
 
 
 @login_required
+@require_http_methods(['GET', 'POST'])
 def event_update(request, pk):
-    event = get_object_or_404(Event, pk=pk)
-    if request.user != event.creator:
-        return redirect('events:event_detail', pk=event.pk)
-
+    edit_restricted = False
     if request.method == 'POST':
-        form = EventForm(request.POST, instance=event)
-        if form.is_valid():
-            form.save()
-            return redirect('events:event_detail', pk=event.pk)
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=pk,
+                is_archived=False,
+            )
+            if request.user.pk != event.creator_id:
+                raise PermissionDenied
+            if event.lifecycle_status == 'completed':
+                raise PermissionDenied('Event yang selesai tidak dapat diedit.')
+
+            edit_restricted = event.lifecycle_status == 'ongoing'
+            editable_fields = (
+                ('description', 'organizer_notes')
+                if edit_restricted
+                else None
+            )
+            form = EventForm(
+                request.POST,
+                request.FILES,
+                instance=event,
+                editable_fields=editable_fields,
+            )
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Event berhasil diperbarui.')
+                return redirect('events:event_detail', pk=event.pk)
     else:
-        form = EventForm(instance=event)
+        event = get_object_or_404(Event, pk=pk, is_archived=False)
+        if request.user.pk != event.creator_id:
+            raise PermissionDenied
+        if event.lifecycle_status == 'completed':
+            raise PermissionDenied('Event yang selesai tidak dapat diedit.')
+        edit_restricted = event.lifecycle_status == 'ongoing'
+        editable_fields = (
+            ('description', 'organizer_notes')
+            if edit_restricted
+            else None
+        )
+        form = EventForm(instance=event, editable_fields=editable_fields)
 
     return render(
         request,
         'events/event_form.html',
-        {'form': form, 'event': event, 'title': 'Edit Event'},
+        {
+            'form': form,
+            'event': event,
+            'title': 'Edit Event',
+            'edit_restricted': edit_restricted,
+        },
     )
 
 
 @login_required
+@require_http_methods(['GET', 'POST'])
 def event_delete(request, pk):
-    event = get_object_or_404(Event, pk=pk)
-    if request.user != event.creator:
-        return redirect('events:event_detail', pk=event.pk)
-
     if request.method == 'POST':
-        event.delete()
-        return redirect('events:event_list')
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=pk,
+                is_archived=False,
+            )
+            if request.user.pk != event.creator_id:
+                raise PermissionDenied
 
-    return render(request, 'events/event_confirm_delete.html', {'event': event})
+            try:
+                event.archive(now=timezone.now())
+            except ValidationError as error:
+                messages.error(request, error.messages[0])
+                return redirect('events:event_detail', pk=event.pk)
+
+            messages.success(request, 'Event berhasil dihapus dari daftar publik.')
+            return redirect('events:event_list')
+
+    event = get_object_or_404(Event, pk=pk, is_archived=False)
+    if request.user.pk != event.creator_id:
+        raise PermissionDenied
+
+    return render(
+        request,
+        'events/event_confirm_delete.html',
+        {
+            'event': event,
+            'can_delete_event': event.can_be_deleted(),
+            'delete_block_message': (
+                'Event hanya dapat dihapus paling lambat 24 jam sebelum jadwal dimulai.'
+            ),
+        },
+    )
 
 
 @login_required
@@ -250,33 +407,53 @@ def event_complete(request, pk):
 
 @login_required
 def event_activity_create(request, pk):
-    event = get_object_or_404(Event, pk=pk, status='published')
-    if not event.accepts_activities:
-        messages.error(request, 'Event belum berlangsung atau sudah berakhir.')
-        return redirect('events:event_detail', pk=event.pk)
-    if (
-        request.user.pk == event.creator_id
-        or not event.participants.filter(pk=request.user.pk).exists()
-    ):
-        raise PermissionDenied
-
     if request.method == 'POST':
-        form = ActivityLogForm(request.POST, request.FILES or None)
-        if form.is_valid():
-            activity = form.save(commit=False)
-            activity.user = request.user
-            activity.event = event
-            activity.verification_status = 'pending'
-            activity.reviewed_at = None
-            activity.reviewed_by = None
-            activity.save()
-            form.save_m2m()
-            messages.success(
-                request,
-                'Aktivitas tersimpan dan menunggu verifikasi penyelenggara.',
+        with transaction.atomic():
+            event = get_object_or_404(
+                Event.objects.select_for_update(),
+                pk=pk,
+                status='published',
+                is_archived=False,
             )
-            return redirect('apps.activity:activity_detail', pk=activity.pk)
+            if not event.accepts_activities:
+                messages.error(request, 'Event belum berlangsung atau sudah berakhir.')
+                return redirect('events:event_detail', pk=event.pk)
+            if (
+                request.user.pk == event.creator_id
+                or not event.participants.filter(pk=request.user.pk).exists()
+            ):
+                raise PermissionDenied
+
+            form = ActivityLogForm(request.POST, request.FILES or None)
+            if form.is_valid():
+                activity = form.save(commit=False)
+                activity.user = request.user
+                activity.event = event
+                activity.verification_status = 'pending'
+                activity.reviewed_at = None
+                activity.reviewed_by = None
+                activity.save()
+                form.save_m2m()
+                messages.success(
+                    request,
+                    'Aktivitas tersimpan dan menunggu verifikasi penyelenggara.',
+                )
+                return redirect('apps.activity:activity_detail', pk=activity.pk)
     else:
+        event = get_object_or_404(
+            Event,
+            pk=pk,
+            status='published',
+            is_archived=False,
+        )
+        if not event.accepts_activities:
+            messages.error(request, 'Event belum berlangsung atau sudah berakhir.')
+            return redirect('events:event_detail', pk=event.pk)
+        if (
+            request.user.pk == event.creator_id
+            or not event.participants.filter(pk=request.user.pk).exists()
+        ):
+            raise PermissionDenied
         form = ActivityLogForm()
 
     return render(
@@ -292,9 +469,11 @@ def event_activity_create(request, pk):
 @login_required
 def event_my_activities(request, pk):
     event = get_object_or_404(Event, pk=pk)
-    if event.status == 'draft' and request.user.pk != event.creator_id:
-        from django.http import Http404
-
+    is_owner = request.user.pk == event.creator_id
+    is_participant = event.participants.filter(pk=request.user.pk).exists()
+    if (event.status == 'draft' and not is_owner) or (
+        event.is_archived and not (is_owner or is_participant)
+    ):
         raise Http404
     activities = (
         ActivityLog.objects.filter(event=event, user=request.user)
@@ -314,6 +493,9 @@ def event_activity_review(request, pk, activity_pk):
     event = get_object_or_404(Event, pk=pk)
     if event.creator_id != request.user.pk:
         raise PermissionDenied
+    if event.is_archived:
+        messages.error(request, 'Event yang diarsipkan hanya dapat dilihat sebagai riwayat.')
+        return redirect('events:event_detail', pk=event.pk)
     if event.lifecycle_status not in ('ongoing', 'completed'):
         messages.error(request, 'Aktivitas hanya dapat ditinjau setelah event dimulai.')
         return redirect('events:event_detail', pk=event.pk)

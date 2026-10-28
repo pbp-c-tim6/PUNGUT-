@@ -10,6 +10,12 @@
 {% block site_footer %}{% endblock %}
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'events/css/event_lifecycle.css' %}">
+  <link rel="stylesheet" href="{% static 'events/css/event_management.css' %}">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  >
 {% endblock %}
 
 {% block content %}
@@ -71,12 +77,29 @@
           </span>
         </div>
 
-        {% if event.status == 'draft' %}
+        {% if event.is_archived %}
+          <button class="event-btn secondary full" disabled>Event diarsipkan</button>
+        {% elif event.status == 'draft' %}
           {% if is_owner %}
-            <a class="event-btn primary full" href="{% url 'events:event_update' event.pk %}">Edit Draf Event</a>
+            <a class="event-btn secondary full" href="{% url 'events:event_update' event.pk %}">
+              Edit Draf Event
+            </a>
+            {% if can_delete_event %}
+              <a
+                class="event-btn danger-outline full"
+                href="{% url 'events:event_delete' event.pk %}"
+              >
+                Hapus Event
+              </a>
+            {% else %}
+              <p class="event-action-note">{{ delete_block_message }}</p>
+            {% endif %}
           {% endif %}
         {% elif event.lifecycle_status == 'not_started' %}
           {% if is_owner %}
+            <a class="event-btn secondary full" href="{% url 'events:event_update' event.pk %}">
+              Edit Event
+            </a>
             <form
               method="post"
               action="{% url 'events:event_start' event.pk %}"
@@ -85,6 +108,16 @@
               {% csrf_token %}
               <button class="event-btn primary full" type="submit">Start Event</button>
             </form>
+            {% if can_delete_event %}
+              <a
+                class="event-btn danger-outline full"
+                href="{% url 'events:event_delete' event.pk %}"
+              >
+                Hapus Event
+              </a>
+            {% else %}
+              <p class="event-action-note">{{ delete_block_message }}</p>
+            {% endif %}
           {% elif joined %}
             <button class="event-btn secondary full" disabled>Menunggu Event Dimulai</button>
           {% elif can_join %}
@@ -99,6 +132,9 @@
           {% endif %}
         {% elif event.lifecycle_status == 'ongoing' %}
           {% if is_owner %}
+            <a class="event-btn secondary full" href="{% url 'events:event_update' event.pk %}">
+              Edit Informasi Event
+            </a>
             <form
               method="post"
               action="{% url 'events:event_complete' event.pk %}"
@@ -144,7 +180,45 @@
           {% endif %}
         {% endif %}
 
-        {% if event.status == 'published' %}
+        {% if can_cancel_join %}
+          <form
+            class="event-cancel-form"
+            method="post"
+            action="{% url 'events:event_cancel_join' event.pk %}"
+          >
+            {% csrf_token %}
+            <button
+              class="event-btn secondary full"
+              type="button"
+              data-open-dialog="cancel-join-dialog"
+            >
+              Batalkan Keikutsertaan
+            </button>
+            <dialog
+              class="event-confirm-dialog"
+              id="cancel-join-dialog"
+              aria-labelledby="cancel-join-title"
+              aria-describedby="cancel-join-description"
+            >
+              <div class="event-confirm-content">
+                <h2 id="cancel-join-title">Batalkan Keikutsertaan?</h2>
+                <p id="cancel-join-description">
+                  Apakah Anda yakin ingin membatalkan keikutsertaan dalam event ini?
+                </p>
+                <div class="event-confirm-actions">
+                  <button class="event-btn secondary" type="button" data-close-dialog>
+                    Kembali
+                  </button>
+                  <button class="event-btn danger" type="submit">Ya, Batalkan</button>
+                </div>
+              </div>
+            </dialog>
+          </form>
+        {% elif joined and event.lifecycle_status == 'ongoing' and has_user_activity %}
+          <p class="event-action-note">{{ cancel_join_block_message }}</p>
+        {% endif %}
+
+        {% if event.status == 'published' and not event.is_archived %}
           <button
             class="event-btn secondary full"
             type="button"
@@ -163,7 +237,15 @@
     </div>
   </section>
 
-  {% if is_owner and event.status == 'published' %}
+  {% if event.is_archived %}
+    <section class="event-lifecycle-banner banner-completed" role="status">
+      <span class="banner-icon" aria-hidden="true">✓</span>
+      <div>
+        <strong>Event telah dihapus dari daftar publik</strong>
+        <p>Riwayat peserta, komentar, dan aktivitas tetap tersimpan.</p>
+      </div>
+    </section>
+  {% elif is_owner and event.status == 'published' %}
     {% if event.lifecycle_status == 'not_started' %}
       <section class="event-lifecycle-banner banner-before" role="status">
         <span class="banner-icon" aria-hidden="true">◷</span>
@@ -266,19 +348,6 @@
           <span>⌖</span>
           <b>{{ event.location_name }}</b>
         </div>
-        <div class="map-preview">
-          {% if event.latitude and event.longitude %}
-            <a
-              target="_blank"
-              rel="noopener"
-              href="https://www.google.com/maps?q={{ event.latitude }},{{ event.longitude }}"
-            >
-              Buka di Google Maps ↗
-            </a>
-          {% else %}
-            <span>Koordinat lokasi belum tersedia</span>
-          {% endif %}
-        </div>
       </div>
 
       <div class="tab-content" id="details">
@@ -294,20 +363,34 @@
 
       <div class="tab-content" id="location">
         <h2>Lokasi Event</h2>
-        <p>{{ event.location_name }}</p>
-        <div class="map-preview">
-          {% if event.latitude and event.longitude %}
-            <a
-              target="_blank"
-              rel="noopener"
-              href="https://www.google.com/maps?q={{ event.latitude }},{{ event.longitude }}"
-            >
-              Buka di Google Maps ↗
-            </a>
-          {% else %}
-            <span>Penyelenggara belum menambahkan koordinat peta.</span>
-          {% endif %}
-        </div>
+        <p>{{ event.location_name|default:'Lokasi belum ditentukan' }}</p>
+        {% if event.latitude is not None and event.longitude is not None %}
+          <div
+            class="event-map event-map-detail"
+            id="event-location-map"
+            data-map-role="display"
+            data-latitude="{{ event.latitude }}"
+            data-longitude="{{ event.longitude }}"
+            aria-label="Peta lokasi {{ event.title }}"
+          ></div>
+          <p class="event-coordinate-readout">
+            Latitude {{ event.latitude|floatformat:6 }} ·
+            Longitude {{ event.longitude|floatformat:6 }}
+          </p>
+          <a
+            class="event-map-external-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            href="https://www.google.com/maps?q={{ event.latitude }},{{ event.longitude }}"
+          >
+            Buka di Google Maps ↗
+          </a>
+        {% else %}
+          <div class="event-map-empty" role="status">
+            <strong>Koordinat lokasi belum tersedia</strong>
+            <span>Penyelenggara belum memilih titik lokasi pada peta.</span>
+          </div>
+        {% endif %}
       </div>
 
       <div class="tab-content" id="gallery">
@@ -326,7 +409,9 @@
         <span>{{ comments|length }} komentar</span>
       </div>
 
-      {% if user.is_authenticated %}
+      {% if event.is_archived %}
+        <p class="muted">Event diarsipkan. Komentar hanya dapat dilihat sebagai riwayat.</p>
+      {% elif user.is_authenticated %}
         <form
           class="comment-form"
           method="post"
@@ -350,10 +435,12 @@
             <b>{{ comment.user.display_name|default:comment.user.username }}</b>
             <small>{{ comment.created_at|timesince }} lalu</small>
             <p>{{ comment.content|linebreaksbr }}</p>
-            <form method="post" action="{% url 'events:event_comment_like' event.pk comment.pk %}">
-              {% csrf_token %}
-              <button>♡ Suka · {{ comment.likes.count }}</button>
-            </form>
+            {% if not event.is_archived %}
+              <form method="post" action="{% url 'events:event_comment_like' event.pk comment.pk %}">
+                {% csrf_token %}
+                <button>♡ Suka · {{ comment.likes.count }}</button>
+              </form>
+            {% endif %}
           </div>
         </article>
       {% empty %}
@@ -413,6 +500,8 @@
     </section>
   {% endif %}
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{% static 'events/js/event_location_map.js' %}"></script>
   <script>
     document.querySelectorAll('.detail-tabs button').forEach((b) => {
       b.addEventListener('click', () => {
@@ -421,6 +510,25 @@
         });
         b.classList.add('active');
         document.getElementById(b.dataset.tab).classList.add('active');
+        window.dispatchEvent(new Event('resize'));
+      });
+    });
+
+    document.querySelectorAll('[data-open-dialog]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dialog = document.getElementById(button.dataset.openDialog);
+        if (dialog) {
+          dialog.showModal();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-close-dialog]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dialog = button.closest('dialog');
+        if (dialog) {
+          dialog.close();
+        }
       });
     });
   </script>
