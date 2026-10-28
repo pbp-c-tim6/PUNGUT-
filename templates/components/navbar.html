@@ -33,7 +33,7 @@
         Laporan
       </a>
       <a
-        class="{% if active == 'leaderboard' or request.resolver_match.app_name == 'apps.gamification' or request.resolver_match.url_name == 'leaderboard' or request.resolver_match.url_name == 'badges' %}active{% endif %}"
+        class="{% if active == 'leaderboard' or request.resolver_match.url_name == 'leaderboard' or request.resolver_match.url_name == 'badges' or request.resolver_match.url_name == 'my_dashboard' %}active{% endif %}"
         href="{% url 'apps.gamification:leaderboard' %}"
       >
         Peringkat
@@ -62,7 +62,7 @@
       </div>
 
       {% unread_notifications user as nav_unread %}
-      <a class="nav-bell" href="{% url 'apps.gamification:notifications' %}" aria-label="Notifikasi{% if nav_unread %}, {{ nav_unread }} belum dibaca{% endif %}">
+      <a class="nav-bell{% if request.resolver_match.url_name == 'notifications' %} is-active{% endif %}" href="{% url 'apps.gamification:notifications' %}" aria-label="Notifikasi{% if nav_unread %}, {{ nav_unread }} belum dibaca{% endif %}">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/>
         </svg>

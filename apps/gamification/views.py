@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
+from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,7 +17,7 @@ from apps.activity.models import ActivityLog
 from apps.events.models import Event, LocationReport
 
 from .models import Notification
-from .services import send_event_reminders, verified_reports, verified_waste_leaders
+from .services import send_event_reminders, user_waste_totals, verified_reports, verified_waste_leaders
 
 
 NOTIFICATION_FILTERS = {
@@ -102,23 +102,14 @@ def week_streak(user, today=None):
 
 def badge_progress(user, streak=None):
     streak = streak or week_streak(user)
-    totals = verified_reports().filter(reporter=user).aggregate(
-        contributions=Count("pk"),
-        total_kg=Sum("collected_weight_kg"),
-        waterway_kg=Sum("collected_weight_kg", filter=Q(category="waterway")),
-        plastic_kg=Sum("collected_weight_kg", filter=Q(category="plastic")),
-    )
-    total_kg = totals["total_kg"] or 0
+    totals = user_waste_totals(user)
     in_top_ten = any(
         leader["user_id"] == user.id and leader["rank"] <= 10
         for leader in verified_waste_leaders()
     )
     stats = {
-        "contributions": totals["contributions"],
-        "total_kg": total_kg,
-        "waterway_kg": totals["waterway_kg"] or 0,
-        "plastic_kg": totals["plastic_kg"] or 0,
-        "points": int(total_kg),
+        **totals,
+        "points": int(totals["total_kg"]),
         "joined": user.joined_events.count(),
         "hosted": Event.objects.filter(creator=user).count(),
         "week_streak": streak["longest"],
@@ -203,11 +194,7 @@ def my_dashboard(request):
     all_badges = badge_progress(user, streak)
     earned = [b for b in all_badges if b["earned"]]
 
-    totals = verified_reports().filter(reporter=user).aggregate(
-        total_kg=Sum("collected_weight_kg"),
-        cleanups=Count("pk"),
-    )
-    total_kg = totals["total_kg"] or 0
+    totals = user_waste_totals(user)
     rank = next(
         (leader["rank"] for leader in verified_waste_leaders() if leader["user_id"] == user.id),
         None,
@@ -222,17 +209,18 @@ def my_dashboard(request):
         request,
         "my_dashboard.html",
         {
-            "total_kg": total_kg,
-            "cleanups": totals["cleanups"],
+            "total_kg": totals["total_kg"],
+            "cleanups": totals["contributions"],
             "joined_count": user.joined_events.count(),
             "rank": rank,
             "streak": streak,
             "earned_badges": earned[:4],
             "earned_count": len(earned),
             "badge_total": len(all_badges),
-            "pending_reports": LocationReport.objects.filter(
-                reporter=user, verification_status="pending"
-            ).count(),
+            "pending_reports": (
+                LocationReport.objects.filter(reporter=user, verification_status="pending").count()
+                + user.activities.filter(verification_status="pending").count()
+            ),
             "upcoming_events": upcoming_events,
             "recent_activities": user.activities.order_by("-created_at")[:5],
         },
