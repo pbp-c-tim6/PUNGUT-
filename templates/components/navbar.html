@@ -4,10 +4,24 @@
   <div class="pungut-nav">
     <a class="pungut-brand" href="{% url 'core:home' %}" aria-label="PUNGUT home">
       <img src="{% static 'images/pungut-logo.svg' %}" alt="Logo PUNGUT" style="width: 42px; height: 42px; object-fit: contain;">
-      <b>PUNGUT</b>
+      <b class="brand-label">PUNGUT</b>
     </a>
 
-    <nav aria-label="Navigasi utama">
+    <button
+      class="nav-toggle"
+      type="button"
+      aria-controls="primary-navigation"
+      aria-expanded="false"
+    >
+      <span class="nav-toggle-icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </span>
+      <span class="nav-toggle-label">Menu</span>
+    </button>
+
+    <nav id="primary-navigation" aria-label="Navigasi utama">
       <a
         class="{% if active == 'home' or request.resolver_match.url_name == 'home' %}active{% endif %}"
         href="{% url 'core:home' %}"
@@ -48,7 +62,8 @@
 
       <div class="create-menu">
         <button type="button" class="create-menu-btn" aria-haspopup="true" aria-expanded="false">
-          <span>＋ Buat</span>
+          <span class="create-menu-symbol" aria-hidden="true">＋</span>
+          <span class="create-menu-label">Buat</span>
           <!-- SVG Chevron Arrow -->
           <svg class="create-menu-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
@@ -119,8 +134,33 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', function () {
+    const nav = document.querySelector('.pungut-nav');
+    const primaryNavigation = document.querySelector('#primary-navigation');
+    const navToggle = document.querySelector('.nav-toggle');
     const createMenu = document.querySelector('.create-menu');
     const profileMenu = document.querySelector('.profile-menu');
+
+    function closePrimaryNavigation() {
+      if (!primaryNavigation || !navToggle) return;
+      primaryNavigation.classList.remove('is-open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    if (nav && primaryNavigation && navToggle) {
+      navToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const isOpen = primaryNavigation.classList.toggle('is-open');
+        navToggle.setAttribute('aria-expanded', isOpen);
+      });
+
+      primaryNavigation.addEventListener('click', function (e) {
+        if (e.target.closest('a')) closePrimaryNavigation();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closePrimaryNavigation();
+      });
+    }
 
     if (createMenu) {
       const createBtn = createMenu.querySelector('.create-menu-btn');
@@ -143,6 +183,7 @@
     }
 
     document.addEventListener('click', function (e) {
+      if (nav && !nav.contains(e.target)) closePrimaryNavigation();
       if (createMenu && !createMenu.contains(e.target)) {
         createMenu.classList.remove('is-open');
         const createBtn = createMenu.querySelector('.create-menu-btn');

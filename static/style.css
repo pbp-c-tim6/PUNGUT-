@@ -1336,7 +1336,9 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 }
 .pungut-header {
     background:#fff;
-    border-bottom:1px solid #e4e5df
+    border-bottom:1px solid #e4e5df;
+    position:relative;
+    z-index:20
 }
 .pungut-nav {
     max-width:1510px;
@@ -1345,7 +1347,8 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     margin:auto;
     display:flex;
     align-items:center;
-    gap:3.2rem
+    gap:3.2rem;
+    position:relative
 }
 .pungut-brand {
     display:flex;
@@ -1382,6 +1385,32 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     background:#e8f0e6;
     color:var(--p-green);
     font-weight:700
+}
+.nav-toggle {
+    display:none;
+    align-items:center;
+    gap:.5rem;
+    min-height:42px;
+    padding:.55rem .75rem;
+    border:1px solid #d8e2d5;
+    border-radius:10px;
+    background:#f4f8f3;
+    color:var(--p-green);
+    font:inherit;
+    font-size:.88rem;
+    font-weight:700;
+    cursor:pointer
+}
+.nav-toggle-icon {
+    display:grid;
+    gap:4px;
+    width:18px
+}
+.nav-toggle-icon span {
+    display:block;
+    height:2px;
+    border-radius:2px;
+    background:currentColor
 }
 .nav-tools {
     display:flex;
@@ -1459,6 +1488,34 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 }
 .create-menu div a:hover {
     background: #f4f6f4;
+}
+.create-menu-symbol {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .brand-label {
+        display: none;
+    }
+    
+    .create-menu > button {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 10px;
+        font-size: 1.35rem;
+        line-height: 1;
+    }
+
+    .create-menu-label,
+    .create-menu-chevron {
+        display: none;
+    }
+
+    .create-menu-symbol {
+        display: inline;
+    }
 }
 .profile-menu {
     position: relative;
@@ -2127,13 +2184,35 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
         padding:0 1rem;
         flex-wrap:wrap
     }
+    .nav-toggle {
+        display:inline-flex
+    }
     .nav-search input {
         width:140px
     }
     .pungut-nav nav {
-        order:3;
+        display:none;
+        position:absolute;
+        top:calc(100% - .35rem);
+        left:1rem;
+        right:1rem;
+        z-index:30;
+        flex-direction:column;
+        align-items:stretch;
+        gap:.25rem;
+        width:auto;
+        padding:.6rem;
+        border:1px solid #dfe8dc;
+        border-radius:14px;
+        background:#fff;
+        box-shadow:0 12px 28px rgb(42 62 45 / 14%)
+    }
+    .pungut-nav nav.is-open {
+        display:flex
+    }
+    .pungut-nav nav a {
         width:100%;
-        overflow:auto
+        padding:.75rem .85rem
     }
     .pungut-main {
         padding:1rem
@@ -2145,12 +2224,6 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 @media(max-width:720px) {
     .pungut-nav {
         padding:.7rem 1rem
-    }
-    .pungut-nav nav {
-        gap:0
-    }
-    .pungut-nav nav a {
-        padding:.5rem
     }
     .nav-search {
         display:none
