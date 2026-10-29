@@ -23,8 +23,8 @@ class RegisterForm(UserCreationForm):
         )
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 3}),
-            "profile_picture": forms.URLInput(
-                attrs={"placeholder": "https://example.com/me.jpg"}
+            "profile_picture": forms.ClearableFileInput(
+                attrs={"accept": "image/jpeg,image/png"}
             ),
         }
 
@@ -100,8 +100,8 @@ class ProfileForm(forms.ModelForm):
                 attrs={"placeholder": "Contoh: Menteng, Jakarta Pusat"}
             ),
             "website": forms.URLInput(attrs={"placeholder": "https://"}),
-            "profile_picture": forms.URLInput(
-                attrs={"placeholder": "https://contoh.com/foto.jpg"}
+            "profile_picture": forms.ClearableFileInput(
+                attrs={"accept": "image/jpeg,image/png"}
             ),
         }
 
@@ -111,5 +111,5 @@ class ProfileForm(forms.ModelForm):
             field.widget.attrs["class"] = "profile-input"
 
             current_value = self.initial.get(field_name)
-            if current_value:
+            if current_value and field_name != "profile_picture":
                 field.widget.attrs["placeholder"] = str(current_value)

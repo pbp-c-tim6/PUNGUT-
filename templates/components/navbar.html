@@ -79,7 +79,7 @@
         <div class="profile-menu">
           <button type="button" class="nav-avatar profile-menu-btn" aria-haspopup="true" aria-expanded="false">
             {% if user.profile_picture %}
-              <img src="{{ user.profile_picture }}" alt="{{ user.username }}">
+              <img src="{{ user.profile_picture.url }}" alt="{{ user.username }}">
             {% else %}
               {{ user.username|first|upper }}
             {% endif %}
@@ -88,7 +88,8 @@
             <a href="{% url 'apps.accounts:profile' user.id %}">
               <img src="{% static 'images/icon_profile.svg' %}" alt="Profile">
               <span>Profile</span>
-            </a>
+            </a>
+
             <a href="{% url 'apps.gamification:my_dashboard' %}">
               <img src="{% static 'images/icon_dashboard.svg' %}" alt="">
               <span>Dashboard</span>

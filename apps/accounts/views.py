@@ -1,15 +1,16 @@
 import datetime
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
 from apps.accounts.models import Follow, User
+from apps.events.models import Event
 from django.contrib.auth import login, logout
 
 def register(request):
-    form = RegisterForm(request.POST or None)
+    form = RegisterForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -48,10 +49,19 @@ def logout_user(request):
 @login_required
 def profile(request, user_id):
     profile_user = get_object_or_404(User, id=user_id)
-    activities = profile_user.activities.all()[:3]
+    active_tab = request.GET.get("tab", "activities")
+    if active_tab not in {"activities", "events", "badges", "about"}:
+        active_tab = "activities"
+
+    activities = profile_user.activities.all()
+    events = Event.objects.filter(
+        Q(creator=profile_user) | Q(participants=profile_user)
+    ).distinct()
     context = {
         "profile_user": profile_user,
         "activities": activities,
+        "profile_events": events,
+        "active_tab": active_tab,
         "activity_count": profile_user.activities.count(),
         "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
         "follower_count": profile_user.followers_set.count(),
@@ -79,7 +89,11 @@ def follow_profile(request, user_id):
 @login_required
 def edit_profile(request):
     user = request.user
-    form = ProfileForm(request.POST or None, instance=request.user)
+    form = ProfileForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=request.user,
+    )
 
     if request.method == "POST" and form.is_valid():
         form.save()

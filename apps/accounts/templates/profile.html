@@ -12,7 +12,7 @@
   <div class="public-profile-summary">
     <div class="public-profile-avatar">
       {% if profile_user.profile_picture %}
-      <img src="{{ profile_user.profile_picture }}" alt="Foto profil {{ profile_user.username }}">
+      <img src="{{ profile_user.profile_picture.url }}" alt="Foto profil {{ profile_user.username }}">
       {% else %}
       {{ profile_user.username|first|upper }}
       {% endif %}
@@ -44,17 +44,18 @@
 
 <section class="public-profile-content">
   <nav class="public-profile-tabs" aria-label="Profil sections">
-    <a class="is-active" href="{% url 'apps.accounts:profile' profile_user.id %}">Aktivitas</a>
-    <a href="{% url 'events:event_list' %}">Event</a>
-    <a href="{% url 'apps.gamification:leaderboard' %}">Lencana</a>
-    <a href="{% url 'apps.accounts:profile' profile_user.id %}">Tentang</a>
+    <a class="profile-tab{% if active_tab == 'activities' %} is-active{% endif %}" href="?tab=activities" data-profile-tab="activities" aria-selected="{% if active_tab == 'activities' %}true{% else %}false{% endif %}">Aktivitas</a>
+    <a class="profile-tab{% if active_tab == 'events' %} is-active{% endif %}" href="?tab=events" data-profile-tab="events" aria-selected="{% if active_tab == 'events' %}true{% else %}false{% endif %}">Event</a>
+    <a class="profile-tab{% if active_tab == 'badges' %} is-active{% endif %}" href="?tab=badges" data-profile-tab="badges" aria-selected="{% if active_tab == 'badges' %}true{% else %}false{% endif %}">Lencana</a>
+    <a class="profile-tab{% if active_tab == 'about' %} is-active{% endif %}" href="?tab=about" data-profile-tab="about" aria-selected="{% if active_tab == 'about' %}true{% else %}false{% endif %}">Tentang</a>
   </nav>
 
-  <div class="public-profile-section-heading">
+  <div class="profile-tab-panel" data-profile-panel="activities"{% if active_tab != "activities" %} hidden{% endif %}>
+    <div class="public-profile-section-heading">
     <h2>Recent cleanups</h2>
     <a href="{% url 'apps.activity:feed' %}">View all</a>
-  </div>
-  <div class="cleanup-grid">
+    </div>
+    <div class="cleanup-grid">
     {% for activity in activities %}
     <article class="cleanup-card">
       {% if activity.photo_file %}
@@ -74,14 +75,88 @@
     <article class="cleanup-card"><div class="cleanup-placeholder cleanup-placeholder-blue">♧</div><div class="cleanup-card-copy"><h3>Beach sweep</h3><p>♧ 12 kg · 4 volunteers · 2d ago</p></div></article>
     <article class="cleanup-card"><div class="cleanup-placeholder cleanup-placeholder-green">♧</div><div class="cleanup-card-copy"><h3>Park entrance</h3><p>♧ 12 kg · 4 volunteers · 2d ago</p></div></article>
     {% endfor %}
+    </div>
   </div>
 
-  <h2 class="badges-heading">Lencana terbaru</h2>
-  <div class="badge-grid">
-    <div><span>★</span><strong>Pembersih Setia</strong></div>
-    <div><span>⌁</span><strong>Penghijauan</strong></div>
-    <div><span>♧</span><strong>Komunitas Aktif</strong></div>
-    <div><span>⌖</span><strong>Pengintai Lokasi</strong></div>
+  <div class="profile-tab-panel" data-profile-panel="events"{% if active_tab != "events" %} hidden{% endif %}>
+    <div class="public-profile-section-heading">
+    <h2>Events</h2>
+    <a href="{% url 'events:event_list' %}">View all</a>
+    </div>
+    <div class="profile-event-list">
+    {% for event in profile_events %}
+    <article class="profile-event-card">
+      <div>
+        <h3>{{ event.title }}</h3>
+        <p>{{ event.location_name|default:"Location not specified" }}</p>
+        <small>
+          {% if event.event_date %}{{ event.event_date|date:"d M Y, H:i" }}{% else %}Date not specified{% endif %}
+          · {% if event.creator_id == profile_user.id %}Created by this user{% else %}Joined event{% endif %}
+        </small>
+      </div>
+      <a href="{% url 'events:event_detail' event.id %}">View</a>
+    </article>
+    {% empty %}
+    <p class="profile-empty-state">This user has not created or joined any events yet.</p>
+    {% endfor %}
+    </div>
+  </div>
+
+  <div class="profile-tab-panel" data-profile-panel="badges"{% if active_tab != "badges" %} hidden{% endif %}>
+    <div class="profile-empty-panel">
+    <h2>Badges</h2>
+    <p>Badges will appear here when they are available.</p>
+    </div>
+  </div>
+
+  <div class="profile-tab-panel" data-profile-panel="about"{% if active_tab != "about" %} hidden{% endif %}>
+    <div class="profile-about-panel">
+      <h2>About {{ profile_user.display_name|default:profile_user.username }}</h2>
+      <p>{{ profile_user.bio|default:"This user has not added a bio yet." }}</p>
+    </div>
   </div>
 </section>
+
+<script>
+  (() => {
+    const tabs = document.querySelectorAll("[data-profile-tab]");
+    const panels = document.querySelectorAll("[data-profile-panel]");
+    const validTabs = new Set(["activities", "events", "badges", "about"]);
+
+    const activateTab = (tabName, updateUrl) => {
+      if (!validTabs.has(tabName)) {
+        tabName = "activities";
+      }
+
+      tabs.forEach((tab) => {
+        const isActive = tab.dataset.profileTab === tabName;
+        tab.classList.toggle("is-active", isActive);
+        tab.setAttribute("aria-selected", String(isActive));
+      });
+
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.profilePanel !== tabName;
+      });
+
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", tabName);
+        window.history.replaceState({}, "", url);
+      }
+    };
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", (event) => {
+        event.preventDefault();
+        activateTab(tab.dataset.profileTab, true);
+      });
+    });
+
+    window.addEventListener("popstate", () => {
+      activateTab(new URL(window.location.href).searchParams.get("tab"), false);
+    });
+
+    activateTab(new URL(window.location.href).searchParams.get("tab") || "activities", false);
+  })();
+</script>
 {% endblock %}

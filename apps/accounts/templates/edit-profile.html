@@ -32,14 +32,15 @@
       method="post"
       action="{% url 'apps.accounts:edit_profile' %}"
       class="profile-form"
+      enctype="multipart/form-data"
     >
       {% csrf_token %} {% for error in form.non_field_errors %}
       <p class="profile-error">{{ error }}</p>
       {% endfor %}
       <div class="profile-photo">
         <div class="profile-photo-avatar">
-          {% if profile_picture %}<img
-            src="{{ profile_picture }}"
+          {% if user.profile_picture %}<img
+            src="{{ user.profile_picture.url }}"
             alt="Foto profil {{ username }}"
           />{% else %}{{ username|first|upper }}{% endif %}
         </div>
