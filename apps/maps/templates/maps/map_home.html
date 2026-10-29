@@ -188,10 +188,74 @@
     box-shadow: 0 0 0 3px rgba(52, 79, 53, 0.12);
   }
 
+  .btn-svg-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: middle;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .event-btn.primary .btn-svg-icon {
+    filter: brightness(0) invert(1);
+  }
+  .event-btn.secondary .btn-svg-icon {
+    filter: brightness(0) saturate(100%) invert(27%) sepia(18%) saturate(1014%) hue-rotate(83deg) brightness(94%) contrast(88%);
+  }
   .btn-action-group {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .btn-action-group .event-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .map-floating-hint {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 999px;
+    padding: 7px 18px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: 90%;
+  }
+  .map-floating-hint .map-hint-icon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: brightness(0) saturate(100%) invert(27%) sepia(18%) saturate(1014%) hue-rotate(83deg) brightness(94%) contrast(88%);
+  }
+  .map-floating-hint span {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    font-style: italic;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #445b43;
+    line-height: 1.2;
+  }
+  @media (max-width: 600px) {
+    .map-floating-hint {
+      padding: 6px 14px;
+      gap: 6px;
+    }
+    .map-floating-hint span {
+      font-size: 0.78rem;
+      white-space: normal;
+      text-align: center;
+    }
   }
 
   /* ── Map Canvas Wrapper ── */
@@ -579,7 +643,8 @@
   </div>
   <div class="map-hero-actions">
     <a class="event-btn secondary" href="{% url 'events:event_list' %}">
-      📋 Daftar Event
+      <img src="{% static 'images/icon_list.svg' %}" class="btn-svg-icon" alt="" aria-hidden="true">
+      Daftar Event
     </a>
     <a class="event-btn primary" href="{% url 'events:event_create' %}">
       ＋ Buat Event
@@ -654,17 +719,17 @@
       <!-- Action Buttons -->
       <div class="btn-action-group">
         <button type="submit" class="event-btn primary" title="Cari atau filter peta">
-          🔍 Cari & Filter
+          <img src="{% static 'images/icon_search.svg' %}" class="btn-svg-icon" alt="" aria-hidden="true">
+          Cari & Filter
         </button>
         <button type="button" id="reset-filter" class="event-btn secondary">Reset</button>
         <button type="button" id="geo-btn" class="event-btn secondary" title="Cari di sekitar posisi saya">
-          📍 Lokasi Saya
+          <img src="{% static 'images/icon_location.svg' %}" class="btn-svg-icon" alt="" aria-hidden="true">
+          Lokasi Saya
         </button>
         <button type="button" id="fit-bounds-btn" class="event-btn secondary" title="Tampilkan seluruh titik">
-          ⛶ Zoom Semua
-        </button>
-        <button type="button" id="toggle-pick-btn" class="event-btn secondary" style="border-color:#c4b5fd;background:#faf5ff;color:#6b21a8;" title="Klik peta untuk menentukan titik koordinat">
-          📌 + Tentukan Titik Baru
+          <img src="{% static 'images/icon_expand.svg' %}" class="btn-svg-icon" alt="" aria-hidden="true">
+          Lihat Semua Titik
         </button>
       </div>
     </div>
@@ -673,6 +738,10 @@
 
 <!-- Map Canvas + Sliding Sidebar -->
 <div class="map-page-wrapper">
+  <div class="map-floating-hint">
+    <img src="{% static 'images/icon_click-fill.svg' %}" alt="" class="map-hint-icon">
+    <span>Klik di mana saja pada peta untuk menentukan titik lokasi baru</span>
+  </div>
   <div id="pungut-map"></div>
 
   <!-- Detail Sidebar Drawer -->
@@ -1213,11 +1282,13 @@
   // Pasang listener klik peta
   map.on("click", onMapClicked);
 
-  // Tombol Panduan Pemilihan Titik
-  document.getElementById("toggle-pick-btn").addEventListener("click", function() {
-    showToast("📍 Klik di mana saja pada peta untuk menentukan koordinat dan membuat event baru!", 4000);
-    map.getContainer().scrollIntoView({ behavior: "smooth", block: "center" });
-  });
+  const togglePickBtn = document.getElementById("toggle-pick-btn");
+  if (togglePickBtn) {
+    togglePickBtn.addEventListener("click", function() {
+      showToast("📍 Klik di mana saja pada peta untuk menentukan koordinat dan membuat event baru!", 4000);
+      map.getContainer().scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 
   // ── Area Spotlight / Highlight Layer ──────────────────────
   let areaHighlightLayer = null;
