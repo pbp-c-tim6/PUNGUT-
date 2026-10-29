@@ -20,11 +20,19 @@
       <header class="post-header">
         <div class="post-author-info">
           <span class="avatar">
-            {% if activity.user.profile_picture %}<img src="{{ activity.user.profile_picture.url }}" alt="Foto profil {{ activity.user.username }}">{% else %}{{ activity.user.username|first|upper }}{% endif %}
+            {% if activity.user.profile_picture %}
+              <img src="{{ activity.user.profile_picture }}" alt="{{ activity.user.username }}">
+            {% else %}
+              {{ activity.user.username|first|upper }}
+            {% endif %}
           </span>
           <div>
             <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
-            <span class="post-meta">{{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }}</span>
+            <span class="post-meta">
+              {{ activity.created_at|timesince }} yang lalu ·
+              {{ activity.location|default:"Greenway Trail" }} ·
+              {{ activity.duration_minutes }} menit
+            </span>
           </div>
         </div>
         {% if activity.waste_collected %}
@@ -32,21 +40,36 @@
         {% endif %}
       </header>
 
+      {% if activity.event_id %}
+        <p class="post-meta">
+          Event:
+          <a href="{% url 'events:event_detail' activity.event_id %}">{{ activity.event.title }}</a>
+          · Verifikasi: {{ activity.get_verification_status_display }}
+        </p>
+      {% endif %}
+
       <h1 class="post-title">{{ activity.title }}</h1>
       
       {% if activity.description %}
         <p class="post-desc">{{ activity.description|linebreaksbr }}</p>
       {% endif %}
 
-      {% if activity.photo %}
+      {% if activity.photo_file or activity.photo %}
         <div class="post-media">
           <span class="media-tag">📷 Foto Aksi Bersih</span>
-          <img src="{{ activity.photo }}" alt="{{ activity.title }}">
+          {% if activity.photo_file %}
+            <img src="{{ activity.photo_file.url }}" alt="{{ activity.title }}">
+          {% else %}
+            <img src="{{ activity.photo }}" alt="{{ activity.title }}">
+          {% endif %}
         </div>
       {% endif %}
 
       <div class="post-summary-stats">
-        <span>💚 <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai</span>
+        <span class="stat-like">
+          <img src="{% static 'images/icon_liked.svg' %}" alt="Suka" class="stat-like-icon">
+          <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai
+        </span>
         <span>{{ activity.comment_count|default:0 }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
       </div>
 
@@ -57,21 +80,26 @@
             id="btn-like" 
             class="btn-action {% if user_has_liked %}is-liked{% endif %}"
             data-url="{% url 'apps.activity:activity_like' activity.pk %}"
+            data-icon-like="{% static 'images/icon_like.svg' %}"
+            data-icon-liked="{% static 'images/icon_liked.svg' %}"
             aria-label="Sukai postingan"
+            title="Sukai postingan"
           >
-            <span id="like-icon">{% if user_has_liked %}❤️{% else %}🤍{% endif %}</span>
-            <span id="like-text">{% if user_has_liked %}Disukai{% else %}Suka{% endif %}</span>
+            <img 
+              id="like-icon" 
+              src="{% if user_has_liked %}{% static 'images/icon_liked.svg' %}{% else %}{% static 'images/icon_like.svg' %}{% endif %}" 
+              alt="Suka"
+            >
           </button>
-
           <button 
             type="button" 
             class="btn-action" 
             onclick="focusCommentInput()"
+            aria-label="Komentar"
+            title="Tulis komentar"
           >
-            <span>💬</span>
-            <span>Komentar</span>
+            <img src="{% static 'images/icon_comment.svg' %}" alt="Komentar">
           </button>
-
           <button 
             type="button" 
             class="btn-action" 
@@ -79,9 +107,10 @@
             data-url="{% url 'apps.activity:activity_share' activity.pk %}"
             data-title="{{ activity.title|default:'Aktivitas Clean-Up' }}"
             onclick="handleShare(this.dataset.title)"
+            aria-label="Bagikan"
+            title="Bagikan postingan"
           >
-            <span>↗</span>
-            <span>Bagikan</span>
+            <img src="{% static 'images/icon_share.svg' %}" alt="Bagikan">
           </button>
         </div>
         {% if user == activity.user or user.is_superuser %}
@@ -131,7 +160,11 @@
         {% for comment in comments %}
           <div class="comment-item">
             <span class="comment-avatar">
-              {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|slice:":2"|upper }}{% endif %}
+              {% if comment.user.profile_picture %}
+                <img src="{{ comment.user.profile_picture }}" alt="{{ comment.user.username }}">
+              {% else %}
+                {{ comment.user.username|slice:":2"|upper }}
+              {% endif %}
             </span>
             <div class="comment-body">
               <div class="comment-bubble">
@@ -165,7 +198,13 @@
                 <div id="replies-{{ comment.pk }}" class="replies-list" style="display: none;">
                   {% for reply in comment.replies.all %}
                     <div class="comment-item reply-item" style="margin-bottom: 8px;">
-                      <span class="comment-avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">{{ reply.user.username|slice:":2"|upper }}</span>
+                      <span class="comment-avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">
+                        {% if reply.user.profile_picture %}
+                          <img src="{{ reply.user.profile_picture }}" alt="{{ reply.user.username }}">
+                        {% else %}
+                          {{ reply.user.username|slice:":2"|upper }}
+                        {% endif %}
+                      </span>
                       <div class="comment-body">
                         <div class="comment-bubble">
                           <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
@@ -214,7 +253,13 @@
   <div class="related-list">
     {% for item in related_activities %}
       <article class="related-item">
-        <img src="{{ item.photo }}" alt="{{ item.title }}" class="related-thumb">
+        {% if item.photo_file %}
+          <img src="{{ item.photo_file.url }}" alt="{{ item.title }}" class="related-thumb">
+        {% elif item.photo %}
+          <img src="{{ item.photo }}" alt="{{ item.title }}" class="related-thumb">
+        {% else %}
+          <div class="related-thumb related-thumb-empty" aria-hidden="true">♧</div>
+        {% endif %}
         <div class="related-details">
           <h4>{{ item.title }}</h4>
           <span class="related-meta">{{ item.created_at|timesince }} yang lalu · {{ item.location }}</span>
@@ -265,18 +310,15 @@
       })
       .then(data => {
         if (!data) return;
-        const iconSpan = document.getElementById('like-icon');
-        const textSpan = document.getElementById('like-text');
+        const likeIconImg = document.getElementById('like-icon');
         const summaryCount = document.getElementById('summary-like-count');
 
         if (data.liked) {
-          iconSpan.textContent = '❤️';
-          textSpan.textContent = 'Disukai';
           btnLike.classList.add('is-liked');
+          if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLiked;
         } else {
-          iconSpan.textContent = '🤍';
-          textSpan.textContent = 'Suka';
           btnLike.classList.remove('is-liked');
+          if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLike;
         }
 
         if (summaryCount) {

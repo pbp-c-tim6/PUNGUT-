@@ -4,8 +4,8 @@ from django.dispatch import receiver
 from django.urls import reverse
 
 from apps.accounts.models import Follow
-from apps.activity.models import Comment
-from apps.events.models import Event, LocationReport
+from apps.activity.models import ActivityLog, Comment
+from apps.events.models import Event, EventComment, LocationReport
 
 from .models import Notification
 
@@ -71,6 +71,79 @@ def notify_event_join(sender, instance, action, pk_set, **kwargs):
         for event, user in pairs
         if user.pk != event.creator_id
     ])
+
+
+@receiver(pre_save, sender=Event)
+def remember_event_status(sender, instance, **kwargs):
+    instance._previous_status = (
+        Event.objects.filter(pk=instance.pk).values_list("status", flat=True).first()
+    )
+
+
+@receiver(post_save, sender=Event)
+def notify_followers_new_event(sender, instance, **kwargs):
+    if instance.status != "published" or getattr(instance, "_previous_status", None) == "published":
+        return
+    url = reverse("events:event_detail", args=[instance.pk])
+    message = f"{_name(instance.creator)} membuat event baru: {instance.title}."
+    Notification.objects.bulk_create([
+        Notification(recipient_id=follower_id, category="event", title="Event Baru", message=message, url=url)
+        for follower_id in Follow.objects.filter(following_id=instance.creator_id).values_list("follower_id", flat=True)
+    ])
+
+
+@receiver(post_save, sender=EventComment)
+def notify_event_comment(sender, instance, created, **kwargs):
+    event = instance.event
+    if not created or instance.user_id == event.creator_id:
+        return
+    Notification.objects.create(
+        recipient_id=event.creator_id,
+        category="event",
+        title="Komentar Event",
+        message=f"{_name(instance.user)} mengomentari event {event.title}.",
+        url=reverse("events:event_detail", args=[event.pk]),
+    )
+
+
+@receiver(pre_save, sender=ActivityLog)
+def remember_activity_status(sender, instance, **kwargs):
+    instance._previous_verification_status = (
+        ActivityLog.objects.filter(pk=instance.pk)
+        .values_list("verification_status", flat=True)
+        .first()
+    )
+
+
+@receiver(post_save, sender=ActivityLog)
+def notify_activity_review(sender, instance, created, **kwargs):
+    status = instance.verification_status
+    if status == getattr(instance, "_previous_verification_status", None) or not instance.event_id:
+        return
+    event = instance.event
+    url = reverse("apps.activity:activity_detail", args=[instance.pk])
+    title = instance.title or "aktivitas"
+    if status == "pending" and instance.user_id != event.creator_id:
+        Notification.objects.create(
+            recipient_id=event.creator_id,
+            category="event",
+            title="Aktivitas Menunggu Verifikasi",
+            message=f"{_name(instance.user)} mengirim {title} di event {event.title}.",
+            url=url,
+        )
+    elif status in ("verified", "rejected") and not created:
+        verified = status == "verified"
+        Notification.objects.create(
+            recipient_id=instance.user_id,
+            category="event",
+            title="Aktivitas Diverifikasi" if verified else "Aktivitas Ditolak",
+            message=(
+                f"{title.capitalize()} di event {event.title} diverifikasi. {instance.waste_collected:g} kg tercatat di leaderboard."
+                if verified and instance.waste_collected
+                else f"{title.capitalize()} di event {event.title} {'diverifikasi' if verified else 'ditolak'} oleh penyelenggara."
+            ),
+            url=url,
+        )
 
 
 @receiver(pre_save, sender=LocationReport)

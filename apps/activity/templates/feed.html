@@ -24,7 +24,11 @@
         <article class="activity-card">
           <div class="activity-author">
             <span class="activity-avatar">
-              {% if activity.user.profile_picture %}<img src="{{ activity.user.profile_picture.url }}" alt="Foto profil {{ activity.user.username }}">{% else %}{{ activity.user.username|first|upper }}{% endif %}
+              {% if activity.user.profile_picture %}
+                <img src="{{ activity.user.profile_picture }}" alt="{{ activity.user.username }}">
+              {% else %}
+                {{ activity.user.username|first|upper }}
+              {% endif %}
             </span>
             <div>
               <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
@@ -36,8 +40,18 @@
           {% if activity.description %}
             <p class="activity-description">{{ activity.description|linebreaksbr }}</p>
           {% endif %}
-          {% if activity.photo %}
-            <img class="activity-photo" src="{{ activity.photo }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">
+          {% if activity.photo_file %}
+            <img
+              class="activity-photo"
+              src="{{ activity.photo_file.url }}"
+              alt="Foto aktivitas {{ activity.title|default:'clean-up' }}"
+            >
+          {% elif activity.photo %}
+            <img
+              class="activity-photo"
+              src="{{ activity.photo }}"
+              alt="Foto aktivitas {{ activity.title|default:'clean-up' }}"
+            >
           {% endif %}
           <div class="activity-card-footer">
             <span>{{ activity.like_count }} suka</span>

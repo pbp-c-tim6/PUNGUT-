@@ -1,8 +1,11 @@
+import tempfile
 from datetime import timedelta
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -12,6 +15,19 @@ from apps.events.models import Event
 
 
 class EventLifecycleTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.media_directory = tempfile.TemporaryDirectory()
+        cls.media_settings = override_settings(MEDIA_ROOT=cls.media_directory.name)
+        cls.media_settings.enable()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.media_settings.disable()
+        cls.media_directory.cleanup()
+        super().tearDownClass()
+
     def setUp(self):
         user_model = get_user_model()
         self.owner = user_model.objects.create_user(
@@ -44,7 +60,6 @@ class EventLifecycleTests(TestCase):
             'location': 'North Beach Promenade',
             'description': 'Collected plastic near the riverbank.',
             'duration_minutes': '45',
-            'photo': '',
             'waste_collected': '2.50',
             'volunteers_count': '1',
             'distance_covered': '0.4',
@@ -163,6 +178,36 @@ class EventLifecycleTests(TestCase):
         self.assertContains(
             self.client.get(reverse('apps.activity:activity_detail', args=[activity.pk])),
             'Menunggu verifikasi',
+        )
+
+    def test_event_activity_upload_keeps_event_owner_and_review_state(self):
+        self.event.start()
+        self.client.force_login(self.participant)
+        png = bytes.fromhex(
+            '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489'
+            '0000000d49444154789c63f8cfc0f01f00050001ff89993d1d0000000049454e44'
+            'ae426082'
+        )
+
+        response = self.client.post(
+            reverse('events:event_activity_create', args=[self.event.pk]),
+            {
+                **self.activity_payload(),
+                'photo_file': SimpleUploadedFile(
+                    'event-cleanup.png',
+                    png,
+                    content_type='image/png',
+                ),
+            },
+        )
+
+        activity = ActivityLog.objects.get(event=self.event)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(activity.user, self.participant)
+        self.assertEqual(activity.verification_status, 'pending')
+        self.assertTrue(activity.photo_file.name.startswith('activities/photos/'))
+        self.assertTrue(
+            Path(self.media_directory.name, activity.photo_file.name).is_file()
         )
 
     def test_my_activities_are_filtered_to_user_and_event(self):

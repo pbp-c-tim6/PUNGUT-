@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -84,6 +85,7 @@ class Event(models.Model):
         choices=LIFECYCLE_STATUS_CHOICES,
         default='not_started',
     )
+    is_archived = models.BooleanField(default=False)
     started_at = models.DateTimeField(blank=True, null=True)
     completed_at = models.DateTimeField(blank=True, null=True)
     participants = models.ManyToManyField(
@@ -101,6 +103,8 @@ class Event(models.Model):
         return self.title
 
     def start(self):
+        if self.is_archived:
+            raise ValidationError('Event yang diarsipkan tidak dapat dimulai.')
         if self.status != 'published':
             raise ValidationError('Hanya event terpublikasi yang dapat dimulai.')
         if self.lifecycle_status != 'not_started':
@@ -114,16 +118,39 @@ class Event(models.Model):
         self.save(update_fields=['lifecycle_status', 'started_at', 'updated_at'])
 
     def complete(self):
+        if self.is_archived:
+            raise ValidationError('Event yang diarsipkan tidak dapat diubah.')
         if self.lifecycle_status != 'ongoing':
             raise ValidationError('Hanya event yang sedang berlangsung yang dapat diselesaikan.')
         self.lifecycle_status = 'completed'
         self.completed_at = timezone.now()
         self.save(update_fields=['lifecycle_status', 'completed_at', 'updated_at'])
 
+    def can_be_deleted(self, now=None):
+        if (
+            self.is_archived
+            or self.lifecycle_status != 'not_started'
+            or self.event_date is None
+        ):
+            return False
+
+        now = now or timezone.now()
+        return self.event_date - now >= timedelta(hours=24)
+
+    def archive(self, now=None):
+        if not self.can_be_deleted(now=now):
+            raise ValidationError(
+                'Event hanya dapat dihapus paling lambat 24 jam sebelum jadwal dimulai.',
+            )
+
+        self.is_archived = True
+        self.save(update_fields=['is_archived', 'updated_at'])
+
     @property
     def accepts_activities(self):
         return (
-            self.status == 'published'
+            not self.is_archived
+            and self.status == 'published'
             and self.lifecycle_status == 'ongoing'
             and (self.event_end is None or self.event_end > timezone.now())
         )

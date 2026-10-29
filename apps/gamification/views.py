@@ -5,19 +5,20 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Case, Count, IntegerField, Q, Sum, Value, When
+from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from apps.activity.models import ActivityLog
-from apps.events.models import Event, LocationReport
+from apps.activity.models import ActivityLog, Comment
+from apps.events.models import Event, EventComment, LocationReport
 
 from .models import Notification
-from .services import verified_reports, verified_waste_leaders
+from .services import send_event_reminders, user_waste_totals, verified_reports, verified_waste_leaders
 
 
 NOTIFICATION_FILTERS = {
@@ -49,38 +50,70 @@ def _initials(name):
     return "".join(part[0] for part in name.split()[:2]).upper()
 
 
-def _longest_week_streak(user):
-    weeks = ActivityLog.objects.filter(user=user).dates("created_at", "week")
+STREAK_MIN_WEEKS = 3
+
+STREAK_STAGES = [
+    (1, "seed", "Biji"),
+    (STREAK_MIN_WEEKS, "sprout", "Tunas"),
+    (6, "sapling", "Pohon muda"),
+    (12, "tree", "Pohon dewasa"),
+]
+
+def _streak_stage(weeks):
+    reached = [s for s in STREAK_STAGES if weeks >= s[0]]
+    upcoming = [s for s in STREAK_STAGES if weeks < s[0]]
+    stage = reached[-1] if reached else None
+    following = upcoming[0] if upcoming else None
+    return {
+        "stage": stage[1] if stage else "",
+        "stage_label": stage[2] if stage else "",
+        "next_label": following[2] if following else "",
+        "weeks_to_next": following[0] - weeks if following else 0,
+    }
+    
+def week_streak(user, today=None):
+    today = today or timezone.localdate()
+    activity_weeks = (
+        ActivityLog.objects.filter(user=user)
+        .exclude(verification_status__in=["pending", "rejected"])
+        .dates("created_at", "week")
+    )
+    report_weeks = verified_reports().filter(reporter=user).dates("created_at", "week")
+    weeks = sorted(set(activity_weeks) | set(report_weeks))
+
     longest = run = 0
     previous = None
     for week in weeks:
         run = run + 1 if previous and week - previous == timedelta(weeks=1) else 1
         longest = max(longest, run)
         previous = week
-    return longest
 
+    this_week = today - timedelta(days=today.weekday())
+    alive = previous is not None and this_week - previous <= timedelta(weeks=1)
+    run = run if alive else 0
+    started = run >= STREAK_MIN_WEEKS
+    return {
+        "current": run if started else 0,
+        "building": 0 if started else run,
+        "longest": longest if longest >= STREAK_MIN_WEEKS else 0,
+        "min_weeks": STREAK_MIN_WEEKS,
+        "active_this_week": previous == this_week,
+        **_streak_stage(run),
+    }
 
-def badge_progress(user):
-    totals = verified_reports().filter(reporter=user).aggregate(
-        contributions=Count("pk"),
-        total_kg=Sum("collected_weight_kg"),
-        waterway_kg=Sum("collected_weight_kg", filter=Q(category="waterway")),
-        plastic_kg=Sum("collected_weight_kg", filter=Q(category="plastic")),
-    )
-    total_kg = totals["total_kg"] or 0
+def badge_progress(user, streak=None):
+    streak = streak or week_streak(user)
+    totals = user_waste_totals(user)
     in_top_ten = any(
         leader["user_id"] == user.id and leader["rank"] <= 10
         for leader in verified_waste_leaders()
     )
     stats = {
-        "contributions": totals["contributions"],
-        "total_kg": total_kg,
-        "waterway_kg": totals["waterway_kg"] or 0,
-        "plastic_kg": totals["plastic_kg"] or 0,
-        "points": int(total_kg),
+        **totals,
+        "points": int(totals["total_kg"]),
         "joined": user.joined_events.count(),
         "hosted": Event.objects.filter(creator=user).count(),
-        "week_streak": _longest_week_streak(user),
+        "week_streak": streak["longest"],
         "top_ten": int(in_top_ten),
     }
     result = []
@@ -134,19 +167,10 @@ def leaderboard(request):
 
 @login_required
 def badges(request):
-    all_badges = badge_progress(request.user)
+    streak = week_streak(request.user)
+    all_badges = badge_progress(request.user, streak)
     earned = [b for b in all_badges if b["earned"]]
     locked = [b for b in all_badges if not b["earned"]]
-
-    status = request.GET.get("status", "all")
-    if status == "earned":
-        shown = earned
-    elif status == "locked":
-        shown = locked
-    else:
-        status = "all"
-        shown = all_badges
-
     candidates = [b for b in locked if b["current"] is not None and b["unit"]]
     next_badge = max(candidates, key=lambda b: b["current"] / b["target"], default=None)
 
@@ -154,13 +178,51 @@ def badges(request):
         request,
         "badges.html",
         {
-            "badges": shown,
-            "status": status,
+            "badges": all_badges,
             "earned_count": len(earned),
-            "locked_count": len(locked),
             "total_count": len(all_badges),
             "percent": round(len(earned) * 100 / len(all_badges)),
             "next_badge": next_badge,
+            "streak": streak,
+        },
+    )
+
+
+@login_required
+def my_dashboard(request):
+    user = request.user
+    streak = week_streak(user)
+    all_badges = badge_progress(user, streak)
+    earned = [b for b in all_badges if b["earned"]]
+
+    totals = user_waste_totals(user)
+    leaders = verified_waste_leaders()
+    rank = next((leader["rank"] for leader in leaders if leader["user_id"] == user.id), None)
+    upcoming_events = (
+        user.joined_events.filter(status="published", event_date__gte=timezone.now())
+        .exclude(lifecycle_status="completed")
+        .order_by("event_date")[:3]
+    )
+
+    return render(
+        request,
+        "my_dashboard.html",
+        {
+            "total_kg": totals["total_kg"],
+            "cleanups": totals["contributions"],
+            "joined_count": user.joined_events.count(),
+            "rank": rank,
+            "leader_count": len(leaders),
+            "streak": streak,
+            "earned_badges": earned[:4],
+            "earned_count": len(earned),
+            "badge_total": len(all_badges),
+            "pending_reports": (
+                LocationReport.objects.filter(reporter=user, verification_status="pending").count()
+                + user.activities.filter(verification_status="pending").count()
+            ),
+            "upcoming_events": upcoming_events,
+            "recent_activities": user.activities.order_by("-created_at")[:5],
         },
     )
 	
@@ -182,6 +244,7 @@ def notifications(request):
     if selected not in NOTIFICATION_FILTERS:
         selected = "all"
 
+    send_event_reminders(request.user)
     mine = request.user.notifications.all()
     shown = mine.filter(NOTIFICATION_FILTERS[selected]) if selected != "all" else mine
 
@@ -478,3 +541,124 @@ def admin_user_toggle(request, pk):
     if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)
     return redirect("apps.gamification:admin_users")
+
+
+CONTENT_KINDS = {
+    "activity": "Aktivitas",
+    "comment": "Komentar",
+    "event_comment": "Komentar event",
+}
+CONTENT_PER_PAGE = 20
+DELETE_REASONS = {
+    "spam": "spam",
+    "inappropriate": "konten tidak pantas",
+    "false": "informasi palsu",
+    "other": "melanggar aturan komunitas",
+}
+
+
+def _content_queryset(kind):
+    if kind == "activity":
+        return ActivityLog.objects.select_related("user", "event")
+    if kind == "comment":
+        return Comment.objects.select_related("user", "activity")
+    return EventComment.objects.select_related("user", "event")
+
+
+def _content_search(kind, query):
+    by_author = Q(user__username__icontains=query) | Q(user__display_name__icontains=query)
+    if kind == "activity":
+        return by_author | Q(title__icontains=query) | Q(description__icontains=query)
+    return by_author | Q(content__icontains=query)
+
+
+def _content_row(kind, item):
+    if kind == "activity":
+        text = item.title or "Aktivitas clean-up"
+        detail = item.description
+        where = item.event.title if item.event_id else "Postingan pribadi"
+        url = reverse("apps.activity:activity_detail", args=[item.pk])
+    elif kind == "comment":
+        text, detail = item.content, ("Balasan komentar" if item.parent_id else "")
+        where = item.activity.title or "Aktivitas clean-up"
+        url = reverse("apps.activity:activity_detail", args=[item.activity_id])
+    else:
+        text, detail = item.content, ""
+        where = item.event.title
+        url = reverse("events:event_detail", args=[item.event_id])
+    return {
+        "pk": item.pk,
+        "author": item.user,
+        "text": text,
+        "detail": detail,
+        "where": where,
+        "url": url,
+        "created_at": item.created_at,
+    }
+
+
+def _can_moderate(moderator, owner):
+    if owner.pk == moderator.pk:
+        return True
+    return not owner.is_superuser and (moderator.is_superuser or not owner.is_staff)
+
+
+@staff_member_required
+def admin_content(request):
+    kind = request.GET.get("type", "activity")
+    if kind not in CONTENT_KINDS:
+        kind = "activity"
+    query = request.GET.get("q", "").strip()
+
+    items = _content_queryset(kind)
+    if query:
+        items = items.filter(_content_search(kind, query))
+    page = Paginator(items.order_by("-created_at"), CONTENT_PER_PAGE).get_page(request.GET.get("page"))
+    rows = [_content_row(kind, item) for item in page.object_list]
+    for row in rows:
+        row["can_delete"] = _can_moderate(request.user, row["author"])
+
+    return render(
+        request,
+        "admin_content.html",
+        {
+            "kind": kind,
+            "kinds": [
+                {"key": key, "label": label, "count": _content_queryset(key).count()}
+                for key, label in CONTENT_KINDS.items()
+            ],
+            "query": query,
+            "page": page,
+            "rows": rows,
+            "reasons": DELETE_REASONS,
+        },
+    )
+
+
+@staff_member_required
+@require_POST
+def admin_content_delete(request, kind, pk):
+    if kind not in CONTENT_KINDS:
+        raise Http404
+    item = get_object_or_404(_content_queryset(kind), pk=pk)
+    owner = item.user
+    if not _can_moderate(request.user, owner):
+        messages.error(request, "Kamu tidak punya izin menghapus konten milik admin lain.")
+    else:
+        reason = DELETE_REASONS.get(request.POST.get("reason"), DELETE_REASONS["other"])
+        snippet = _content_row(kind, item)["text"]
+        if len(snippet) > 60:
+            snippet = snippet[:57] + "..."
+        item.delete()
+        if owner.pk != request.user.pk:
+            Notification.objects.create(
+                recipient=owner,
+                category="system",
+                title="Konten Dihapus",
+                message=f"{CONTENT_KINDS[kind]} kamu \"{snippet}\" dihapus admin karena {reason}.",
+            )
+        messages.success(request, f"{CONTENT_KINDS[kind]} \"{snippet}\" dihapus.")
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
+    return redirect(f"{reverse('apps.gamification:admin_content')}?type={kind}")

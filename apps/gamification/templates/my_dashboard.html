@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Pungut - Dashboard Saya{% endblock %}
+{% block body_class %}lb-body{% endblock %}
+
+{% block content %}
+<div class="lb-page">
+  <section class="lb-card lb-head">
+    <h1>Dashboard Saya</h1>
+    <p>Ringkasan kontribusi {{ user.display_name|default:user.username }} untuk lingkungan sekitar.</p>
+  </section>
+
+  <section class="lb-stats" aria-label="Statistik">
+    <div class="lb-card lb-stat">
+      <span class="lb-streak-label">Sampah terverifikasi</span>
+      <strong>{{ total_kg|floatformat:2 }} kg</strong>
+    </div>
+    <div class="lb-card lb-stat">
+      <span class="lb-streak-label">Clean-up terverifikasi</span>
+      <strong>{{ cleanups }}</strong>
+      {% if pending_reports %}<span class="lb-stat-note">{{ pending_reports }} menunggu verifikasi</span>{% endif %}
+    </div>
+    <div class="lb-card lb-stat">
+      <span class="lb-streak-label">Event diikuti</span>
+      <strong>{{ joined_count }}</strong>
+    </div>
+    <div class="lb-card lb-stat">
+      <span class="lb-streak-label">Peringkat leaderboard</span>
+      <strong>{% if rank %}#{{ rank }}{% else %}-{% endif %}</strong>
+      <span class="lb-stat-note">
+        {% if rank %}dari {{ leader_count }} peserta · <a href="{% url 'apps.gamification:leaderboard' %}?period=all">Lihat</a>{% else %}Belum masuk leaderboard. Kumpulkan kg terverifikasi dari laporan atau aktivitas event.{% endif %}
+      </span>
+    </div>
+  </section>
+
+  {% include "streak_card.html" %}
+
+  <section class="lb-card">
+    <div class="lb-section-head">
+      <h2>Badges terbaru</h2>
+      <a href="{% url 'apps.gamification:badges' %}">{{ earned_count }} dari {{ badge_total }} · Lihat semua</a>
+    </div>
+    {% if earned_badges %}
+    <ul class="lb-badge-grid">
+      {% for badge in earned_badges %}
+      <li class="lb-badge">
+        <span class="lb-badge-icon lb-tone-{{ badge.tone }}" aria-hidden="true">✓</span>
+        <strong class="lb-badge-name">{{ badge.name }}</strong>
+        <span class="lb-badge-desc">{{ badge.description }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="lb-empty">Belum ada badge. Selesaikan clean-up pertamamu untuk membuka badge pertama!</p>
+    {% endif %}
+  </section>
+
+  <div class="lb-split">
+    <section class="lb-card">
+      <div class="lb-section-head">
+        <h2>Event mendatang</h2>
+        <a href="{% url 'events:event_list' %}">Cari event</a>
+      </div>
+      {% if upcoming_events %}
+      <ul class="lb-list">
+        {% for event in upcoming_events %}
+        <li>
+          <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+          <span>{{ event.event_date|date:"D, j M Y · H:i" }}{% if event.location_name %} · {{ event.location_name }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="lb-empty">Belum ada event yang kamu ikuti.</p>
+      {% endif %}
+    </section>
+
+    <section class="lb-card">
+      <div class="lb-section-head">
+        <h2>Aktivitas terakhir</h2>
+        <a href="{% url 'apps.activity:activity_create' %}">Catat aktivitas</a>
+      </div>
+      {% if recent_activities %}
+      <ul class="lb-list">
+        {% for activity in recent_activities %}
+        <li>
+          <a href="{% url 'apps.activity:activity_detail' activity.pk %}">{{ activity.title|default:"Aktivitas clean-up" }}</a>
+          <span>
+            {{ activity.created_at|date:"j M Y" }} · {{ activity.duration_minutes }} menit
+            {% if activity.verification_status == "pending" %}<em class="lb-tag">Menunggu verifikasi</em>{% elif activity.verification_status == "rejected" %}<em class="lb-tag is-rejected">Ditolak</em>{% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="lb-empty">Belum ada aktivitas yang dicatat.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

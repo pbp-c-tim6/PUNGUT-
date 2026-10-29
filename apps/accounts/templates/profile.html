@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load gamification_tags %}
 
 {% block title %}Profil | PUNGUT{% endblock %}
 {% block body_class %}public-profile-page{% endblock %}
@@ -25,6 +26,8 @@
       <div><strong>{{ activity_count }}</strong><span>Cleanups</span></div>
       <div><strong>{{ collected_total }}</strong><span>Collected</span></div>
       <div><strong>{{ follower_count }}</strong><span>Followers</span></div>
+      {% user_streak profile_user as profile_streak %}
+      <div><strong>{{ profile_streak.current }}</strong><span>Week streak</span></div>
       {% if user.id == profile_user.id %}
       <a class="public-profile-edit" href="{% url 'apps.accounts:edit_profile' %}">Edit profile</a>
       {% else %}
@@ -55,7 +58,13 @@
     <div class="cleanup-grid">
     {% for activity in activities %}
     <article class="cleanup-card">
-      {% if activity.photo %}<img src="{{ activity.photo }}" alt="{{ activity.title|default:'Cleanup activity' }}">{% else %}<div class="cleanup-placeholder">♧</div>{% endif %}
+      {% if activity.photo_file %}
+        <img src="{{ activity.photo_file.url }}" alt="{{ activity.title|default:'Cleanup activity' }}">
+      {% elif activity.photo %}
+        <img src="{{ activity.photo }}" alt="{{ activity.title|default:'Cleanup activity' }}">
+      {% else %}
+        <div class="cleanup-placeholder">♧</div>
+      {% endif %}
       <div class="cleanup-card-copy">
         <h3>{{ activity.title|default:"Cleanup activity" }}</h3>
         <p>♧ {{ activity.duration_minutes }} min · {{ activity.created_at|timesince }} ago</p>

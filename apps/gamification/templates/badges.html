@@ -33,14 +33,9 @@
     <progress class="lb-bar" max="{{ total_count }}" value="{{ earned_count }}" aria-label="Badges diperoleh">{{ percent }}%</progress>
   </section>
 
-  <section class="lb-card">
-    <nav class="lb-tabs" aria-label="Filter Badges">
-      <a class="lb-tab{% if status == 'all' %} is-active{% endif %}" href="?status=all"{% if status == 'all' %} aria-current="page"{% endif %}>Semua Badges</a>
-      <a class="lb-tab{% if status == 'earned' %} is-active{% endif %}" href="?status=earned"{% if status == 'earned' %} aria-current="page"{% endif %}>{{ earned_count }} Diperoleh</a>
-      <a class="lb-tab{% if status == 'locked' %} is-active{% endif %}" href="?status=locked"{% if status == 'locked' %} aria-current="page"{% endif %}>{{ locked_count }} Terkunci</a>
-    </nav>
+  {% include "streak_card.html" %}
 
-    {% if badges %}
+  <section class="lb-card" aria-label="Daftar badges">
     <ul class="lb-badge-grid">
       {% for badge in badges %}
       <li class="lb-badge{% if not badge.earned %} is-locked{% endif %}">
@@ -51,9 +46,6 @@
       </li>
       {% endfor %}
     </ul>
-    {% else %}
-    <p class="lb-empty">Belum ada badge di kategori ini.</p>
-    {% endif %}
   </section>
 </div>
 {% endblock %}
