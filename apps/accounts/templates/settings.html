@@ -26,24 +26,55 @@
         <h2>Notifikasi</h2>
         <p>Pilih pembaruan komunitas yang ingin kamu terima di PUNGUT.</p>
       </div>
+
       <div class="settings-options">
-        {% for field in form %}
-          {% if field.name|slice:":8" == "notify_" %}
-          <label class="settings-toggle">
-            {{ field }}
-            <span class="settings-toggle-copy">
-              <strong>{{ field.label }}</strong>
-              {% if field.name == "notify_new_followers" %}<small>Saat seseorang mulai mengikuti aktivitasmu.</small>{% endif %}
-              {% if field.name == "notify_comments" %}<small>Saat ada komentar atau balasan baru.</small>{% endif %}
-              {% if field.name == "notify_event_activity" %}<small>Saat ada peserta, ajakan, atau aktivitas baru di event.</small>{% endif %}
-              {% if field.name == "notify_activity_reviews" %}<small>Saat aktivitasmu diverifikasi atau ditolak.</small>{% endif %}
-              {% if field.name == "notify_report_reviews" %}<small>Saat laporan lokasimu selesai ditinjau.</small>{% endif %}
-              {% if field.name == "notify_event_reminders" %}<small>Pengingat event yang akan dimulai dalam 24 jam.</small>{% endif %}
-            </span>
-            <span class="settings-switch" aria-hidden="true"></span>
-          </label>
-          {% endif %}
-        {% endfor %}
+        <label class="settings-toggle">
+          {{ form.notify_new_followers }}
+          <span class="settings-toggle-copy">
+            <strong>Pengikut baru</strong>
+          </span>
+          <span class="settings-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="settings-toggle">
+          {{ form.notify_comments }}
+          <span class="settings-toggle-copy">
+            <strong>Komentar dan balasan</strong>
+          </span>
+          <span class="settings-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="settings-toggle">
+          {{ form.notify_event_activity }}
+          <span class="settings-toggle-copy">
+            <strong>Aktivitas event dan ajakan</strong>
+          </span>
+          <span class="settings-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="settings-toggle">
+          {{ form.notify_activity_reviews }}
+          <span class="settings-toggle-copy">
+            <strong>Hasil verifikasi aktivitas</strong>
+          </span>
+          <span class="settings-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="settings-toggle">
+          {{ form.notify_report_reviews }}
+          <span class="settings-toggle-copy">
+            <strong>Hasil verifikasi laporan</strong>
+          </span>
+          <span class="settings-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="settings-toggle">
+          {{ form.notify_event_reminders }}
+          <span class="settings-toggle-copy">
+            <strong>Pengingat event</strong>
+          </span>
+          <span class="settings-switch" aria-hidden="true"></span>
+        </label>
       </div>
     </section>
 
