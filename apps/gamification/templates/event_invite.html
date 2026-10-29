@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Pungut - Ajak Teman{% endblock %}
+{% block body_class %}lb-body{% endblock %}
+
+{% block content %}
+<div class="lb-page">
+  <section class="lb-card lb-head">
+    <h1>Ajak teman</h1>
+    <p>Ajak orang yang kamu ikuti atau yang mengikutimu untuk ikut clean-up bersama.</p>
+  </section>
+
+  {% if messages %}
+  <ul class="ad-messages" role="status">
+    {% for message in messages %}<li class="ad-message ad-message-{{ message.tags }}">{{ message }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <section class="lb-card lb-invite-event">
+    <div>
+      <a class="lb-invite-title" href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
+      <span class="lb-stat-note">
+        {% if event.event_date %}{{ event.event_date|date:"D, j M Y · H:i" }}{% endif %}{% if event.location_name %} · {{ event.location_name }}{% endif %}
+      </span>
+    </div>
+    <span class="lb-pill">{% if closed %}Sudah dimulai{% elif spots_left %}Sisa {{ spots_left }} tempat{% else %}Kuota penuh{% endif %}</span>
+  </section>
+
+  <section class="lb-card">
+    {% if friends %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="lb-section-head">
+        <h2>Pilih teman</h2>
+        <span class="lb-stat-note">Maksimal {{ invite_limit }} orang sekali kirim</span>
+      </div>
+      <ul class="lb-list lb-invite-list">
+        {% for friend in friends %}
+        <li>
+          <label class="lb-invite-row{% if friend.invited %} is-invited{% endif %}">
+            <input type="checkbox" name="friends" value="{{ friend.user.pk }}"{% if friend.invited or closed or not spots_left %} disabled{% endif %}>
+            <span class="lb-avatar lb-avatar-sm">{{ friend.user.username|slice:":2"|upper }}</span>
+            <span class="lb-invite-name">
+              <strong>{{ friend.user.display_name|default:friend.user.username }}</strong>
+              <span>@{{ friend.user.username }} · {{ friend.relation }}</span>
+            </span>
+            {% if friend.invited %}<em class="lb-tag">Sudah diajak</em>{% endif %}
+          </label>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="lb-invite-actions">
+        <a class="ad-btn-outline" href="{% url 'apps.gamification:my_dashboard' %}">Kembali</a>
+        <button class="ad-btn-primary" type="submit"{% if closed or not spots_left %} disabled{% endif %}>Kirim ajakan</button>
+      </div>
+    </form>
+    {% else %}
+    <p class="lb-empty">Belum ada teman yang bisa diajak. Ikuti pengguna lain dulu, atau semua temanmu sudah ikut event ini.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

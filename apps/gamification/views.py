@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.core.paginator import Paginator
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -662,3 +663,76 @@ def admin_content_delete(request, kind, pk):
     if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return redirect(next_url)
     return redirect(f"{reverse('apps.gamification:admin_content')}?type={kind}")
+
+
+INVITE_LIMIT = 20
+INVITE_TITLE = "Ajakan Event"
+
+
+@login_required
+def event_invite(request, pk):
+    user = request.user
+    event = get_object_or_404(Event, pk=pk, status="published")
+    joined = set(event.participants.values_list("pk", flat=True))
+    if user.pk != event.creator_id and user.pk not in joined:
+        raise PermissionDenied
+
+    closed = event.lifecycle_status != "not_started" or (
+        event.event_date is not None and event.event_date < timezone.now()
+    )
+    spots_left = max(event.quota - len(joined), 0)
+    event_url = reverse("events:event_detail", args=[event.pk])
+
+    following = set(user.following_set.values_list("following_id", flat=True))
+    followers = set(user.followers_set.values_list("follower_id", flat=True))
+    candidate_ids = (following | followers) - joined - {user.pk, event.creator_id}
+    invited = set(
+        Notification.objects.filter(recipient_id__in=candidate_ids, title=INVITE_TITLE, url=event_url)
+        .values_list("recipient_id", flat=True)
+    )
+
+    if request.method == "POST":
+        chosen = {int(pk) for pk in request.POST.getlist("friends") if pk.isdigit()}
+        chosen = sorted((chosen & candidate_ids) - invited)[:INVITE_LIMIT]
+        if closed:
+            messages.error(request, "Event ini sudah dimulai atau lewat, jadi tidak bisa mengajak teman lagi.")
+        elif not spots_left:
+            messages.error(request, "Kuota event sudah penuh.")
+        elif not chosen:
+            messages.error(request, "Pilih minimal satu teman yang belum diajak.")
+        else:
+            when = ""
+            if event.event_date:
+                start = timezone.localtime(event.event_date)
+                when = f" pada {start:%d/%m/%Y} pukul {start:%H:%M}"
+            message = f"{user.display_name or user.username} mengajakmu ikut event {event.title}{when}."
+            Notification.objects.bulk_create([
+                Notification(recipient_id=friend_id, category="event", title=INVITE_TITLE, message=message, url=event_url)
+                for friend_id in chosen
+            ])
+            messages.success(request, f"Ajakan terkirim ke {len(chosen)} teman.")
+        return redirect("apps.gamification:event_invite", pk=event.pk)
+
+    friends = [
+        {
+            "user": friend,
+            "invited": friend.pk in invited,
+            "relation": (
+                "Saling mengikuti" if friend.pk in following and friend.pk in followers
+                else "Kamu ikuti" if friend.pk in following
+                else "Mengikutimu"
+            ),
+        }
+        for friend in get_user_model().objects.filter(pk__in=candidate_ids, is_active=True).order_by("username")
+    ]
+    return render(
+        request,
+        "event_invite.html",
+        {
+            "event": event,
+            "friends": friends,
+            "closed": closed,
+            "spots_left": spots_left,
+            "invite_limit": INVITE_LIMIT,
+        },
+    )

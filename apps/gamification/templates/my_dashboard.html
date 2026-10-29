@@ -67,6 +67,7 @@
         <li>
           <a href="{% url 'events:event_detail' event.pk %}">{{ event.title }}</a>
           <span>{{ event.event_date|date:"D, j M Y · H:i" }}{% if event.location_name %} · {{ event.location_name }}{% endif %}</span>
+          <a class="lb-inline-link" href="{% url 'apps.gamification:event_invite' event.pk %}">Ajak teman</a>
         </li>
         {% endfor %}
       </ul>
