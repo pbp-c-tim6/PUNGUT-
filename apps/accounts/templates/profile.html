@@ -103,10 +103,7 @@
   </div>
 
   <div class="profile-tab-panel" data-profile-panel="badges"{% if active_tab != "badges" %} hidden{% endif %}>
-    <div class="profile-empty-panel">
-    <h2>Badges</h2>
-    <p>Badges will appear here when they are available.</p>
-    </div>
+    {% user_badges profile_user %}
   </div>
 
   <div class="profile-tab-panel" data-profile-panel="about"{% if active_tab != "about" %} hidden{% endif %}>
