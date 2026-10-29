@@ -19,18 +19,18 @@ POINT_ESTIMATES = {
 def map_home(request):
     events = (
         Event.objects.filter(is_archived=False)
-        .exclude(
-            latitude__isnull=True,
-            longitude__isnull=True,
+        .filter(
+            latitude__isnull=False,
+            longitude__isnull=False,
         )
         .select_related("creator")
         .annotate(activity_count=Count("activity_logs"))
     )
 
     reports = (
-        LocationReport.objects.exclude(
-            latitude__isnull=True,
-            longitude__isnull=True,
+        LocationReport.objects.filter(
+            latitude__isnull=False,
+            longitude__isnull=False,
         )
         .select_related("reporter")
     )
