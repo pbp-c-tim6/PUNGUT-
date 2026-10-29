@@ -743,28 +743,33 @@
       .replace(/"/g, "&quot;");
   }
 
-  // ── Tile Layers Setup (Clean Voyager + OpenStreetMap) ─────
-  const cleanVoyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
+  // ── Tile Layers Setup (100% Bebas API Key & Tanpa Watermark) ─────
+  const standardOSM = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19
   });
 
-  const standardOSM = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '&copy; OpenStreetMap contributors',
+  const esriStreets = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ, TomTom',
+    maxZoom: 19
+  });
+
+  const osmHOT = L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Humanitarian OSM Team',
     maxZoom: 19
   });
 
   const map = L.map("pungut-map", {
     center: [-6.2, 106.816666],
     zoom: 12,
-    layers: [cleanVoyager]
+    layers: [standardOSM]
   });
 
   // Layer control agar user bisa memilih tampilan peta
   L.control.layers({
-    "Modern Clean (Voyager)": cleanVoyager,
-    "Standard OpenStreetMap": standardOSM
+    "OpenStreetMap (Resmi)": standardOSM,
+    "Esri Street Map (Detail Modern)": esriStreets,
+    "Humanitarian OSM (Kontras)": osmHOT
   }, null, { position: "topright" }).addTo(map);
 
   const rawMapData = document.getElementById("map-points");
