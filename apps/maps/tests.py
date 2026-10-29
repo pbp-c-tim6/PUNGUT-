@@ -76,12 +76,13 @@ class MapsIntegrationTests(TestCase):
 
     def test_event_map_activities_json_endpoint(self):
         """Endpoint JSON harus mengembalikan daftar aktivitas untuk sebuah event."""
-        # Buat satu activity log terkait event
+        # Buat satu activity log terkait event dengan verification_status yang valid
         ActivityLog.objects.create(
             user=self.user,
             event=self.event_with_coords,
             title='Membersihkan pantai',
             duration_minutes=60,
+            verification_status='verified',
         )
 
         url = reverse('maps:event_map_activities', args=[self.event_with_coords.pk])
@@ -108,5 +109,38 @@ class MapsIntegrationTests(TestCase):
         url = reverse('maps:event_map_activities', args=[99999])
         response = self.client.get(url)
         self.assertEqual(response.status_code, 404)
+
+    def test_event_with_null_event_date_does_not_crash(self):
+        """Event dengan event_date=None tidak boleh membuat map_home crash."""
+        Event.objects.create(
+            title='Event Tanpa Tanggal',
+            location_name='Monas',
+            latitude='-6.175',
+            longitude='106.827',
+            event_date=None,
+            quota=5,
+            creator=self.user,
+        )
+        response = self.client.get(reverse('maps:map_home'))
+        self.assertEqual(response.status_code, 200)
+        map_points = response.context['map_points']
+        null_date_events = [p for p in map_points if p.get('title') == 'Event Tanpa Tanggal']
+        self.assertEqual(len(null_date_events), 1)
+        self.assertEqual(null_date_events[0]['date'], 'Jadwal belum ditentukan')
+
+    def test_map_points_contain_category_code_and_google_maps_url(self):
+        """Map points harus memiliki category_code, cleanup_status_code, dan google_maps_url."""
+        response = self.client.get(reverse('maps:map_home'))
+        map_points = response.context['map_points']
+
+        report_point = next(p for p in map_points if p['type'] == 'report')
+        self.assertEqual(report_point['category_code'], 'plastic')
+        self.assertIn('google_maps_url', report_point)
+        self.assertIn('google_directions_url', report_point)
+        self.assertEqual(report_point['cleanup_status_code'], 'reported')
+
+        event_point = next(p for p in map_points if p['type'] == 'event')
+        self.assertIn('google_maps_url', event_point)
+        self.assertIn('google_directions_url', event_point)
 
 
