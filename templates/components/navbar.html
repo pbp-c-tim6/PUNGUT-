@@ -94,6 +94,10 @@
               <img src="{% static 'images/icon_dashboard.svg' %}" alt="">
               <span>Dashboard</span>
             </a>
+            <a href="{% url 'apps.accounts:settings' %}">
+              <span aria-hidden="true">⚙</span>
+              <span>Settings</span>
+            </a>
             {% if user.is_staff %}
             <a href="{% url 'apps.gamification:admin_dashboard' %}">
               <img src="{% static 'images/icon_admin.svg' %}" alt="">

@@ -9,6 +9,7 @@ from django.db.models import Count, Q
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.activity.forms import ActivityLogForm
@@ -48,6 +49,14 @@ def event_list(request):
         events = events.order_by('-created_at')
     else:
         events = events.order_by('event_date')
+    user_joined_ids = set()
+    if request.user.is_authenticated:
+        user_joined_ids = set(request.user.joined_events.values_list('pk', flat=True))
+
+    for event in events:
+        event.is_user_joined = event.pk in user_joined_ids
+        event.is_user_creator = (event.creator_id == request.user.pk) if request.user.is_authenticated else False
+
     all_events = active_events
     context = {
         'events': events,
@@ -216,6 +225,9 @@ def event_join(request, pk):
         else:
             event.participants.add(request.user)
             messages.success(request, 'Kamu berhasil bergabung!')
+    next_url = request.POST.get('next')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
     return redirect('events:event_detail', pk=event.pk)
 
 
@@ -249,6 +261,9 @@ def event_cancel_join(request, pk):
             event.participants.remove(request.user)
             messages.success(request, 'Keikutsertaan event berhasil dibatalkan.')
 
+    next_url = request.POST.get('next')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_url)
     return redirect('events:event_detail', pk=event.pk)
 
 

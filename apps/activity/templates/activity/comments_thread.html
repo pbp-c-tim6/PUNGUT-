@@ -1,5 +1,8 @@
-{% extends "base.html" %} {% block title %}Komentar - {{
-activity.title|default:"Aktivitas" }}{% endblock %} {% block content %}
+{% extends "base.html" %}
+
+{% block title %}Komentar - {{ activity.title|default:"Aktivitas" }}{% endblock %}
+
+{% block content %}
 <section class="activity-page">
   <nav class="activity-breadcrumb" aria-label="Breadcrumb">
     <a href="{% url 'apps.activity:feed' %}">Activity Feed</a>
@@ -26,10 +29,14 @@ activity.title|default:"Aktivitas" }}{% endblock %} {% block content %}
       {% for comment in comments %}
       <article class="comment-item">
         <span class="activity-avatar">
-          {% if comment.user.profile_picture.url %}<img
-            src="{{ comment.user.profile_picture.url }}"
-            alt="Foto profil {{ comment.user.username }}"
-          />{% else %}{{ comment.user.username|first|upper }}{% endif %}
+          {% if comment.user.profile_picture %}
+            <img
+              src="{{ comment.user.profile_picture.url }}"
+              alt="Foto profil {{ comment.user.username }}"
+            />
+          {% else %}
+            {{ comment.user.username|first|upper }}
+          {% endif %}
         </span>
         <div class="comment-content">
           <div class="comment-meta">
