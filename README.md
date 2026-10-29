@@ -111,7 +111,7 @@ Berikut adalah pembagian modul utama beserta alokasi Person in Charge (PIC) untu
 * **Activity Feed:** Mengelola lini masa (*feed*) aktivitas publik, mekanisme *follow/unfollow*, serta interaksi *like* dan komentar antar relawan.
 
 ### 5. Modul Gamifikasi, Analytics & System Administration (PIC: Muhammad Sabri)
-* **Streak & Statistics:** Perhitungan poin, *badges*, level, *leaderboard*, serta *streak* konsistensi aktivitas pengguna.
+* **Streak & Statistics:** Perhitungan poin, *badges*, *leaderboard*, serta *streak* konsistensi aktivitas pengguna.
 * **Notification System:** Mengelola notifikasi dalam aplikasi (*push/in-app notification*) untuk *event* baru, ajakan, komentar, dan pengingat.
 * **Admin & User Dashboard:** Ringkasan aktivitas pengguna serta fasilitas pengelolaan *user*, moderasi konten/laporan, dan aksi *ban/unban* oleh Admin.
 
