@@ -1,6 +1,7 @@
 import datetime
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, render, redirect
+from django.http import JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -57,14 +58,21 @@ def profile(request, user_id):
     events = Event.objects.filter(
         Q(creator=profile_user) | Q(participants=profile_user)
     ).distinct()
+    followers = profile_user.followers.all()
+    following = profile_user.following.all()
+    followed_user_ids = set(request.user.following.values_list("id", flat=True))
     context = {
         "profile_user": profile_user,
         "activities": activities,
         "profile_events": events,
+        "followers": followers,
+        "following_users": following,
+        "followed_user_ids": followed_user_ids,
         "active_tab": active_tab,
         "activity_count": profile_user.activities.count(),
         "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
         "follower_count": profile_user.followers_set.count(),
+        "following_count": profile_user.following.count(),
         "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
     }
     return render(request, "profile.html", context)
@@ -75,13 +83,23 @@ def profile(request, user_id):
 def follow_profile(request, user_id):
     profile_user = get_object_or_404(User, id=user_id)
 
-    if request.user != profile_user:
-        follow, created = Follow.objects.get_or_create(
-            follower=request.user,
-            following=profile_user,
-        )
-        if not created:
-            follow.delete()
+    if request.user == profile_user:
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"error": "You cannot follow yourself."}, status=400)
+        return redirect("apps.accounts:profile", user_id=profile_user.id)
+
+    follow, created = Follow.objects.get_or_create(
+        follower=request.user,
+        following=profile_user,
+    )
+    if not created:
+        follow.delete()
+
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({
+            "is_following": created,
+            "follower_count": profile_user.followers_set.count(),
+        })
 
     return redirect("apps.accounts:profile", user_id=profile_user.id)
 

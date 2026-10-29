@@ -1,13 +1,12 @@
-{% extends "base.html" %}
-
-{% block title %}Komentar - {{ activity.title|default:"Aktivitas" }}{% endblock %}
-
-{% block content %}
+{% extends "base.html" %} {% block title %}Komentar - {{
+activity.title|default:"Aktivitas" }}{% endblock %} {% block content %}
 <section class="activity-page">
   <nav class="activity-breadcrumb" aria-label="Breadcrumb">
     <a href="{% url 'apps.activity:feed' %}">Activity Feed</a>
     <span aria-hidden="true">›</span>
-    <a href="{% url 'apps.activity:activity_detail' activity.pk %}">{{ activity.title|default:"Aktivitas" }}</a>
+    <a href="{% url 'apps.activity:activity_detail' activity.pk %}"
+      >{{ activity.title|default:"Aktivitas" }}</a
+    >
     <span aria-hidden="true">›</span>
     <span>Komentar</span>
   </nav>
@@ -15,43 +14,70 @@
   <header class="activity-panel comments-heading">
     <p class="activity-eyebrow">KOMUNITAS PUNGUT</p>
     <h1>Diskusi aktivitas</h1>
-    <p class="activity-intro">Komentar pada “{{ activity.title|default:'Aktivitas clean-up' }}” oleh {{ activity.user.get_full_name|default:activity.user.username }}.</p>
+    <p class="activity-intro">
+      Komentar pada “{{ activity.title|default:'Aktivitas clean-up' }}” oleh {{
+      activity.user.get_full_name|default:activity.user.username }}.
+    </p>
   </header>
 
   <section class="activity-panel comments-panel">
     <h2>Komentar ({{ comments|length }})</h2>
     <div class="comment-list">
       {% for comment in comments %}
-        <article class="comment-item">
-          <span class="activity-avatar">
-            {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|first|upper }}{% endif %}
-          </span>
-          <div class="comment-content">
-            <div class="comment-meta">
-              <strong>{{ comment.user.get_full_name|default:comment.user.username }}</strong>
-              <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|timesince }} yang lalu</time>
-            </div>
-            <p>{{ comment.content|linebreaksbr }}</p>
+      <article class="comment-item">
+        <span class="activity-avatar">
+          {% if comment.user.profile_picture.url %}<img
+            src="{{ comment.user.profile_picture.url }}"
+            alt="Foto profil {{ comment.user.username }}"
+          />{% else %}{{ comment.user.username|first|upper }}{% endif %}
+        </span>
+        <div class="comment-content">
+          <div class="comment-meta">
+            <strong
+              >{{ comment.user.get_full_name|default:comment.user.username
+              }}</strong
+            >
+            <time datetime="{{ comment.created_at|date:'c' }}"
+              >{{ comment.created_at|timesince }} yang lalu</time
+            >
           </div>
-        </article>
+          <p>{{ comment.content|linebreaksbr }}</p>
+        </div>
+      </article>
       {% empty %}
-        <p class="activity-muted">Belum ada komentar. Mulai percakapan dengan dukungan atau saran yang ramah.</p>
+      <p class="activity-muted">
+        Belum ada komentar. Mulai percakapan dengan dukungan atau saran yang
+        ramah.
+      </p>
       {% endfor %}
     </div>
 
     {% if user.is_authenticated %}
-      <form method="post" class="activity-form comment-form">
-        {% csrf_token %}
-        <div class="activity-field">
-          <label for="{{ form.content.id_for_label }}">{{ form.content.label }}</label>
-          {{ form.content }}
-          {% for error in form.content.errors %}<p class="activity-error">{{ error }}</p>{% endfor %}
-        </div>
-        {% for error in form.non_field_errors %}<p class="activity-error">{{ error }}</p>{% endfor %}
-        <button class="activity-button activity-button-primary" type="submit">Kirim komentar</button>
-      </form>
+    <form method="post" class="activity-form comment-form">
+      {% csrf_token %}
+      <div class="activity-field">
+        <label for="{{ form.content.id_for_label }}"
+          >{{ form.content.label }}</label
+        >
+        {{ form.content }} {% for error in form.content.errors %}
+        <p class="activity-error">{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% for error in form.non_field_errors %}
+      <p class="activity-error">{{ error }}</p>
+      {% endfor %}
+      <button class="activity-button activity-button-primary" type="submit">
+        Kirim komentar
+      </button>
+    </form>
     {% else %}
-      <p class="comments-login"><a href="{% url 'apps.accounts:login' %}?next={{ request.get_full_path|urlencode }}">Login</a> untuk ikut berkomentar.</p>
+    <p class="comments-login">
+      <a
+        href="{% url 'apps.accounts:login' %}?next={{ request.get_full_path|urlencode }}"
+        >Login</a
+      >
+      untuk ikut berkomentar.
+    </p>
     {% endif %}
   </section>
 </section>
