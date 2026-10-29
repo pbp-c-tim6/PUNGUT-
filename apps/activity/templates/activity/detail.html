@@ -27,14 +27,9 @@
             {% else %} {{ activity.user.username|first|upper }} {% endif %}
           </span>
           <div>
-            <strong
-              >{{ activity.user.get_full_name|default:activity.user.username
-              }}</strong
-            >
+            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
             <span class="post-meta">
-              {{ activity.created_at|timesince }} yang lalu · {{
-              activity.location|default:"Greenway Trail" }} · {{
-              activity.duration_minutes }} menit
+              {{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
             </span>
           </div>
         </div>
@@ -188,13 +183,8 @@
           </span>
           <div class="comment-body">
             <div class="comment-bubble">
-              <span class="comment-author"
-                >{{ comment.user.get_full_name|default:comment.user.username
-                }}</span
-              >
-              <span class="comment-time"
-                >{{ comment.created_at|timesince }} yang lalu</span
-              >
+              <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>
+              <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
               <p>{{ comment.content }}</p>
             </div>
 
@@ -269,13 +259,8 @@
                 </span>
                 <div class="comment-body">
                   <div class="comment-bubble">
-                    <span class="comment-author"
-                      >{{ reply.user.get_full_name|default:reply.user.username
-                      }}</span
-                    >
-                    <span class="comment-time"
-                      >{{ reply.created_at|timesince }} yang lalu</span
-                    >
+                    <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
+                    <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
                     <p>{{ reply.content }}</p>
                   </div>
                   {% if user == reply.user or user == activity.user %}

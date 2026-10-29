@@ -18,8 +18,7 @@
     <p class="activity-eyebrow">KOMUNITAS PUNGUT</p>
     <h1>Diskusi aktivitas</h1>
     <p class="activity-intro">
-      Komentar pada “{{ activity.title|default:'Aktivitas clean-up' }}” oleh {{
-      activity.user.get_full_name|default:activity.user.username }}.
+      Komentar pada “{{ activity.title|default:'Aktivitas clean-up' }}” oleh {{ activity.user.get_full_name|default:activity.user.username }}.
     </p>
   </header>
 
@@ -40,13 +39,8 @@
         </span>
         <div class="comment-content">
           <div class="comment-meta">
-            <strong
-              >{{ comment.user.get_full_name|default:comment.user.username
-              }}</strong
-            >
-            <time datetime="{{ comment.created_at|date:'c' }}"
-              >{{ comment.created_at|timesince }} yang lalu</time
-            >
+            <strong>{{ comment.user.get_full_name|default:comment.user.username }}</strong>
+            <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|timesince }} yang lalu</time>
           </div>
           <p>{{ comment.content|linebreaksbr }}</p>
         </div>
