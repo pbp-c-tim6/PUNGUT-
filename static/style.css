@@ -1518,6 +1518,63 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     opacity:.68;
     cursor:default
 }
+.event-btn.btn-cancel-join {
+    background: #fff;
+    border: 1px solid #e4c8c2;
+    color: #a64f43;
+}
+.event-btn.btn-cancel-join:hover {
+    background: #fff4f1;
+    border-color: #d9aba2;
+    color: #8e4036;
+}
+.event-btn.danger {
+    border: 1px solid #a64f43;
+    background: #a64f43;
+    color: #fff;
+}
+.event-btn.danger:hover {
+    background: #8e4036;
+}
+.event-confirm-dialog {
+    width: min(92vw, 30rem);
+    max-width: none;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: #344c38;
+}
+.event-confirm-dialog::backdrop {
+    background: rgb(23 35 26 / 48%);
+    backdrop-filter: blur(2px);
+}
+.event-confirm-content {
+    padding: 1.5rem;
+    border: 1px solid #dce5db;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgb(21 35 24 / 24%);
+    text-align: left;
+}
+.event-confirm-content h2 {
+    margin: 0;
+    color: #304d35;
+    font-size: 1.25rem;
+}
+.event-confirm-content p {
+    margin: 0.55rem 0 1.25rem;
+    color: #748a73;
+    line-height: 1.55;
+    font-size: 0.95rem;
+}
+.event-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
 .impact-bar {
     display:flex;
     align-items:center;

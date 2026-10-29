@@ -51,10 +51,39 @@
           <p class="event-distance">{{ event.description|default:"Bergabung dalam kegiatan clean-up bersama komunitas."|truncatechars:105 }}</p>
           <div class="card-actions">
             <a class="event-btn secondary" href="{% url 'events:event_detail' event.pk %}">Lihat Detail</a>
-            <form method="post" action="{% url 'events:event_join' event.pk %}">
-              {% csrf_token %}
-              <button class="event-btn primary" type="submit">Gabung Event</button>
-            </form>
+            {% if user.is_authenticated and event.creator_id == user.id %}
+            {% elif event.is_user_joined or user in event.participants.all %}
+              <form method="post" action="{% url 'events:event_cancel_join' event.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="event-btn secondary btn-cancel-join" type="button" data-open-dialog="cancel-join-dialog-home-{{ event.pk }}">Batalkan Keikutsertaan</button>
+                <dialog
+                  class="event-confirm-dialog"
+                  id="cancel-join-dialog-home-{{ event.pk }}"
+                  aria-labelledby="cancel-join-title-home-{{ event.pk }}"
+                  aria-describedby="cancel-join-description-home-{{ event.pk }}"
+                >
+                  <div class="event-confirm-content">
+                    <h2 id="cancel-join-title-home-{{ event.pk }}">Batalkan Keikutsertaan?</h2>
+                    <p id="cancel-join-description-home-{{ event.pk }}">
+                      Apakah Anda yakin ingin membatalkan keikutsertaan dalam event ini?
+                    </p>
+                    <div class="event-confirm-actions">
+                      <button class="event-btn secondary" type="button" data-close-dialog>
+                        Kembali
+                      </button>
+                      <button class="event-btn danger" type="submit">Ya, Batalkan</button>
+                    </div>
+                  </div>
+                </dialog>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'events:event_join' event.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="event-btn primary" type="submit">Gabung Event</button>
+              </form>
+            {% endif %}
           </div>
         </div>
       </article>
@@ -112,4 +141,32 @@
     </div>
   </div>
 </section>
+
+  <script>
+    document.querySelectorAll('[data-open-dialog]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dialog = document.getElementById(button.dataset.openDialog);
+        if (dialog) {
+          dialog.showModal();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-close-dialog]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dialog = button.closest('dialog');
+        if (dialog) {
+          dialog.close();
+        }
+      });
+    });
+
+    document.querySelectorAll('.event-confirm-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  </script>
 {% endblock %}
