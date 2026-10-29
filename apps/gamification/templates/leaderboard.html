@@ -1,13 +1,38 @@
 {% extends 'base.html' %}
 
 {% block title %}Pungut - Papan Peringkat{% endblock %}
-{% block body_class %}lb-body{% endblock %}
+{% block body_class %}pungut-page lb-body{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block content %}
 <div class="lb-page">
-  <section class="lb-card lb-head">
-    <h1>Papan Peringkat Komunitas</h1>
-    <p>Berikan apresiasi kepada warga sekitar yang telah membuat dampak nyata bagi lingkungan lokal!</p>
+  <section class="event-hero">
+    <div>
+      <h1>Papan Peringkat Komunitas</h1>
+      <p>Apresiasi relawan dan komunitas paling aktif dalam aksi bersih lingkungan.</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="event-btn secondary" href="{% url 'apps.gamification:badges' %}">
+        🏅 Badges & Prestasi
+      </a>
+      {% if user.is_authenticated %}
+        <a class="event-btn primary" href="{% url 'apps.activity:activity_create' %}">
+          ＋ Buat Aktivitas
+        </a>
+      {% else %}
+        <a class="event-btn primary" href="{% url 'apps.accounts:login' %}">
+          Login untuk Berbagi
+        </a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="impact-bar">
+    <strong>STATISTIK PERINGKAT</strong>
+    <span>Relawan aktif <b>{{ participant_count }}</b></span>
+    <span>Sampah terkelola <b>{{ total_waste_kg|floatformat:1 }} kg</b></span>
+    <span>Total poin <b>{{ total_points }}</b></span>
   </section>
 
   <nav class="lb-tabs" aria-label="Bagian peringkat">

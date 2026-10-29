@@ -153,6 +153,9 @@ def leaderboard(request):
         for leader in leaders
     ]
 
+    total_waste_kg = sum(r["impact_kg"] for r in rows)
+    total_points = sum(r["points"] for r in rows)
+
     return render(
         request,
         "leaderboard.html",
@@ -161,6 +164,8 @@ def leaderboard(request):
             "rows": rows,
             "top_three": rows[:3],
             "participant_count": len(rows),
+            "total_waste_kg": total_waste_kg,
+            "total_points": total_points,
             "needs_neighborhood": needs_neighborhood,
         },
     )

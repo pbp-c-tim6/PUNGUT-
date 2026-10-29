@@ -6,34 +6,35 @@
   <link rel="stylesheet" href="{% static 'report.css' %}">
   <link rel="stylesheet" href="{% static 'report-list.css' %}">
 {% endblock %}
-{% block body_class %}pungut-page report-page report-list-page{% endblock %}
+{% block body_class %}pungut-page report-page{% endblock %}
 {% block site_header %}
   {% include 'events/event_nav.html' with active='report' %}
 {% endblock %}
-{% block main_class %}pungut-main report-main report-list-main{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
 {% block site_footer %}{% endblock %}
 
 {% block content %}
-  <div class="report-breadcrumb">
-    <a href="{% url 'core:home' %}">Beranda</a>
-    <span aria-hidden="true">›</span>
-    <span>Laporan</span>
-  </div>
-
-  <section class="reports-hero">
+  <section class="event-hero">
     <div>
-      <span class="reports-eyebrow">AKSI BERSIH BERSAMA</span>
-      <h1>Laporan Lokasi</h1>
-      <p>
-        Temukan lokasi yang membutuhkan perhatian dan bantu komunitas merencanakan
-        aksi bersih-bersih.
-      </p>
+      <h1>Laporan Lokasi Sampah</h1>
+      <p>Pantau dan laporkan titik timbulan sampah untuk aksi bersih komunitas.</p>
     </div>
-    <a class="report-btn report-submit" href="{% url 'events:report_create' %}">
-      ＋ Buat Laporan
-    </a>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="event-btn secondary" href="{% url 'maps:map_home' %}">
+        🗺 Peta Lokasi
+      </a>
+      <a class="event-btn primary" href="{% url 'events:report_create' %}">
+        ＋ Buat Laporan
+      </a>
+    </div>
   </section>
 
+  <section class="impact-bar">
+    <strong>STATISTIK LAPORAN</strong>
+    <span>Total laporan <b>{{ total_reports }}</b></span>
+    <span>Belum dibersihkan <b>{{ uncleaned_reports }}</b></span>
+    <span>Sudah dibersihkan <b>{{ cleaned_reports }}</b></span>
+  </section>
   <div class="reports-overview">
     <div>
       <h2>Laporan komunitas</h2>

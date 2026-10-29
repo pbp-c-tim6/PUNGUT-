@@ -2093,7 +2093,7 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     --lb-green-100: #e9f2e5;
     display: grid;
     gap: 1rem;
-    padding: 1.5rem 0 3rem;
+    padding: 0 0 3rem;
     color: var(--lb-ink);
 }
 .lb-card {

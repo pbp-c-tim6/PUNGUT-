@@ -1,18 +1,31 @@
 {% extends 'base.html' %}
 
 {% block title %}Pungut - Badges{% endblock %}
-{% block body_class %}lb-body{% endblock %}
+{% block body_class %}pungut-page lb-body{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
+{% block site_footer %}{% endblock %}
 
 {% block content %}
 <div class="lb-page">
-  <section class="lb-card lb-head lb-head-icon">
+  <section class="event-hero">
     <div>
-      <h1>Badges</h1>
-      <p>Pencapaian sebagai bentuk apresiasi atas kebiasaan bersih-bersih dan dampak komunitas Anda</p>
+      <h1>Badges & Prestasi</h1>
+      <p>Pencapaian sebagai bentuk apresiasi atas kebiasaan bersih-bersih dan aksi komunitas Anda.</p>
     </div>
-    <svg class="lb-head-mark" viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
-      <path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14Zm0 0 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="event-btn secondary" href="{% url 'apps.gamification:leaderboard' %}">
+        🏆 Papan Peringkat
+      </a>
+      {% if user.is_authenticated %}
+        <a class="event-btn primary" href="{% url 'apps.activity:activity_create' %}">
+          ＋ Buat Aktivitas
+        </a>
+      {% else %}
+        <a class="event-btn primary" href="{% url 'apps.accounts:login' %}">
+          Login untuk Berbagi
+        </a>
+      {% endif %}
+    </div>
   </section>
 
   <nav class="lb-tabs" aria-label="Bagian peringkat">

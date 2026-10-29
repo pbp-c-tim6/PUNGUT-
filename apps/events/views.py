@@ -539,10 +539,18 @@ def event_activity_review(request, pk, activity_pk):
 
 def report_list(request):
     reports = LocationReport.objects.all().order_by('-created_at')
+    total_reports = reports.count()
+    cleaned_reports = reports.filter(cleanup_status='cleaned').count()
+    uncleaned_reports = reports.filter(cleanup_status='reported').count()
     return render(
         request,
         'events/report_list.html',
-        {'reports': reports},
+        {
+            'reports': reports,
+            'total_reports': total_reports,
+            'cleaned_reports': cleaned_reports,
+            'uncleaned_reports': uncleaned_reports,
+        },
     )
 
 
