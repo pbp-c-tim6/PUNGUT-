@@ -123,6 +123,10 @@ def verified_waste_leaders(since=None, neighborhood=None):
 def send_event_reminders(user):
     """Create a one-time reminder for joined or hosted events starting within 24 hours."""
     from .models import Notification
+    from apps.accounts.models import notification_preference_enabled
+
+    if not notification_preference_enabled(user, "notify_event_reminders"):
+        return
 
     now = timezone.now()
     events = (

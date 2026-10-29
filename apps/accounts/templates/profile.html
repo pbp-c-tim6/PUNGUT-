@@ -21,18 +21,23 @@
       <h1>{{ profile_user.display_name|default:profile_user.get_full_name|default:profile_user.username }}</h1>
       <p>@{{ profile_user.username }} · {{ profile_user.neighborhood|default:"North Beach" }}</p>
       <p>{{ profile_user.bio|default:"Weekend cleaner, river watcher, neighbor." }}</p>
+      {% user_streak profile_user as profile_streak %}
+    </div>
+    <div class="public-profile-streak">
+      <span class="public-profile-streak-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21c4 0 6.5-2.7 6.5-6.1 0-2.7-1.6-4.8-3.8-6.7.1 1.8-.5 3.1-1.6 4.1.1-3.7-1.4-6.5-4.3-8.3.2 3.1-2.8 5.3-2.8 9.1C6 18.3 8.5 21 12 21Z" fill="currentColor" fill-opacity=".18"/>
+          <path d="M12 21c2.1 0 3.5-1.5 3.5-3.3 0-1.3-.7-2.4-1.8-3.4-.1 1-.6 1.7-1.4 2.2-.1-1.6-.8-2.7-1.8-3.5 0 1.8-1.5 2.8-1.5 4.7 0 1.8 1.3 3.3 3 3.3Z"/>
+        </svg>
+      </span>
+      <span><strong>{{ profile_streak.current }}</strong> week streak</span>
     </div>
     <div class="public-profile-stats">
-      <div><strong>{{ activity_count }}</strong><span>Cleanups</span></div>
-      <div><strong>{{ collected_total }}</strong><span>Collected</span></div>
+      <div class="public-profile-stat-item"><strong>{{ activity_count }}</strong><span>Cleanups</span></div>
+      <div class="public-profile-stat-item"><strong>{{ collected_total }}</strong><span>Collected</span></div>
       <button type="button" class="public-profile-stat" data-open-follow-modal="followers">
         <strong data-follower-count>{{ follower_count }}</strong><span>Followers</span>
       </button>
-      <button type="button" class="public-profile-stat" data-open-follow-modal="following">
-        <strong>{{ following_count }}</strong><span>Following</span>
-      </button>
-      {% user_streak profile_user as profile_streak %}
-      <div><strong>{{ profile_streak.current }}</strong><span>Week streak</span></div>
       {% if user.id == profile_user.id %}
       <a class="public-profile-edit" href="{% url 'apps.accounts:edit_profile' %}">Edit profile</a>
       {% else %}
@@ -119,15 +124,7 @@
   </div>
 </section>
 
-<div class="follow-modal" data-follow-modal hidden>
-  <div class="follow-modal-backdrop" data-close-follow-modal></div>
-  <section class="follow-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="follow-modal-title">
-    <button type="button" class="follow-modal-close" data-close-follow-modal aria-label="Close">&times;</button>
-    <h2 id="follow-modal-title">Followers</h2>
-    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-    <div class="follow-modal-list" data-follow-modal-list></div>
-  </section>
-</div>
+{% include "follow_modal.html" %}
 
 <script>
   (() => {
@@ -169,108 +166,6 @@
     });
 
     activateTab(new URL(window.location.href).searchParams.get("tab") || "activities", false);
-  })();
-
-  (() => {
-    const modal = document.querySelector("[data-follow-modal]");
-    const title = modal.querySelector("#follow-modal-title");
-    const list = modal.querySelector("[data-follow-modal-list]");
-    const csrfToken = modal.querySelector("[name=csrfmiddlewaretoken]").value;
-    const followUrlTemplate = "{% url 'apps.accounts:follow_profile' 0 %}";
-    const profiles = {
-      followers: [
-        {% for follower in followers %}
-        {
-          username: "{{ follower.username|escapejs }}",
-          picture: "{% if follower.profile_picture %}{{ follower.profile_picture.url|escapejs }}{% endif %}",
-          profileUrl: "{% url 'apps.accounts:profile' follower.id %}"
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-      ],
-      following: [
-        {% for followed_user in following_users %}
-        {
-          id: {{ followed_user.id }},
-          username: "{{ followed_user.username|escapejs }}",
-          picture: "{% if followed_user.profile_picture %}{{ followed_user.profile_picture.url|escapejs }}{% endif %}",
-          profileUrl: "{% url 'apps.accounts:profile' followed_user.id %}",
-          isFollowing: {% if followed_user.id in followed_user_ids %}true{% else %}false{% endif %}
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-      ]
-    };
-
-    const initials = (username) => username.slice(0, 1).toUpperCase();
-    const avatarMarkup = (person) => person.picture
-      ? `<img src="${person.picture}" alt="Foto profil ${person.username}">`
-      : initials(person.username);
-
-    const renderModal = (type) => {
-      title.textContent = type === "followers" ? "Followers" : "Following";
-      if (!profiles[type].length) {
-        list.innerHTML = `<p class="follow-modal-empty">No ${type} yet.</p>`;
-        return;
-      }
-
-      list.innerHTML = profiles[type].map((person) => {
-        const followButton = type === "following"
-          ? `<button type="button" class="follow-modal-action${person.isFollowing ? " is-following" : ""}" data-follow-user="${person.id}" data-follow-url="${followUrlTemplate.replace("/0/", `/${person.id}/`)}">${person.isFollowing ? "Following" : "Follow"}</button>`
-          : "";
-        return `<div class="follow-modal-person">
-          <a href="${person.profileUrl}" class="follow-modal-person-link">
-            <span class="follow-modal-avatar">${avatarMarkup(person)}</span>
-            <span>${person.username}</span>
-          </a>
-          ${followButton}
-        </div>`;
-      }).join("");
-    };
-
-    const closeModal = () => {
-      modal.hidden = true;
-      document.body.classList.remove("follow-modal-open");
-    };
-
-    document.querySelectorAll("[data-open-follow-modal]").forEach((button) => {
-      button.addEventListener("click", () => {
-        renderModal(button.dataset.openFollowModal);
-        modal.hidden = false;
-        document.body.classList.add("follow-modal-open");
-      });
-    });
-    modal.querySelectorAll("[data-close-follow-modal]").forEach((button) => {
-      button.addEventListener("click", closeModal);
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !modal.hidden) closeModal();
-    });
-
-    modal.addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-follow-user]");
-      if (!button) return;
-
-      button.disabled = true;
-      try {
-        const response = await fetch(button.dataset.followUrl, {
-          method: "POST",
-          headers: {
-            "X-CSRFToken": csrfToken,
-            "X-Requested-With": "XMLHttpRequest"
-          }
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Unable to update follow status.");
-
-        const person = profiles.following.find((item) => item.id === Number(button.dataset.followUser));
-        person.isFollowing = result.is_following;
-        button.textContent = result.is_following ? "Following" : "Follow";
-        button.classList.toggle("is-following", result.is_following);
-      } catch (error) {
-        window.alert(error.message);
-      } finally {
-        button.disabled = false;
-      }
-    });
   })();
 </script>
 {% endblock %}

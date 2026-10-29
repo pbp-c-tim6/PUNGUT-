@@ -1,15 +1,23 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Count, F
-from django.http import JsonResponse
+from django.db.models import Count, F, Q
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
+from apps.accounts.models import User
+from apps.accounts.models import can_view_user_content
 from .models import ActivityLog, Like, Comment
 from .forms import ActivityLogForm, CommentForm
 
 def activity_feed(request):
+    visible_activity_users = User.objects.filter(
+        Q(user_settings__isnull=True)
+        | Q(user_settings__is_private=False)
+        | Q(followers_set__follower=request.user)
+    ).values("pk")
     activities = (
-        ActivityLog.objects.select_related('user')
+        ActivityLog.objects.filter(user_id__in=visible_activity_users)
+        .select_related('user')
         .annotate(
             like_count=Count('likes', distinct=True),
             comment_count=Count('comments', distinct=True),
@@ -77,6 +85,8 @@ def activity_detail(request, pk):
         ),
         pk=pk,
     )
+    if not can_view_user_content(request.user, activity.user):
+        raise Http404
 
     if request.method == 'GET':
         session_key = f'viewed_activity_{activity.pk}'

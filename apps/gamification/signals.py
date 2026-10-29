@@ -4,6 +4,7 @@ from django.dispatch import receiver
 from django.urls import reverse
 
 from apps.accounts.models import Follow
+from apps.accounts.models import notification_preference_enabled
 from apps.activity.models import ActivityLog, Comment
 from apps.events.models import Event, EventComment, LocationReport
 
@@ -16,7 +17,11 @@ def _name(user):
 
 @receiver(post_save, sender=Follow)
 def notify_new_follower(sender, instance, created, **kwargs):
-    if not created or instance.follower_id == instance.following_id:
+    if (
+        not created
+        or instance.follower_id == instance.following_id
+        or not notification_preference_enabled(instance.following, "notify_new_followers")
+    ):
         return
     Notification.objects.create(
         recipient=instance.following,
@@ -42,6 +47,8 @@ def notify_comment(sender, instance, created, **kwargs):
         heading = "Komentar Baru"
         message = f"{_name(instance.user)} mengomentari {title}."
     if recipient.pk == instance.user_id:
+        return
+    if not notification_preference_enabled(recipient, "notify_comments"):
         return
     Notification.objects.create(
         recipient=recipient,
@@ -69,7 +76,10 @@ def notify_event_join(sender, instance, action, pk_set, **kwargs):
             url=reverse("events:event_detail", args=[event.pk]),
         )
         for event, user in pairs
-        if user.pk != event.creator_id
+        if (
+            user.pk != event.creator_id
+            and notification_preference_enabled(event.creator, "notify_event_activity")
+        )
     ])
 
 
@@ -89,6 +99,10 @@ def notify_followers_new_event(sender, instance, **kwargs):
     Notification.objects.bulk_create([
         Notification(recipient_id=follower_id, category="event", title="Event Baru", message=message, url=url)
         for follower_id in Follow.objects.filter(following_id=instance.creator_id).values_list("follower_id", flat=True)
+        if notification_preference_enabled(
+            get_user_model().objects.get(pk=follower_id),
+            "notify_event_activity",
+        )
     ])
 
 
@@ -96,6 +110,8 @@ def notify_followers_new_event(sender, instance, **kwargs):
 def notify_event_comment(sender, instance, created, **kwargs):
     event = instance.event
     if not created or instance.user_id == event.creator_id:
+        return
+    if not notification_preference_enabled(event.creator, "notify_comments"):
         return
     Notification.objects.create(
         recipient_id=event.creator_id,
@@ -124,6 +140,8 @@ def notify_activity_review(sender, instance, created, **kwargs):
     url = reverse("apps.activity:activity_detail", args=[instance.pk])
     title = instance.title or "aktivitas"
     if status == "pending" and instance.user_id != event.creator_id:
+        if not notification_preference_enabled(event.creator, "notify_event_activity"):
+            return
         Notification.objects.create(
             recipient_id=event.creator_id,
             category="event",
@@ -132,6 +150,8 @@ def notify_activity_review(sender, instance, created, **kwargs):
             url=url,
         )
     elif status in ("verified", "rejected") and not created:
+        if not notification_preference_enabled(instance.user, "notify_activity_reviews"):
+            return
         verified = status == "verified"
         Notification.objects.create(
             recipient_id=instance.user_id,
@@ -161,6 +181,8 @@ def notify_report_review(sender, instance, **kwargs):
     if status not in ("verified", "rejected"):
         return
     if status == getattr(instance, "_previous_verification_status", None):
+        return
+    if not notification_preference_enabled(instance.reporter, "notify_report_reviews"):
         return
     title = instance.title or "kamu"
     if status == "verified":

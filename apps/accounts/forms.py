@@ -1,7 +1,7 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 
-from .models import User
+from .models import User, UserSettings
 
 
 class RegisterForm(UserCreationForm):
@@ -113,3 +113,47 @@ class ProfileForm(forms.ModelForm):
             current_value = self.initial.get(field_name)
             if current_value and field_name != "profile_picture":
                 field.widget.attrs["placeholder"] = str(current_value)
+
+
+class UserSettingsForm(forms.ModelForm):
+    class Meta:
+        model = UserSettings
+        fields = (
+            "notify_new_followers",
+            "notify_comments",
+            "notify_event_activity",
+            "notify_activity_reviews",
+            "notify_report_reviews",
+            "notify_event_reminders",
+            "is_private",
+        )
+        labels = {
+            "notify_new_followers": "Pengikut baru",
+            "notify_comments": "Komentar dan balasan",
+            "notify_event_activity": "Aktivitas event dan ajakan",
+            "notify_activity_reviews": "Hasil verifikasi aktivitas",
+            "notify_report_reviews": "Hasil verifikasi laporan",
+            "notify_event_reminders": "Pengingat event",
+            "is_private": "Akun privat",
+        }
+        widgets = {
+            "preferred_category": forms.Select(attrs={"class": "settings-select"}),
+            "preferred_radius_km": forms.Select(attrs={"class": "settings-select"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field_name in (
+            "notify_new_followers",
+            "notify_comments",
+            "notify_event_activity",
+            "notify_activity_reviews",
+            "notify_report_reviews",
+            "notify_event_reminders",
+            "is_private",
+        ):
+            self.fields[field_name].widget.attrs["class"] = "settings-checkbox"
+
+
+class AccountPasswordChangeForm(PasswordChangeForm):
+    pass
