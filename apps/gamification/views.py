@@ -146,6 +146,8 @@ def leaderboard(request):
             "user_id": leader["user_id"],
             "name": leader["name"],
             "initials": _initials(leader["name"]),
+            "profile_picture": leader.get("profile_picture"),
+            "avatar_url": leader.get("avatar_url"),
             "cleanups": leader["contribution_count"],
             "impact_kg": leader["total_kg"],
             "points": int(leader["total_kg"]),

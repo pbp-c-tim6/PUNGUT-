@@ -77,29 +77,41 @@ def verified_waste_leaders(since=None, neighborhood=None):
         entry[0] += _kg(row['kg'])
         entry[1] += row['count']
 
-    users = get_user_model().objects.filter(pk__in=totals).values(
-        'pk', 'username', 'display_name', 'first_name', 'last_name'
-    )
-    users = sorted(users, key=lambda u: (-totals[u['pk']][0], u['username']))
+    user_qs = get_user_model().objects.filter(pk__in=totals)
+    user_map = {u.pk: u for u in user_qs}
+    user_list = sorted(user_map.values(), key=lambda u: (-totals[u.pk][0], u.username))
 
     leaders = []
     previous_total = None
     rank = 0
-    for position, user in enumerate(users, start=1):
-        total_kg, count = totals[user['pk']]
+    for position, user in enumerate(user_list, start=1):
+        total_kg, count = totals[user.pk]
         if total_kg != previous_total:
             rank = position
             previous_total = total_kg
         display_name = (
-            user['display_name']
-            or ' '.join(filter(None, [user['first_name'], user['last_name']]))
-            or user['username']
+            user.display_name
+            or ' '.join(filter(None, [user.first_name, user.last_name]))
+            or user.username
         )
+        avatar_url = None
+        if user.profile_picture:
+            p_name = str(user.profile_picture.name or '')
+            if p_name.startswith(('http://', 'https://')):
+                avatar_url = p_name
+            else:
+                try:
+                    avatar_url = user.profile_picture.url
+                except Exception:
+                    avatar_url = None
+
         leaders.append(
             {
-                'user_id': user['pk'],
+                'user_id': user.pk,
                 'name': display_name,
-                'username': user['username'],
+                'username': user.username,
+                'profile_picture': avatar_url,
+                'avatar_url': avatar_url,
                 'total_kg': total_kg,
                 'contribution_count': count,
                 'rank': rank,
