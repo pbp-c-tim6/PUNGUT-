@@ -70,13 +70,27 @@
 
       <aside class="join-panel">
         <div class="organizer">
-          <span class="organizer-avatar">
-            {% if event.creator.profile_picture %}<img src="{{ event.creator.profile_picture.url }}" alt="Foto profil {{ event.creator.username }}">{% else %}{{ event.creator.username|first|upper }}{% endif %}
-          </span>
-          <span>
-            <small>{% if is_owner %}Anda adalah penyelenggara{% else %}Diselenggarakan oleh{% endif %}</small>
-            <b>{{ event.creator.display_name|default:event.creator.username }}</b>
-          </span>
+          {% if event.creator_id %}
+            <a href="{% url 'apps.accounts:profile' event.creator.id %}" class="organizer-avatar-link">
+              <span class="organizer-avatar">
+                {% if event.creator.profile_picture %}<img src="{{ event.creator.profile_picture.url }}" alt="Foto profil {{ event.creator.username }}">{% else %}{{ event.creator.username|first|upper }}{% endif %}
+              </span>
+            </a>
+            <span>
+              <small>{% if is_owner %}Anda adalah penyelenggara{% else %}Diselenggarakan oleh{% endif %}</small>
+              <a href="{% url 'apps.accounts:profile' event.creator.id %}" class="organizer-link">
+                <b>{{ event.creator.display_name|default:event.creator.username }}</b>
+              </a>
+            </span>
+          {% else %}
+            <span class="organizer-avatar">
+              {{ event.creator.username|default:"U"|first|upper }}
+            </span>
+            <span>
+              <small>{% if is_owner %}Anda adalah penyelenggara{% else %}Diselenggarakan oleh{% endif %}</small>
+              <b>{{ event.creator.display_name|default:event.creator.username|default:"Penyelenggara" }}</b>
+            </span>
+          {% endif %}
         </div>
 
         {% if event.is_archived %}
@@ -432,13 +446,27 @@
 
       {% for comment in comments %}
         <article class="comment">
-          <span class="comment-avatar">
-            {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|first|upper }}{% endif %}
-          </span>
-          <div class="comment-content">
-            <b>{{ comment.user.display_name|default:comment.user.username }}</b>
-            <small>{{ comment.created_at|timesince }} lalu</small>
-            <p>{{ comment.content|linebreaksbr }}</p>
+          {% if comment.user_id %}
+            <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="comment-avatar-link">
+              <span class="comment-avatar">
+                {% if comment.user.profile_picture %}<img src="{{ comment.user.profile_picture.url }}" alt="Foto profil {{ comment.user.username }}">{% else %}{{ comment.user.username|first|upper }}{% endif %}
+              </span>
+            </a>
+            <div class="comment-content">
+              <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="comment-author-link">
+                <b>{{ comment.user.display_name|default:comment.user.username }}</b>
+              </a>
+              <small>{{ comment.created_at|timesince }} lalu</small>
+              <p>{{ comment.content|linebreaksbr }}</p>
+          {% else %}
+            <span class="comment-avatar">
+              {{ comment.user.username|default:"U"|first|upper }}
+            </span>
+            <div class="comment-content">
+              <b>{{ comment.user.display_name|default:comment.user.username|default:"Pengguna" }}</b>
+              <small>{{ comment.created_at|timesince }} lalu</small>
+              <p>{{ comment.content|linebreaksbr }}</p>
+          {% endif %}
             {% if not event.is_archived %}
               <form method="post" action="{% url 'events:event_comment_like' event.pk comment.pk %}">
                 {% csrf_token %}
@@ -472,7 +500,13 @@
               </a>
             </h3>
             <p>
-              {{ activity.user.display_name|default:activity.user.username }} ·
+              {% if activity.user_id %}
+                <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="comment-author-link">
+                  {{ activity.user.display_name|default:activity.user.username }}
+                </a>
+              {% else %}
+                {{ activity.user.display_name|default:activity.user.username }}
+              {% endif %} ·
               {{ activity.created_at|date:'d M Y, H:i' }}
             </p>
             <p>{{ activity.description|default:'Tidak ada deskripsi.'|truncatechars:180 }}</p>

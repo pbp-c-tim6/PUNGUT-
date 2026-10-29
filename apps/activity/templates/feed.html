@@ -23,17 +23,31 @@
       {% for activity in activities %}
       <article class="activity-card">
         <div class="activity-author">
-          <span class="activity-avatar">
-            {% if activity.user.profile_picture %}
-              <img src="{{ activity.user.profile_picture.url }}" alt="{{ activity.user.username }}">
-            {% else %}
-              {{ activity.user.username|first|upper }}
-            {% endif %}
-          </span>
-          <div>
-            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
-            <span>{{ activity.created_at|timesince }} yang lalu</span>
-          </div>
+          {% if activity.user_id %}
+            <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="activity-avatar-link">
+              <span class="activity-avatar">
+                {% if activity.user.profile_picture %}
+                  <img src="{{ activity.user.profile_picture.url }}" alt="{{ activity.user.username }}">
+                {% else %}
+                  {{ activity.user.username|first|upper }}
+                {% endif %}
+              </span>
+            </a>
+            <div>
+              <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="activity-author-link">
+                <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
+              </a>
+              <span>{{ activity.created_at|timesince }} yang lalu</span>
+            </div>
+          {% else %}
+            <span class="activity-avatar">
+              {{ activity.user.username|default:"U"|first|upper }}
+            </span>
+            <div>
+              <strong>{{ activity.user.get_full_name|default:activity.user.username|default:"Pengguna" }}</strong>
+              <span>{{ activity.created_at|timesince }} yang lalu</span>
+            </div>
+          {% endif %}
           <span class="activity-duration">Durasi aktivitas: {{ activity.duration_minutes }} menit</span>
         </div>
         <h2>{{ activity.title|default:"Aktivitas clean-up" }}</h2>

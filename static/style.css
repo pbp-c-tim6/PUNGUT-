@@ -3546,3 +3546,29 @@ button.ad-btn-primary {
 .lb-embed-summary strong {
     color: var(--lb-green-900);
 }
+
+.activity-avatar-link,
+.comment-avatar-link,
+.organizer-avatar-link {
+    display: inline-flex;
+    text-decoration: none;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    color: inherit;
+}
+.activity-author-link,
+.comment-author-link,
+.organizer-link,
+.lb-podium-link,
+.lb-member-link {
+    text-decoration: none;
+    color: inherit;
+}
+.activity-author-link:hover strong,
+.comment-author-link:hover,
+.comment-author-link:hover .comment-author,
+.organizer-link:hover b,
+.lb-podium-link:hover .lb-podium-name,
+.lb-member-link:hover .lb-member-name {
+    text-decoration: underline;
+}

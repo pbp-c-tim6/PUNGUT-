@@ -18,20 +18,36 @@
     <article class="post-card">
       <header class="post-header">
         <div class="post-author-info">
-          <span class="avatar">
-            {% if activity.user.profile_picture %}
-            <img
-              src="{{ activity.user.profile_picture.url }}"
-              alt="{{ activity.user.username }}"
-            />
-            {% else %} {{ activity.user.username|first|upper }} {% endif %}
-          </span>
-          <div>
-            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
-            <span class="post-meta">
-              {{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
+          {% if activity.user_id %}
+            <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="activity-avatar-link">
+              <span class="avatar">
+                {% if activity.user.profile_picture %}
+                <img
+                  src="{{ activity.user.profile_picture.url }}"
+                  alt="{{ activity.user.username }}"
+                />
+                {% else %} {{ activity.user.username|first|upper }} {% endif %}
+              </span>
+            </a>
+            <div>
+              <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="activity-author-link">
+                <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
+              </a>
+              <span class="post-meta">
+                {{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
+              </span>
+            </div>
+          {% else %}
+            <span class="avatar">
+              {{ activity.user.username|default:"U"|first|upper }}
             </span>
-          </div>
+            <div>
+              <strong>{{ activity.user.get_full_name|default:activity.user.username|default:"Pengguna" }}</strong>
+              <span class="post-meta">
+                {{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
+              </span>
+            </div>
+          {% endif %}
         </div>
         {% if activity.waste_collected %}
         <span class="badge-weight">{{ activity.waste_collected }} kg</span>
@@ -173,20 +189,36 @@
       <div class="comments-list">
         {% for comment in comments %}
         <div class="comment-item">
-          <span class="comment-avatar">
-            {% if comment.user.profile_picture %}
-            <img
-              src="{{ comment.user.profile_picture.url }}"
-              alt="{{ comment.user.username }}"
-            />
-            {% else %} {{ comment.user.username|slice:":2"|upper }} {% endif %}
-          </span>
-          <div class="comment-body">
-            <div class="comment-bubble">
-              <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>
-              <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
-              <p>{{ comment.content }}</p>
-            </div>
+          {% if comment.user_id %}
+            <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="comment-avatar-link">
+              <span class="comment-avatar">
+                {% if comment.user.profile_picture %}
+                <img
+                  src="{{ comment.user.profile_picture.url }}"
+                  alt="{{ comment.user.username }}"
+                />
+                {% else %} {{ comment.user.username|slice:":2"|upper }} {% endif %}
+              </span>
+            </a>
+            <div class="comment-body">
+              <div class="comment-bubble">
+                <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="comment-author-link">
+                  <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>
+                </a>
+                <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
+                <p>{{ comment.content }}</p>
+              </div>
+          {% else %}
+            <span class="comment-avatar">
+              {{ comment.user.username|default:"U"|slice:":2"|upper }}
+            </span>
+            <div class="comment-body">
+              <div class="comment-bubble">
+                <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username|default:"Pengguna" }}</span>
+                <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
+                <p>{{ comment.content }}</p>
+              </div>
+          {% endif %}
 
             <div class="comment-replies-action">
               <button
@@ -246,23 +278,42 @@
             >
               {% for reply in comment.replies.all %}
               <div class="comment-item reply-item" style="margin-bottom: 8px">
-                <span
-                  class="comment-avatar"
-                  style="width: 28px; height: 28px; font-size: 0.75rem"
-                >
-                  {% if reply.user.profile_picture %}
-                  <img
-                    src="{{ reply.user.profile_picture.url }}"
-                    alt="{{ reply.user.username }}"
-                  />
-                  {% else %}{{ reply.user.username|slice:":2"|upper }}{% endif %}
-                </span>
-                <div class="comment-body">
-                  <div class="comment-bubble">
-                    <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
-                    <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
-                    <p>{{ reply.content }}</p>
-                  </div>
+                {% if reply.user_id %}
+                  <a href="{% url 'apps.accounts:profile' reply.user.id %}" class="comment-avatar-link">
+                    <span
+                      class="comment-avatar"
+                      style="width: 28px; height: 28px; font-size: 0.75rem"
+                    >
+                      {% if reply.user.profile_picture %}
+                      <img
+                        src="{{ reply.user.profile_picture.url }}"
+                        alt="{{ reply.user.username }}"
+                      />
+                      {% else %}{{ reply.user.username|slice:":2"|upper }}{% endif %}
+                    </span>
+                  </a>
+                  <div class="comment-body">
+                    <div class="comment-bubble">
+                      <a href="{% url 'apps.accounts:profile' reply.user.id %}" class="comment-author-link">
+                        <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
+                      </a>
+                      <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
+                      <p>{{ reply.content }}</p>
+                    </div>
+                {% else %}
+                  <span
+                    class="comment-avatar"
+                    style="width: 28px; height: 28px; font-size: 0.75rem"
+                  >
+                    {{ reply.user.username|default:"U"|slice:":2"|upper }}
+                  </span>
+                  <div class="comment-body">
+                    <div class="comment-bubble">
+                      <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username|default:"Pengguna" }}</span>
+                      <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
+                      <p>{{ reply.content }}</p>
+                    </div>
+                {% endif %}
                   {% if user == reply.user or user == activity.user %}
                   <div class="comment-replies-action" style="margin-top: 2px">
                     <button

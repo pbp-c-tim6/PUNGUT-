@@ -77,7 +77,13 @@
             <div>
               <dt>Pelapor</dt>
               <dd>
-                {{ report.reporter.display_name|default:report.reporter.get_full_name|default:report.reporter.username }}
+                {% if report.reporter_id %}
+                  <a href="{% url 'apps.accounts:profile' report.reporter.id %}" class="comment-author-link">
+                    {{ report.reporter.display_name|default:report.reporter.get_full_name|default:report.reporter.username }}
+                  </a>
+                {% else %}
+                  {{ report.reporter.display_name|default:report.reporter.get_full_name|default:report.reporter.username }}
+                {% endif %}
               </dd>
             </div>
             <div>

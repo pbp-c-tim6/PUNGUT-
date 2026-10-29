@@ -50,14 +50,27 @@
   <section class="lb-card lb-podium" aria-label="Tiga teratas">
     {% for entry in top_three %}
     <div class="lb-podium-slot lb-place-{{ forloop.counter }}">
-      <span class="lb-avatar">
-        {% if entry.profile_picture %}
-          <img src="{{ entry.profile_picture }}" alt="{{ entry.name }}">
-        {% else %}
-          {{ entry.initials }}
-        {% endif %}
-      </span>
-      <strong class="lb-podium-name">{{ entry.name }}</strong>
+      {% if entry.user_id %}
+        <a href="{% url 'apps.accounts:profile' entry.user_id %}" class="lb-podium-link">
+          <span class="lb-avatar">
+            {% if entry.profile_picture %}
+              <img src="{{ entry.profile_picture }}" alt="{{ entry.name }}">
+            {% else %}
+              {{ entry.initials }}
+            {% endif %}
+          </span>
+          <strong class="lb-podium-name">{{ entry.name }}</strong>
+        </a>
+      {% else %}
+        <span class="lb-avatar">
+          {% if entry.profile_picture %}
+            <img src="{{ entry.profile_picture }}" alt="{{ entry.name }}">
+          {% else %}
+            {{ entry.initials }}
+          {% endif %}
+        </span>
+        <strong class="lb-podium-name">{{ entry.name }}</strong>
+      {% endif %}
       <span class="lb-podium-pts">{{ entry.points }} pts · {{ entry.impact_kg|floatformat:2 }} kg</span>
       <div class="lb-podium-step">{{ entry.rank }}</div>
     </div>
@@ -82,16 +95,31 @@
           <tr{% if entry.user_id == request.user.id %} class="is-me"{% endif %}>
             <td class="lb-rank">{{ entry.rank }}</td>
             <td>
-              <span class="lb-member">
-                <span class="lb-avatar lb-avatar-sm">
-                  {% if entry.profile_picture %}
-                    <img src="{{ entry.profile_picture }}" alt="{{ entry.name }}">
-                  {% else %}
-                    {{ entry.initials }}
-                  {% endif %}
+              {% if entry.user_id %}
+                <a href="{% url 'apps.accounts:profile' entry.user_id %}" class="lb-member-link">
+                  <span class="lb-member">
+                    <span class="lb-avatar lb-avatar-sm">
+                      {% if entry.profile_picture %}
+                        <img src="{{ entry.profile_picture }}" alt="{{ entry.name }}">
+                      {% else %}
+                        {{ entry.initials }}
+                      {% endif %}
+                    </span>
+                    <span class="lb-member-name">{{ entry.name }}</span>
+                  </span>
+                </a>
+              {% else %}
+                <span class="lb-member">
+                  <span class="lb-avatar lb-avatar-sm">
+                    {% if entry.profile_picture %}
+                      <img src="{{ entry.profile_picture }}" alt="{{ entry.name }}">
+                    {% else %}
+                      {{ entry.initials }}
+                    {% endif %}
+                  </span>
+                  <span class="lb-member-name">{{ entry.name }}</span>
                 </span>
-                <span class="lb-member-name">{{ entry.name }}</span>
-              </span>
+              {% endif %}
             </td>
             <td class="lb-col-cleanups">{{ entry.cleanups }} cleanups</td>
             <td>{{ entry.impact_kg|floatformat:2 }} kg</td>

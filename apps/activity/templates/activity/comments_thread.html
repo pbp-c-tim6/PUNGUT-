@@ -27,21 +27,36 @@
     <div class="comment-list">
       {% for comment in comments %}
       <article class="comment-item">
-        <span class="activity-avatar">
-          {% if comment.user.profile_picture %}
-            <img
-              src="{{ comment.user.profile_picture.url }}"
-              alt="Foto profil {{ comment.user.username }}"
-            />
-          {% else %}
-            {{ comment.user.username|first|upper }}
-          {% endif %}
-        </span>
-        <div class="comment-content">
-          <div class="comment-meta">
-            <strong>{{ comment.user.get_full_name|default:comment.user.username }}</strong>
-            <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|timesince }} yang lalu</time>
-          </div>
+        {% if comment.user_id %}
+          <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="activity-avatar-link">
+            <span class="activity-avatar">
+              {% if comment.user.profile_picture %}
+                <img
+                  src="{{ comment.user.profile_picture.url }}"
+                  alt="Foto profil {{ comment.user.username }}"
+                />
+              {% else %}
+                {{ comment.user.username|first|upper }}
+              {% endif %}
+            </span>
+          </a>
+          <div class="comment-content">
+            <div class="comment-meta">
+              <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="activity-author-link">
+                <strong>{{ comment.user.get_full_name|default:comment.user.username }}</strong>
+              </a>
+              <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|timesince }} yang lalu</time>
+            </div>
+        {% else %}
+          <span class="activity-avatar">
+            {{ comment.user.username|default:"U"|first|upper }}
+          </span>
+          <div class="comment-content">
+            <div class="comment-meta">
+              <strong>{{ comment.user.get_full_name|default:comment.user.username|default:"Pengguna" }}</strong>
+              <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|timesince }} yang lalu</time>
+            </div>
+        {% endif %}
           <p>{{ comment.content|linebreaksbr }}</p>
         </div>
       </article>
