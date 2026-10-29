@@ -7,6 +7,8 @@ from apps.accounts.views import (
     logout_user,
     profile,
     register,
+    settings,
+    change_password,
 )
 
 app_name = "apps.accounts"
@@ -18,4 +20,6 @@ urlpatterns = [
     path("profile/<int:user_id>/", profile, name="profile"),
     path("profile/<int:user_id>/follow/", follow_profile, name="follow_profile"),
     path("profile/edit/", edit_profile, name="edit_profile"),
+    path("settings/", settings, name="settings"),
+    path("settings/password/", change_password, name="change_password"),
 ]

@@ -1,12 +1,19 @@
 import datetime
 from django.db.models import Q, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 from django.http import JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
-from apps.accounts.forms import LoginForm, ProfileForm, RegisterForm
-from apps.accounts.models import Follow, User
+from apps.accounts.forms import (
+    AccountPasswordChangeForm,
+    LoginForm,
+    ProfileForm,
+    RegisterForm,
+    UserSettingsForm,
+)
+from apps.accounts.models import Follow, User, UserSettings, can_view_user_content
 from apps.events.models import Event
 from django.contrib.auth import login, logout
 
@@ -50,6 +57,8 @@ def logout_user(request):
 @login_required
 def profile(request, user_id):
     profile_user = get_object_or_404(User, id=user_id)
+    if not can_view_user_content(request.user, profile_user):
+        raise Http404
     active_tab = request.GET.get("tab", "activities")
     if active_tab not in {"activities", "events", "badges", "about"}:
         active_tab = "activities"
@@ -72,7 +81,6 @@ def profile(request, user_id):
         "activity_count": profile_user.activities.count(),
         "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
         "follower_count": profile_user.followers_set.count(),
-        "following_count": profile_user.following.count(),
         "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
     }
     return render(request, "profile.html", context)
@@ -133,3 +141,39 @@ def edit_profile(request):
     }
 
     return render(request, "edit-profile.html", context)
+
+
+@login_required
+def settings(request):
+    user_settings, _ = UserSettings.objects.get_or_create(user=request.user)
+    if request.method == "POST":
+        form = UserSettingsForm(request.POST, instance=user_settings)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Pengaturan berhasil disimpan.")
+            return redirect("apps.accounts:settings")
+    else:
+        form = UserSettingsForm(instance=user_settings)
+
+    return render(
+        request,
+        "settings.html",
+        {
+            "form": form,
+            "account_user": request.user,
+        },
+    )
+
+
+@login_required
+def change_password(request):
+    if request.method == "POST":
+        form = AccountPasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Password berhasil diubah.")
+            return redirect("apps.accounts:settings")
+    else:
+        form = AccountPasswordChangeForm(request.user)
+
+    return render(request, "password_change.html", {"form": form})

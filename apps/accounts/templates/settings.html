@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Settings | PUNGUT{% endblock %}
+{% block body_class %}settings-page{% endblock %}
+{% block main_class %}settings-main{% endblock %}
+
+{% block content %}
+<section class="settings-shell">
+  <header class="settings-heading">
+    <div>
+      <p class="settings-eyebrow">ACCOUNT</p>
+      <h1>Settings</h1>
+      <p>Atur cara PUNGUT memberi kabar dan menampilkan kontribusimu.</p>
+    </div>
+    <a class="settings-secondary-button" href="{% url 'apps.accounts:profile' account_user.id %}">Kembali ke profil</a>
+  </header>
+
+  <form method="post" class="settings-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="settings-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <section class="settings-card">
+      <div class="settings-card-heading">
+        <h2>Notifikasi</h2>
+        <p>Pilih pembaruan komunitas yang ingin kamu terima di PUNGUT.</p>
+      </div>
+      <div class="settings-options">
+        {% for field in form %}
+          {% if field.name|slice:":8" == "notify_" %}
+          <label class="settings-toggle">
+            {{ field }}
+            <span class="settings-toggle-copy">
+              <strong>{{ field.label }}</strong>
+              {% if field.name == "notify_new_followers" %}<small>Saat seseorang mulai mengikuti aktivitasmu.</small>{% endif %}
+              {% if field.name == "notify_comments" %}<small>Saat ada komentar atau balasan baru.</small>{% endif %}
+              {% if field.name == "notify_event_activity" %}<small>Saat ada peserta, ajakan, atau aktivitas baru di event.</small>{% endif %}
+              {% if field.name == "notify_activity_reviews" %}<small>Saat aktivitasmu diverifikasi atau ditolak.</small>{% endif %}
+              {% if field.name == "notify_report_reviews" %}<small>Saat laporan lokasimu selesai ditinjau.</small>{% endif %}
+              {% if field.name == "notify_event_reminders" %}<small>Pengingat event yang akan dimulai dalam 24 jam.</small>{% endif %}
+            </span>
+            <span class="settings-switch" aria-hidden="true"></span>
+          </label>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="settings-card">
+      <div class="settings-card-heading">
+        <h2>Privasi</h2>
+        <p>Sembunyikan profil dan aktivitasmu dari orang yang tidak mengikutimu.</p>
+      </div>
+      <div class="settings-options">
+        {% for field in form %}
+          {% if field.name == "is_private" %}
+          <label class="settings-toggle">
+            {{ field }}
+            <span class="settings-toggle-copy">
+              <strong>{{ field.label }}</strong>
+              <small>Saat aktif, hanya kamu dan pengikutmu yang dapat melihat profil dan aktivitasmu. Kontribusimu tetap dapat muncul di peringkat.</small>
+            </span>
+            <span class="settings-switch" aria-hidden="true"></span>
+          </label>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="settings-card settings-account-card">
+      <div class="settings-card-heading">
+        <h2>Akun</h2>
+        <p>Informasi akunmu saat ini.</p>
+      </div>
+      <dl class="settings-account-details">
+        <div><dt>Username</dt><dd>{{ account_user.username }}</dd></div>
+        <div><dt>Email</dt><dd>{{ account_user.email|default:"Belum ditambahkan" }}</dd></div>
+      </dl>
+      <a class="settings-secondary-button" href="{% url 'apps.accounts:change_password' %}">Ubah password</a>
+    </section>
+
+    <div class="settings-form-footer">
+      <button class="settings-primary-button" type="submit">Simpan pengaturan</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -16,6 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.activity.models import ActivityLog, Comment
+from apps.accounts.models import notification_preference_enabled
 from apps.events.models import Event, EventComment, LocationReport
 
 from .models import Notification
@@ -716,6 +717,10 @@ def event_invite(request, pk):
             Notification.objects.bulk_create([
                 Notification(recipient_id=friend_id, category="event", title=INVITE_TITLE, message=message, url=event_url)
                 for friend_id in chosen
+                if notification_preference_enabled(
+                    get_user_model().objects.get(pk=friend_id),
+                    "notify_event_activity",
+                )
             ])
             messages.success(request, f"Ajakan terkirim ke {len(chosen)} teman.")
         return redirect("apps.gamification:event_invite", pk=event.pk)

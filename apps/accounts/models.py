@@ -80,6 +80,53 @@ class User(AbstractUser):
     def __str__(self):
         return self.username
 
+
+class UserSettings(models.Model):
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="user_settings",
+    )
+    notify_new_followers = models.BooleanField(default=True)
+    notify_comments = models.BooleanField(default=True)
+    notify_event_activity = models.BooleanField(default=True)
+    notify_activity_reviews = models.BooleanField(default=True)
+    notify_report_reviews = models.BooleanField(default=True)
+    notify_event_reminders = models.BooleanField(default=True)
+    is_private = models.BooleanField(default=False)
+    # Kept for migration compatibility; leaderboard visibility is intentionally
+    # independent from account privacy.
+    profile_public = models.BooleanField(default=True)
+    activities_public = models.BooleanField(default=True)
+    show_on_leaderboard = models.BooleanField(default=True)
+    
+    def __str__(self):
+        return f"Settings for {self.user.username}"
+
+
+def user_preference_enabled(user, preference):
+    settings = UserSettings.objects.filter(user_id=user.pk).values(preference).first()
+    return settings is None or settings.get(preference, True)
+
+
+def can_view_user_content(viewer, owner):
+    if viewer.is_authenticated and viewer.pk == owner.pk:
+        return True
+    is_private = UserSettings.objects.filter(
+        user_id=owner.pk,
+    ).values_list("is_private", flat=True).first()
+    if not is_private:
+        return True
+    if not viewer.is_authenticated:
+        return False
+    return Follow.objects.filter(follower=viewer, following=owner).exists()
+
+
+def notification_preference_enabled(user, preference):
+    return user_preference_enabled(user, preference)
+
+
 class Follow(models.Model):
     follower = models.ForeignKey(User, on_delete=models.CASCADE, related_name='following_set')
     following = models.ForeignKey(User, on_delete=models.CASCADE, related_name='followers_set')

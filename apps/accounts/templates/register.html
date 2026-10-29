@@ -29,24 +29,24 @@
       <h2>Buat Akun</h2>
       <p class="auth-subtitle">Daftar baru kami untuk bergabung bersama komunitas.<br>Sudah punya akun? <a href="{% url 'apps.accounts:login' %}">Masuk di sini</a></p>
       <div class="auth-rule"></div>
-      <form method="post" action="{% url 'apps.accounts:register' %}" class="auth-form" enctype="multipart/form-data">
+      <form method="post" action="{% url 'apps.accounts:register' %}" class="auth-form">
         {% csrf_token %}
         {% for error in form.non_field_errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
         <div class="auth-register-grid">
           {% for field in form %}
-          <div class="auth-field{% if field.name == 'email' or field.name == 'display_name' or field.name == 'bio' or field.name == 'profile_picture' or field.name == 'password1' or field.name == 'password2' %} auth-field-wide{% endif %}">
+          {% if field.name != 'bio' and field.name != 'profile_picture' %}
+          <div class="auth-field{% if field.name == 'email' or field.name == 'display_name' or field.name == 'password1' or field.name == 'password2' %} auth-field-wide{% endif %}">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
             {% if field.help_text %}<div class="auth-help">{{ field.help_text|safe }}</div>{% endif %}
             {% for error in field.errors %}<p class="auth-error">{{ error }}</p>{% endfor %}
           </div>
+          {% endif %}
           {% endfor %}
         </div>
         <label class="auth-consent"><input type="checkbox" required> <span>Saya menyetujui panduan komunitas dan syarat penggunaan.</span></label>
         <button type="submit" class="auth-submit">Daftar Sekarang</button>
       </form>
-      <div class="auth-or"><span>atau</span></div>
-      <button type="button" class="auth-google" disabled aria-disabled="true"><span>G</span> Lanjutkan dengan Google</button>
     </div>
   </section>
 </div>
