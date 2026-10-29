@@ -1,13 +1,8 @@
-{% extends "base.html" %}
-{% load static %}
-
-{% block title %}{{ activity.title|default:"Detail Postingan" }} - PUNGUT{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'activity/css/post_detail.css' %}">
-{% endblock %}
-
-{% block content %}
+{% extends "base.html" %} {% load static %} {% block title %}{{
+activity.title|default:"Detail Postingan" }} - PUNGUT{% endblock %} {% block
+extra_css %}
+<link rel="stylesheet" href="{% static 'activity/css/post_detail.css' %}" />
+{% endblock %} {% block content %}
 <div class="post-detail-layout">
   <main class="post-main-column">
     <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -21,63 +16,81 @@
         <div class="post-author-info">
           <span class="avatar">
             {% if activity.user.profile_picture %}
-              <img src="{{ activity.user.profile_picture }}" alt="{{ activity.user.username }}">
-            {% else %}
-              {{ activity.user.username|first|upper }}
-            {% endif %}
+            <img
+              src="{{ activity.user.profile_picture.url }}"
+              alt="{{ activity.user.username }}"
+            />
+            {% else %} {{ activity.user.username|first|upper }} {% endif %}
           </span>
           <div>
-            <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
+            <strong
+              >{{ activity.user.get_full_name|default:activity.user.username
+              }}</strong
+            >
             <span class="post-meta">
-              {{ activity.created_at|timesince }} yang lalu ·
-              {{ activity.location|default:"Greenway Trail" }} ·
-              {{ activity.duration_minutes }} menit
+              {{ activity.created_at|timesince }} yang lalu · {{
+              activity.location|default:"Greenway Trail" }} · {{
+              activity.duration_minutes }} menit
             </span>
           </div>
         </div>
         {% if activity.waste_collected %}
-          <span class="badge-weight">{{ activity.waste_collected }} kg</span>
+        <span class="badge-weight">{{ activity.waste_collected }} kg</span>
         {% endif %}
       </header>
 
       {% if activity.event_id %}
-        <p class="post-meta">
-          Event:
-          <a href="{% url 'events:event_detail' activity.event_id %}">{{ activity.event.title }}</a>
-          · Verifikasi: {{ activity.get_verification_status_display }}
-        </p>
+      <p class="post-meta">
+        Event:
+        <a href="{% url 'events:event_detail' activity.event_id %}"
+          >{{ activity.event.title }}</a
+        >
+        · Verifikasi: {{ activity.get_verification_status_display }}
+      </p>
       {% endif %}
 
       <h1 class="post-title">{{ activity.title }}</h1>
-      
-      {% if activity.description %}
-        <p class="post-desc">{{ activity.description|linebreaksbr }}</p>
-      {% endif %}
 
-      {% if activity.photo_file or activity.photo %}
-        <div class="post-media">
-          <span class="media-tag">📷 Foto Aksi Bersih</span>
-          {% if activity.photo_file %}
-            <img src="{{ activity.photo_file.url }}" alt="{{ activity.title }}">
-          {% else %}
-            <img src="{{ activity.photo }}" alt="{{ activity.title }}">
-          {% endif %}
-        </div>
+      {% if activity.description %}
+      <p class="post-desc">{{ activity.description|linebreaksbr }}</p>
+      {% endif %} {% if activity.photo_file or activity.photo %}
+      <div class="post-media">
+        <span class="media-tag">📷 Foto Aksi Bersih</span>
+        {% if activity.photo_file %}
+        <img src="{{ activity.photo_file.url }}" alt="{{ activity.title }}" />
+        {% else %}
+        <img src="{{ activity.photo }}" alt="{{ activity.title }}" />
+        {% endif %}
+      </div>
       {% endif %}
 
       <div class="post-summary-stats">
         <span class="stat-like">
-          <img src="{% static 'images/icon_liked.svg' %}" alt="Suka" class="stat-like-icon">
-          <strong id="summary-like-count">{{ activity.like_count|default:0 }}</strong> disukai
+          <img
+            src="{% static 'images/icon_liked.svg' %}"
+            alt="Suka"
+            class="stat-like-icon"
+          />
+          <strong id="summary-like-count"
+            >{{ activity.like_count|default:0 }}</strong
+          >
+          disukai
         </span>
-        <span>{{ activity.comment_count|default:0 }} komentar · <strong id="summary-share-count">{{ activity.share_count|default:0 }}</strong> bagikan · <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span>
+        <span
+          >{{ activity.comment_count|default:0 }} komentar ·
+          <strong id="summary-share-count"
+            >{{ activity.share_count|default:0 }}</strong
+          >
+          bagikan ·
+          <strong>{{ activity.views_count|default:0 }}</strong> dilihat</span
+        >
       </div>
 
       <div class="post-actions-wrapper">
         <div class="post-actions">
-          <button 
-            type="button" 
-            id="btn-like" 
+          <button
+            type="button"
+            id="btn-like"
             class="btn-action {% if user_has_liked %}is-liked{% endif %}"
             data-url="{% url 'apps.activity:activity_like' activity.pk %}"
             data-icon-like="{% static 'images/icon_like.svg' %}"
@@ -85,24 +98,24 @@
             aria-label="Sukai postingan"
             title="Sukai postingan"
           >
-            <img 
-              id="like-icon" 
-              src="{% if user_has_liked %}{% static 'images/icon_liked.svg' %}{% else %}{% static 'images/icon_like.svg' %}{% endif %}" 
+            <img
+              id="like-icon"
+              src="{% if user_has_liked %}{% static 'images/icon_liked.svg' %}{% else %}{% static 'images/icon_like.svg' %}{% endif %}"
               alt="Suka"
-            >
+            />
           </button>
-          <button 
-            type="button" 
-            class="btn-action" 
+          <button
+            type="button"
+            class="btn-action"
             onclick="focusCommentInput()"
             aria-label="Komentar"
             title="Tulis komentar"
           >
-            <img src="{% static 'images/icon_comment.svg' %}" alt="Komentar">
+            <img src="{% static 'images/icon_comment.svg' %}" alt="Komentar" />
           </button>
-          <button 
-            type="button" 
-            class="btn-action" 
+          <button
+            type="button"
+            class="btn-action"
             id="btn-share"
             data-url="{% url 'apps.activity:activity_share' activity.pk %}"
             data-title="{{ activity.title|default:'Aktivitas Clean-Up' }}"
@@ -110,20 +123,20 @@
             aria-label="Bagikan"
             title="Bagikan postingan"
           >
-            <img src="{% static 'images/icon_share.svg' %}" alt="Bagikan">
+            <img src="{% static 'images/icon_share.svg' %}" alt="Bagikan" />
           </button>
         </div>
         {% if user == activity.user or user.is_superuser %}
-          <button 
-            type="button" 
-            class="btn-delete-post" 
-            data-url="{% url 'apps.activity:activity_delete' activity.pk %}" 
-            onclick="deletePost(this)"
-            aria-label="Hapus postingan"
-            title="Hapus postingan"
-          >
-            <img src="{% static 'images/trash_bin.svg' %}" alt="Hapus">
-          </button>
+        <button
+          type="button"
+          class="btn-delete-post"
+          data-url="{% url 'apps.activity:activity_delete' activity.pk %}"
+          onclick="deletePost(this)"
+          aria-label="Hapus postingan"
+          title="Hapus postingan"
+        >
+          <img src="{% static 'images/trash_bin.svg' %}" alt="Hapus" />
+        </button>
         {% endif %}
       </div>
     </article>
@@ -153,95 +166,188 @@
     <div class="comments-card">
       <div class="comments-header">
         <h3>Komentar</h3>
-        <span class="comment-badge">{{ activity.comment_count|default:0 }}</span>
+        <span class="comment-badge"
+          >{{ activity.comment_count|default:0 }}</span
+        >
       </div>
 
       <div class="comments-list">
         {% for comment in comments %}
-          <div class="comment-item">
-            <span class="comment-avatar">
-              {% if comment.user.profile_picture %}
-                <img src="{{ comment.user.profile_picture }}" alt="{{ comment.user.username }}">
-              {% else %}
-                {{ comment.user.username|slice:":2"|upper }}
-              {% endif %}
-            </span>
-            <div class="comment-body">
-              <div class="comment-bubble">
-                <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>
-                <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
-                <p>{{ comment.content }}</p>
-              </div>
-
-              <div class="comment-replies-action">
-                <button type="button" onclick="replyToComment('{{ comment.pk }}', '{{ comment.user.username }}')">Balas</button>
-                <button type="button" class="btn-like-comment" data-url="{% url 'apps.activity:comment_like' comment.pk %}">
-                  <span class="like-label">{% if user in comment.likes.all %}Batal Suka{% else %}Suka{% endif %}</span>
-                  <span class="like-count-badge">{% if comment.likes.count > 0 %} ({{ comment.likes.count }}){% endif %}</span>
-                </button>
-
-                {% if user == comment.user or user == activity.user %}
-                  <button type="button" class="btn-delete-comment" data-url="{% url 'apps.activity:comment_delete' comment.pk %}" onclick="deleteComment(this)">Hapus</button>
-                {% endif %}
-              </div>
-
-              {% if comment.replies.all %}
-                <div class="comment-thread-toggle">
-                  <button type="button" 
-                          class="btn-toggle-replies" 
-                          style="background: none; border: none; padding: 0; outline: none; box-shadow: none; font-size: 0.75rem; font-family: inherit; font-weight: 500; color: #059669; cursor: pointer;"
-                          onclick="toggleReplies(this, 'replies-{{ comment.pk }}')">
-                    Lihat balasan ({{ comment.replies.count }}) &gt;
-                  </button>
-                </div>
-
-                <div id="replies-{{ comment.pk }}" class="replies-list" style="display: none;">
-                  {% for reply in comment.replies.all %}
-                    <div class="comment-item reply-item" style="margin-bottom: 8px;">
-                      <span class="comment-avatar" style="width: 28px; height: 28px; font-size: 0.75rem;">
-                        {% if reply.user.profile_picture %}
-                          <img src="{{ reply.user.profile_picture }}" alt="{{ reply.user.username }}">
-                        {% else %}
-                          {{ reply.user.username|slice:":2"|upper }}
-                        {% endif %}
-                      </span>
-                      <div class="comment-body">
-                        <div class="comment-bubble">
-                          <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
-                          <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
-                          <p>{{ reply.content }}</p>
-                        </div>
-                        {% if user == reply.user or user == activity.user %}
-                          <div class="comment-replies-action" style="margin-top: 2px;">
-                            <button type="button" class="btn-delete-comment" data-url="{% url 'apps.activity:comment_delete' reply.pk %}" onclick="deleteComment(this)">Hapus</button>
-                          </div>
-                        {% endif %}
-
-                      </div>
-                    </div>
-                  {% endfor %}
-
-                </div>
-              {% endif %}
-
+        <div class="comment-item">
+          <span class="comment-avatar">
+            {% if comment.user.profile_picture %}
+            <img
+              src="{{ comment.user.profile_picture.url }}"
+              alt="{{ comment.user.username }}"
+            />
+            {% else %} {{ comment.user.username|slice:":2"|upper }} {% endif %}
+          </span>
+          <div class="comment-body">
+            <div class="comment-bubble">
+              <span class="comment-author"
+                >{{ comment.user.get_full_name|default:comment.user.username
+                }}</span
+              >
+              <span class="comment-time"
+                >{{ comment.created_at|timesince }} yang lalu</span
+              >
+              <p>{{ comment.content }}</p>
             </div>
+
+            <div class="comment-replies-action">
+              <button
+                type="button"
+                onclick="replyToComment('{{ comment.pk }}', '{{ comment.user.username }}')"
+              >
+                Balas
+              </button>
+              <button
+                type="button"
+                class="btn-like-comment"
+                data-url="{% url 'apps.activity:comment_like' comment.pk %}"
+              >
+                <span class="like-label"
+                  >{% if user in comment.likes.all %}Batal Suka{% else %}Suka{%
+                  endif %}</span
+                >
+                <span class="like-count-badge"
+                  >{% if comment.likes.count > 0 %} ({{ comment.likes.count
+                  }}){% endif %}</span
+                >
+              </button>
+
+              {% if user == comment.user or user == activity.user %}
+              <button
+                type="button"
+                class="btn-delete-comment"
+                data-url="{% url 'apps.activity:comment_delete' comment.pk %}"
+                onclick="deleteComment(this)"
+              >
+                Hapus
+              </button>
+              {% endif %}
+            </div>
+
+            {% if comment.replies.all %}
+            <div class="comment-thread-toggle">
+              <button
+                type="button"
+                class="btn-toggle-replies"
+                style="
+                  background: none;
+                  border: none;
+                  padding: 0;
+                  outline: none;
+                  box-shadow: none;
+                  font-size: 0.75rem;
+                  font-family: inherit;
+                  font-weight: 500;
+                  color: #059669;
+                  cursor: pointer;
+                "
+                onclick="toggleReplies(this, 'replies-{{ comment.pk }}')"
+              >
+                Lihat balasan ({{ comment.replies.count }}) &gt;
+              </button>
+            </div>
+
+            <div
+              id="replies-{{ comment.pk }}"
+              class="replies-list"
+              style="display: none"
+            >
+              {% for reply in comment.replies.all %}
+              <div class="comment-item reply-item" style="margin-bottom: 8px">
+                <span
+                  class="comment-avatar"
+                  style="width: 28px; height: 28px; font-size: 0.75rem"
+                >
+                  {% if reply.user.profile_picture %}
+                  <img
+                    src="{{ reply.user.profile_picture.url }}"
+                    alt="{{ reply.user.username }}"
+                  />
+                  {% else %} {{ reply.user.username|slice:":2"|upper }} {% endif
+                  %}
+                </span>
+                <div class="comment-body">
+                  <div class="comment-bubble">
+                    <span class="comment-author"
+                      >{{ reply.user.get_full_name|default:reply.user.username
+                      }}</span
+                    >
+                    <span class="comment-time"
+                      >{{ reply.created_at|timesince }} yang lalu</span
+                    >
+                    <p>{{ reply.content }}</p>
+                  </div>
+                  {% if user == reply.user or user == activity.user %}
+                  <div class="comment-replies-action" style="margin-top: 2px">
+                    <button
+                      type="button"
+                      class="btn-delete-comment"
+                      data-url="{% url 'apps.activity:comment_delete' reply.pk %}"
+                      onclick="deleteComment(this)"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
           </div>
+        </div>
         {% empty %}
-          <p class="empty-comments">Belum ada komentar.</p>
+        <p class="empty-comments">Belum ada komentar.</p>
         {% endfor %}
       </div>
 
-      <form method="post" action="{% url 'apps.activity:activity_detail' activity.pk %}" class="comment-form-inline">
+      <form
+        method="post"
+        action="{% url 'apps.activity:activity_detail' activity.pk %}"
+        class="comment-form-inline"
+      >
         {% csrf_token %}
-        <input type="hidden" name="parent_id" id="reply-parent-id" value="">
+        <input type="hidden" name="parent_id" id="reply-parent-id" value="" />
 
-        <div id="replying-banner" style="display: none; background: #e5e7eb; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; justify-content: space-between; align-items: center;">
+        <div
+          id="replying-banner"
+          style="
+            display: none;
+            background: #e5e7eb;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
           <span>Membalas <strong id="replying-user"></strong></span>
-          <button type="button" onclick="cancelReply()" style="background: none; border: none; color: #dc2626; cursor: pointer;">✕ Batal</button>
+          <button
+            type="button"
+            onclick="cancelReply()"
+            style="
+              background: none;
+              border: none;
+              color: #dc2626;
+              cursor: pointer;
+            "
+          >
+            ✕ Batal
+          </button>
         </div>
 
         <label for="comment-input">Tambah komentar</label>
-        <textarea id="comment-input" name="content" placeholder="Tulis komentar kamu..." rows="2" required></textarea>
+        <textarea
+          id="comment-input"
+          name="content"
+          placeholder="Tulis komentar kamu..."
+          rows="2"
+          required
+        ></textarea>
         <button type="submit" class="btn-submit-comment">Kirim Komentar</button>
       </form>
     </div>
@@ -252,21 +358,35 @@
   <h2>Postingan Terkait</h2>
   <div class="related-list">
     {% for item in related_activities %}
-      <article class="related-item">
-        {% if item.photo_file %}
-          <img src="{{ item.photo_file.url }}" alt="{{ item.title }}" class="related-thumb">
-        {% elif item.photo %}
-          <img src="{{ item.photo }}" alt="{{ item.title }}" class="related-thumb">
-        {% else %}
-          <div class="related-thumb related-thumb-empty" aria-hidden="true">♧</div>
-        {% endif %}
-        <div class="related-details">
-          <h4>{{ item.title }}</h4>
-          <span class="related-meta">{{ item.created_at|timesince }} yang lalu · {{ item.location }}</span>
-          <p>{{ item.short_desc }}</p>
-        </div>
-        <a href="{% url 'apps.activity:activity_detail' item.pk %}" class="link-see">Lihat</a>
-      </article>
+    <article class="related-item">
+      {% if item.photo_file %}
+      <img
+        src="{{ item.photo_file.url }}"
+        alt="{{ item.title }}"
+        class="related-thumb"
+      />
+      {% elif item.photo %}
+      <img
+        src="{{ item.photo }}"
+        alt="{{ item.title }}"
+        class="related-thumb"
+      />
+      {% else %}
+      <div class="related-thumb related-thumb-empty" aria-hidden="true">♧</div>
+      {% endif %}
+      <div class="related-details">
+        <h4>{{ item.title }}</h4>
+        <span class="related-meta"
+          >{{ item.created_at|timesince }} yang lalu · {{ item.location }}</span
+        >
+        <p>{{ item.short_desc }}</p>
+      </div>
+      <a
+        href="{% url 'apps.activity:activity_detail' item.pk %}"
+        class="link-see"
+        >Lihat</a
+      >
+    </article>
     {% endfor %}
   </div>
 </section>
@@ -274,11 +394,11 @@
 <script>
   function getCookie(name) {
     let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-      const cookies = document.cookie.split(';');
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
       for (let i = 0; i < cookies.length; i++) {
         const cookie = cookies[i].trim();
-        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        if (cookie.substring(0, name.length + 1) === name + "=") {
           cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
           break;
         }
@@ -287,197 +407,202 @@
     return cookieValue;
   }
 
-  const btnLike = document.getElementById('btn-like');
+  const btnLike = document.getElementById("btn-like");
   if (btnLike) {
-    btnLike.addEventListener('click', function () {
+    btnLike.addEventListener("click", function () {
       const likeUrl = this.dataset.url;
-      const csrftoken = getCookie('csrftoken');
+      const csrftoken = getCookie("csrftoken");
 
       fetch(likeUrl, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'X-CSRFToken': csrftoken,
-          'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json'
-        }
+          "X-CSRFToken": csrftoken,
+          "X-Requested-With": "XMLHttpRequest",
+          "Content-Type": "application/json",
+        },
       })
-      .then(response => {
-        if (response.redirected) {
-          window.location.href = response.url;
-          return;
-        }
-        return response.json();
-      })
-      .then(data => {
-        if (!data) return;
-        const likeIconImg = document.getElementById('like-icon');
-        const summaryCount = document.getElementById('summary-like-count');
+        .then((response) => {
+          if (response.redirected) {
+            window.location.href = response.url;
+            return;
+          }
+          return response.json();
+        })
+        .then((data) => {
+          if (!data) return;
+          const likeIconImg = document.getElementById("like-icon");
+          const summaryCount = document.getElementById("summary-like-count");
 
-        if (data.liked) {
-          btnLike.classList.add('is-liked');
-          if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLiked;
-        } else {
-          btnLike.classList.remove('is-liked');
-          if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLike;
-        }
+          if (data.liked) {
+            btnLike.classList.add("is-liked");
+            if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLiked;
+          } else {
+            btnLike.classList.remove("is-liked");
+            if (likeIconImg) likeIconImg.src = btnLike.dataset.iconLike;
+          }
 
-        if (summaryCount) {
-          summaryCount.textContent = data.total_likes;
-        }
-      })
-      .catch(err => console.error('Gagal memproses suka:', err));
+          if (summaryCount) {
+            summaryCount.textContent = data.total_likes;
+          }
+        })
+        .catch((err) => console.error("Gagal memproses suka:", err));
     });
   }
 
   function focusCommentInput() {
-    const input = document.getElementById('comment-input');
+    const input = document.getElementById("comment-input");
     if (input) {
-      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
       input.focus();
     }
   }
 
   function handleShare(postTitle) {
-  const currentUrl = window.location.href;
-  const shareBtn = document.getElementById('btn-share');
-  const shareEndpoint = shareBtn ? shareBtn.dataset.url : null;
-  const csrftoken = getCookie('csrftoken');
+    const currentUrl = window.location.href;
+    const shareBtn = document.getElementById("btn-share");
+    const shareEndpoint = shareBtn ? shareBtn.dataset.url : null;
+    const csrftoken = getCookie("csrftoken");
 
-  if (shareEndpoint) {
-    fetch(shareEndpoint, {
-      method: 'POST',
-      headers: {
-        'X-CSRFToken': csrftoken,
-        'X-Requested-With': 'XMLHttpRequest',
-        'Content-Type': 'application/json'
-      }
-    })
-    .then(res => res.json())
-    .then(data => {
-      if (data && data.success) {
-        const shareCountElem = document.getElementById('summary-share-count');
-        if (shareCountElem) shareCountElem.textContent = data.share_count;
-      }
-    })
-    .catch(err => console.error('Gagal mencatat bagikan:', err));
-  }
+    if (shareEndpoint) {
+      fetch(shareEndpoint, {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": csrftoken,
+          "X-Requested-With": "XMLHttpRequest",
+          "Content-Type": "application/json",
+        },
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data && data.success) {
+            const shareCountElem = document.getElementById(
+              "summary-share-count",
+            );
+            if (shareCountElem) shareCountElem.textContent = data.share_count;
+          }
+        })
+        .catch((err) => console.error("Gagal mencatat bagikan:", err));
+    }
 
-  if (navigator.share) {
-    navigator.share({
-      title: postTitle,
-      text: 'Lihat aksi bersih lingkungan ini di PUNGUT!',
-      url: currentUrl,
-    }).catch(() => {});
-  } else {
-    navigator.clipboard.writeText(currentUrl).then(() => {
-      alert('Tautan postingan berhasil disalin ke clipboard!');
-    });
+    if (navigator.share) {
+      navigator
+        .share({
+          title: postTitle,
+          text: "Lihat aksi bersih lingkungan ini di PUNGUT!",
+          url: currentUrl,
+        })
+        .catch(() => {});
+    } else {
+      navigator.clipboard.writeText(currentUrl).then(() => {
+        alert("Tautan postingan berhasil disalin ke clipboard!");
+      });
+    }
   }
-}
 
   function replyToComment(commentId, username) {
-    const parentInput = document.getElementById('reply-parent-id');
-    const replyingBanner = document.getElementById('replying-banner');
-    const replyingUser = document.getElementById('replying-user');
-    const textarea = document.getElementById('comment-input');
+    const parentInput = document.getElementById("reply-parent-id");
+    const replyingBanner = document.getElementById("replying-banner");
+    const replyingUser = document.getElementById("replying-user");
+    const textarea = document.getElementById("comment-input");
 
     parentInput.value = commentId;
-    replyingUser.textContent = '@' + username;
-    replyingBanner.style.display = 'flex';
+    replyingUser.textContent = "@" + username;
+    replyingBanner.style.display = "flex";
 
-    textarea.placeholder = 'Balas @' + username + '...';
-    textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    textarea.placeholder = "Balas @" + username + "...";
+    textarea.scrollIntoView({ behavior: "smooth", block: "center" });
     textarea.focus();
   }
 
   function cancelReply() {
-    const parentInput = document.getElementById('reply-parent-id');
-    const replyingBanner = document.getElementById('replying-banner');
-    const textarea = document.getElementById('comment-input');
+    const parentInput = document.getElementById("reply-parent-id");
+    const replyingBanner = document.getElementById("replying-banner");
+    const textarea = document.getElementById("comment-input");
 
-    parentInput.value = '';
-    replyingBanner.style.display = 'none';
-    textarea.placeholder = 'Tulis komentar kamu...';
+    parentInput.value = "";
+    replyingBanner.style.display = "none";
+    textarea.placeholder = "Tulis komentar kamu...";
   }
 
-  document.querySelectorAll('.btn-like-comment').forEach(button => {
-    button.addEventListener('click', function () {
+  document.querySelectorAll(".btn-like-comment").forEach((button) => {
+    button.addEventListener("click", function () {
       const url = this.dataset.url;
-      const csrftoken = getCookie('csrftoken');
-      const label = this.querySelector('.like-label');
+      const csrftoken = getCookie("csrftoken");
+      const label = this.querySelector(".like-label");
 
       fetch(url, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'X-CSRFToken': csrftoken,
-          'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json'
-        }
+          "X-CSRFToken": csrftoken,
+          "X-Requested-With": "XMLHttpRequest",
+          "Content-Type": "application/json",
+        },
       })
-      .then(res => {
-        if (res.redirected) {
-          window.location.href = res.url;
-          return;
-        }
-        return res.json();
-      })
-      .then(data => {
-        if (!data) return;
-        label.textContent = data.liked ? 'Batal Suka' : 'Suka';
-        const badge = this.querySelector('.like-count-badge');
-        if (badge) {
-          badge.textContent = data.total_likes > 0 ? ` (${data.total_likes})` : '';
-        }
-      })
-      .catch(err => console.error('Gagal like komentar:', err));
+        .then((res) => {
+          if (res.redirected) {
+            window.location.href = res.url;
+            return;
+          }
+          return res.json();
+        })
+        .then((data) => {
+          if (!data) return;
+          label.textContent = data.liked ? "Batal Suka" : "Suka";
+          const badge = this.querySelector(".like-count-badge");
+          if (badge) {
+            badge.textContent =
+              data.total_likes > 0 ? ` (${data.total_likes})` : "";
+          }
+        })
+        .catch((err) => console.error("Gagal like komentar:", err));
     });
   });
 
   function deletePost(buttonElem) {
-    if (!confirm('Apakah kamu yakin ingin menghapus aktivitas ini?')) return;
+    if (!confirm("Apakah kamu yakin ingin menghapus aktivitas ini?")) return;
 
     const url = buttonElem.dataset.url;
     fetch(url, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'X-CSRFToken': getCookie('csrftoken'),
-        'X-Requested-With': 'XMLHttpRequest'
-      }
+        "X-CSRFToken": getCookie("csrftoken"),
+        "X-Requested-With": "XMLHttpRequest",
+      },
     })
-    .then(res => res.json())
-    .then(data => {
-      if (data.status === 'deleted') {
-        window.location.href = "{% url 'apps.activity:feed' %}";
-      }
-    })
-    .catch(err => console.error(err));
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === "deleted") {
+          window.location.href = "{% url 'apps.activity:feed' %}";
+        }
+      })
+      .catch((err) => console.error(err));
   }
 
   function deleteComment(buttonElem) {
-    if (!confirm('Apakah kamu yakin ingin menghapus komentar ini?')) return;
-    
+    if (!confirm("Apakah kamu yakin ingin menghapus komentar ini?")) return;
+
     const url = buttonElem.dataset.url;
     fetch(url, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'X-CSRFToken': getCookie('csrftoken'),
-        'X-Requested-With': 'XMLHttpRequest'
-      }
+        "X-CSRFToken": getCookie("csrftoken"),
+        "X-Requested-With": "XMLHttpRequest",
+      },
     })
-    .then(res => res.json())
-    .then(data => {
-      if (data.status === 'deleted') {
-        const commentItem = buttonElem.closest('.comment-item');
-        if (commentItem) {
-          commentItem.remove();
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === "deleted") {
+          const commentItem = buttonElem.closest(".comment-item");
+          if (commentItem) {
+            commentItem.remove();
+          }
         }
-      }
-    })
-    .catch(err => console.error('Gagal menghapus komentar:', err));
+      })
+      .catch((err) => console.error("Gagal menghapus komentar:", err));
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
-    const list = document.querySelector('.comments-list');
+  window.addEventListener("DOMContentLoaded", () => {
+    const list = document.querySelector(".comments-list");
     if (list) {
       list.scrollTop = list.scrollHeight;
     }
@@ -486,15 +611,17 @@
   function toggleReplies(btn, repliesId) {
     const repliesDiv = document.getElementById(repliesId);
     if (!repliesDiv) return;
-    
-    const count = repliesDiv.querySelectorAll('.reply-item').length;
-    const isHidden = repliesDiv.style.display === 'none' || getComputedStyle(repliesDiv).display === 'none';
+
+    const count = repliesDiv.querySelectorAll(".reply-item").length;
+    const isHidden =
+      repliesDiv.style.display === "none" ||
+      getComputedStyle(repliesDiv).display === "none";
 
     if (isHidden) {
-      repliesDiv.style.display = 'block';
+      repliesDiv.style.display = "block";
       btn.innerHTML = `Sembunyikan balasan (${count}) &or;`;
     } else {
-      repliesDiv.style.display = 'none';
+      repliesDiv.style.display = "none";
       btn.innerHTML = `Lihat balasan (${count}) &gt;`;
     }
   }
