@@ -833,7 +833,8 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 .public-profile-identity h1 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.03em; }
 .public-profile-identity p { margin: 2px 0; color: #849587; font-size: 10px; }
 .public-profile-stats { display: flex; align-items: center; gap: 22px; }
-.public-profile-stats div { display: flex; flex-direction: column; align-items: center; min-width: 55px; border-right: 1px solid #e0e6df; }
+.public-profile-stats div, .public-profile-stat {  display: flex; flex-direction: column; align-items: center; min-width: 55px; border-right: 1px solid #e0e6df; }
+.public-profile-stat { padding: 0 22px 0 0; border-top: 0; border-bottom: 0; border-left: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
 .public-profile-stats div:last-of-type { border: 0; }
 .public-profile-stats strong { color: #36593b; font-size: 16px; }
 .public-profile-stats span { color: #9baa9c; font-size: 9px; }
@@ -869,6 +870,23 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 .profile-empty-panel, .profile-about-panel { padding: 24px 12px; border: 1px solid #dfe5df; border-radius: 10px; }
 .profile-empty-panel { text-align: center; }
 .profile-about-panel p { white-space: pre-line; line-height: 1.6; }
+.follow-modal[hidden] { display: none; }
+.follow-modal { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; }
+.follow-modal-backdrop { position: absolute; inset: 0; background: rgb(25 42 28 / 45%); }
+.follow-modal-dialog { position: relative; width: min(420px, 100%); max-height: min(620px, 90vh); overflow: auto; padding: 22px; border: 1px solid #dfe5df; border-radius: 14px; background: #fff; box-shadow: 0 18px 50px rgb(25 42 28 / 22%); }
+.follow-modal-dialog h2 { margin: 0 0 16px; color: #314936; font-size: 16px; }
+.follow-modal-close { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: #718273; cursor: pointer; font-size: 24px; line-height: 1; }
+.follow-modal-list { display: grid; gap: 8px; }
+.follow-modal-person { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px; border: 1px solid #edf1ed; border-radius: 10px; }
+.follow-modal-person-link { display: flex; min-width: 0; align-items: center; gap: 9px; overflow: hidden; color: #38543d; font-size: 11px; font-weight: 700; text-decoration: none; }
+.follow-modal-person-link > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.follow-modal-avatar { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; overflow: hidden; border-radius: 50%; background: #dcebdd; color: #426448; font-size: 11px; }
+.follow-modal-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.follow-modal-action { padding: 6px 10px; border: 1px solid #cfddd1; border-radius: 7px; background: #fff; color: #466348; cursor: pointer; font: inherit; font-size: 9px; font-weight: 700; }
+.follow-modal-action.is-following { background: #e6f1e4; }
+.follow-modal-action:disabled { cursor: wait; opacity: .65; }
+.follow-modal-empty { margin: 12px 0; color: #8c9d8e; font-size: 10px; text-align: center; }
+.follow-modal-open { overflow: hidden; }
 @media (max-width: 800px) { .public-profile-main { padding: 12px 18px 25px; }.public-profile-stats { gap: 10px; }.public-profile-summary { padding: 0 14px; } }
 @media (max-width: 620px) { .public-profile-summary { align-items: flex-start; flex-wrap: wrap; padding: 14px; }.public-profile-avatar { margin-bottom: 10px; }.public-profile-identity { min-width: calc(100% - 78px); }.public-profile-stats { width: 100%; justify-content: space-between; margin-top: 9px; }.cleanup-grid, .badge-grid { grid-template-columns: 1fr; }.cleanup-card > img, .cleanup-placeholder { height: 145px; } }
 
