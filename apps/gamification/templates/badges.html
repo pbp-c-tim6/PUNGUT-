@@ -12,20 +12,6 @@
       <h1>Badges & Prestasi</h1>
       <p>Pencapaian sebagai bentuk apresiasi atas kebiasaan bersih-bersih dan aksi komunitas Anda.</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <a class="event-btn secondary" href="{% url 'apps.gamification:leaderboard' %}">
-        🏆 Papan Peringkat
-      </a>
-      {% if user.is_authenticated %}
-        <a class="event-btn primary" href="{% url 'apps.activity:activity_create' %}">
-          ＋ Buat Aktivitas
-        </a>
-      {% else %}
-        <a class="event-btn primary" href="{% url 'apps.accounts:login' %}">
-          Login untuk Berbagi
-        </a>
-      {% endif %}
-    </div>
   </section>
 
   <nav class="lb-tabs" aria-label="Bagian peringkat">

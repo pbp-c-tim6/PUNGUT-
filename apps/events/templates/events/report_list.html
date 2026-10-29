@@ -19,14 +19,9 @@
       <h1>Laporan Lokasi Sampah</h1>
       <p>Pantau dan laporkan titik timbulan sampah untuk aksi bersih komunitas.</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <a class="event-btn secondary" href="{% url 'maps:map_home' %}">
-        🗺 Peta Lokasi
-      </a>
-      <a class="event-btn primary" href="{% url 'events:report_create' %}">
-        ＋ Buat Laporan
-      </a>
-    </div>
+    <a class="event-btn primary" href="{% url 'events:report_create' %}">
+      ＋ Buat Laporan
+    </a>
   </section>
 
   <section class="impact-bar">

@@ -12,20 +12,6 @@
       <h1>Papan Peringkat Komunitas</h1>
       <p>Apresiasi relawan dan komunitas paling aktif dalam aksi bersih lingkungan.</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <a class="event-btn secondary" href="{% url 'apps.gamification:badges' %}">
-        🏅 Badges & Prestasi
-      </a>
-      {% if user.is_authenticated %}
-        <a class="event-btn primary" href="{% url 'apps.activity:activity_create' %}">
-          ＋ Buat Aktivitas
-        </a>
-      {% else %}
-        <a class="event-btn primary" href="{% url 'apps.accounts:login' %}">
-          Login untuk Berbagi
-        </a>
-      {% endif %}
-    </div>
   </section>
 
   <section class="impact-bar">
