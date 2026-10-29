@@ -3315,3 +3315,27 @@ button.ad-btn-primary {
     cursor: not-allowed;
     opacity: 0.5;
 }
+
+/* Badges embedded outside lb-page (e.g. profile Lencana tab) */
+.lb-embed {
+    --lb-ink: #1d2a1d;
+    --lb-muted: #6b8a67;
+    --lb-text: #5d6b5b;
+    --lb-line: #e4e6df;
+    --lb-card: #fff;
+    --lb-soft: #f3f4ef;
+    --lb-green-900: #344e34;
+    --lb-green-100: #e9f2e5;
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    color: var(--lb-ink);
+}
+.lb-embed-summary {
+    margin: 0;
+    color: var(--lb-muted);
+    font-size: 0.8rem;
+}
+.lb-embed-summary strong {
+    color: var(--lb-green-900);
+}

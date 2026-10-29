@@ -1,0 +1,16 @@
+<div class="lb-embed">
+  <p class="lb-embed-summary"><strong>{{ earned_count }}</strong> dari {{ total_count }} badge diperoleh</p>
+  {% if badges %}
+  <ul class="lb-badge-grid">
+    {% for badge in badges %}
+    <li class="lb-badge">
+      <span class="lb-badge-icon lb-tone-{{ badge.tone }}" aria-hidden="true">✓</span>
+      <strong class="lb-badge-name">{{ badge.name }}</strong>
+      <span class="lb-badge-desc">{{ badge.description }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="lb-empty">Belum ada badge yang diperoleh.</p>
+  {% endif %}
+</div>
