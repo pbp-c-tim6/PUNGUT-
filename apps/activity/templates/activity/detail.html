@@ -1,8 +1,12 @@
-{% extends "base.html" %} {% load static %} {% block title %}{{
-activity.title|default:"Detail Postingan" }} - PUNGUT{% endblock %} {% block
-extra_css %}
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ activity.title|default:"Detail Postingan" }} - PUNGUT{% endblock %}
+{% block extra_css %}
 <link rel="stylesheet" href="{% static 'activity/css/post_detail.css' %}" />
-{% endblock %} {% block content %}
+{% endblock %}
+
+{% block content %}
 <div class="post-detail-layout">
   <main class="post-main-column">
     <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -206,14 +210,8 @@ extra_css %}
                 class="btn-like-comment"
                 data-url="{% url 'apps.activity:comment_like' comment.pk %}"
               >
-                <span class="like-label"
-                  >{% if user in comment.likes.all %}Batal Suka{% else %}Suka{%
-                  endif %}</span
-                >
-                <span class="like-count-badge"
-                  >{% if comment.likes.count > 0 %} ({{ comment.likes.count
-                  }}){% endif %}</span
-                >
+                <span class="like-label">{% if user in comment.likes.all %}Batal Suka{% else %}Suka{% endif %}</span>
+                <span class="like-count-badge">{% if comment.likes.count > 0 %} ({{ comment.likes.count }}){% endif %}</span>
               </button>
 
               {% if user == comment.user or user == activity.user %}
@@ -267,8 +265,7 @@ extra_css %}
                     src="{{ reply.user.profile_picture.url }}"
                     alt="{{ reply.user.username }}"
                   />
-                  {% else %} {{ reply.user.username|slice:":2"|upper }} {% endif
-                  %}
+                  {% else %}{{ reply.user.username|slice:":2"|upper }}{% endif %}
                 </span>
                 <div class="comment-body">
                   <div class="comment-bubble">
