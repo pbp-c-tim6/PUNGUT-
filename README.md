@@ -55,7 +55,7 @@ PUNGUT hadir untuk menyediakan satu platform terintegrasi yang memungkinkan peng
 | **Pencatatan Aktivitas** | Data aktivitas olahraga seperti durasi, jarak, dan rute | Pencatatan sampah secara individual | **Pencatatan durasi, foto, dan riwayat aktivitas *clean-up*** |
 | **Fitur Sosial** | *Social feed*, *follow*, *kudos*, komentar, dan *club* | Lebih berfokus pada pengumpulan data lingkungan | ***Activity feed*, *follow/unfollow*, *like*, komentar, dan interaksi antar pengguna** |
 | **Pelaporan Lokasi** | Bukan fitur utama | Pelaporan dan pemetaan sampah | **Pelaporan lokasi kotor dengan foto, koordinat, kategori sampah, dan tingkat urgensi** |
-| **Gamifikasi** | *Leaderboard*, pencapaian, dan fitur kompetitif lainnya | Memiliki elemen kompetitif seperti *leaderboard* | **Poin, *badges*, level, *leaderboard*, dan *streak*** |
+| **Gamifikasi** | *Leaderboard*, pencapaian, dan fitur kompetitif lainnya | Memiliki elemen kompetitif seperti *leaderboard* | **Poin, *badges*, *leaderboard*, dan *streak*** |
 | **Peta / Data Lokasi** | Menampilkan rute aktivitas | Memetakan data sampah | **Menampilkan lokasi *event* dan *location report*** |
 
 ### B. Analisis Detail
