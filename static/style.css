@@ -719,6 +719,7 @@ body {
     color: #fff;
 }
 .activity-empty {
+    grid-column: 1 / -1;
     padding: 2rem;
     text-align: center;
 }
