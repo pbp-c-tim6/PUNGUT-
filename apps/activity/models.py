@@ -275,6 +275,15 @@ class ActivityLog(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.duration_minutes} mins ({self.created_at.strftime('%Y-%m-%d')})"
 
+    def can_be_deleted_by(self, user):
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        if self.user_id == user.pk:
+            return self.verification_status != 'verified'
+        return False
+
 class Like(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='activity_likes')
     activity = models.ForeignKey(ActivityLog, on_delete=models.CASCADE, related_name='likes')

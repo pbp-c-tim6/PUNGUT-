@@ -100,16 +100,12 @@
             <a class="event-btn secondary full" href="{% url 'events:event_update' event.pk %}">
               Edit Draf Event
             </a>
-            {% if can_delete_event %}
-              <a
-                class="event-btn danger-outline full"
-                href="{% url 'events:event_delete' event.pk %}"
-              >
-                Hapus Event
-              </a>
-            {% else %}
-              <p class="event-action-note">{{ delete_block_message }}</p>
-            {% endif %}
+            <a
+              class="event-btn danger-outline full"
+              href="{% url 'events:event_delete' event.pk %}"
+            >
+              Hapus Draf
+            </a>
           {% endif %}
         {% elif event.lifecycle_status == 'not_started' %}
           {% if is_owner %}
@@ -119,10 +115,34 @@
             <form
               method="post"
               action="{% url 'events:event_start' event.pk %}"
-              onsubmit="return confirm('Mulai event sekarang?');"
             >
               {% csrf_token %}
-              <button class="event-btn primary full" type="submit">Start Event</button>
+              <button
+                class="event-btn primary full"
+                type="button"
+                data-open-dialog="start-event-dialog"
+              >
+                Start Event
+              </button>
+              <dialog
+                class="event-confirm-dialog"
+                id="start-event-dialog"
+                aria-labelledby="start-event-title"
+                aria-describedby="start-event-description"
+              >
+                <div class="event-confirm-content">
+                  <h2 id="start-event-title">Mulai Event?</h2>
+                  <p id="start-event-description">
+                    Apakah Anda yakin ingin memulai event ini sekarang? Peserta yang terdaftar akan dapat mulai mengunggah aktivitas clean-up.
+                  </p>
+                  <div class="event-confirm-actions">
+                    <button class="event-btn secondary" type="button" data-close-dialog>
+                      Kembali
+                    </button>
+                    <button class="event-btn primary" type="submit">Ya, Mulai</button>
+                  </div>
+                </div>
+              </dialog>
             </form>
             {% if can_delete_event %}
               <a
@@ -154,10 +174,34 @@
             <form
               method="post"
               action="{% url 'events:event_complete' event.pk %}"
-              onsubmit="return confirm('Tandai event ini selesai?');"
             >
               {% csrf_token %}
-              <button class="event-btn primary full" type="submit">Selesaikan Event</button>
+              <button
+                class="event-btn primary full"
+                type="button"
+                data-open-dialog="complete-event-dialog"
+              >
+                Selesaikan Event
+              </button>
+              <dialog
+                class="event-confirm-dialog"
+                id="complete-event-dialog"
+                aria-labelledby="complete-event-title"
+                aria-describedby="complete-event-description"
+              >
+                <div class="event-confirm-content">
+                  <h2 id="complete-event-title">Selesaikan Event?</h2>
+                  <p id="complete-event-description">
+                    Apakah Anda yakin ingin menandai event ini selesai? Peserta tidak akan dapat mengunggah aktivitas baru setelah event diselesaikan.
+                  </p>
+                  <div class="event-confirm-actions">
+                    <button class="event-btn secondary" type="button" data-close-dialog>
+                      Kembali
+                    </button>
+                    <button class="event-btn primary" type="submit">Ya, Selesaikan</button>
+                  </div>
+                </div>
+              </dialog>
             </form>
             <a class="event-btn secondary full" href="#event-contributions">Lihat Kontribusi</a>
           {% elif can_create_activity %}
@@ -645,5 +689,21 @@
         }
       });
     });
+
+    document.querySelectorAll('dialog.event-confirm-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+
+    setTimeout(() => {
+      document.querySelectorAll('.event-message').forEach((el) => {
+        el.style.transition = 'opacity 0.4s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 400);
+      });
+    }, 4000);
   </script>
 {% endblock %}

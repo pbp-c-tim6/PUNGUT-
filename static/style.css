@@ -576,6 +576,94 @@ body {
     font-weight: 700;
     white-space: nowrap;
 }
+.activity-event-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0 0.55rem;
+    height: 24px;
+    border-radius: 999px;
+    background: #eef6ee;
+    border: 1px solid #c9dec9;
+    color: #214336;
+    font-size: 0.75rem;
+    line-height: 1;
+    text-decoration: none;
+    margin-top: 0.75rem;
+    margin-bottom: 0.45rem;
+    width: fit-content;
+    max-width: 220px;
+    box-sizing: border-box;
+    transition: background 150ms ease, border-color 150ms ease;
+}
+@media (min-width: 768px) {
+    .activity-event-tag {
+        max-width: 280px;
+    }
+}
+.activity-event-tag:hover {
+    background: #ddeadc;
+    border-color: #a9caa9;
+    color: #162f26;
+}
+.activity-event-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    display: block;
+}
+.activity-event-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+}
+.activity-event-text strong {
+    font-weight: 700;
+}
+.activity-badges-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    margin-bottom: 0.45rem;
+}
+.activity-badges-row .activity-event-tag {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.activity-status-pending {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    box-sizing: border-box;
+    padding: 0 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 999px;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #b45309;
+    margin: 0;
+}
+.event-messages {
+    margin: 0 0 1rem;
+}
+.event-message {
+    margin: 0.4rem 0;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: #eaf2eb;
+    color: #315d42;
+    font-size: 0.9rem;
+}
+.event-message.error {
+    background: #fff0ed;
+    color: #8a382d;
+}
 .activity-card h2, .activity-form h2, .comments-panel h2 {
     margin: 1rem 0 0.5rem;
     font-family: Georgia, "Times New Roman", serif;
@@ -631,6 +719,7 @@ body {
     color: #fff;
 }
 .activity-empty {
+    grid-column: 1 / -1;
     padding: 2rem;
     text-align: center;
 }
@@ -1885,12 +1974,29 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     font-size:.82rem
 }
 .card-actions {
-    display:flex;
-    gap:.5rem;
-    margin-top:.55rem
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .55rem;
 }
 .card-actions form {
-    margin:0
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+}
+.card-actions .event-btn,
+.home-event-card .event-btn {
+    height: 38px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1rem;
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
 }
 .event-empty {
     grid-column:1/-1;
@@ -2179,16 +2285,44 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
     min-height:570px
 }
 .preview-cover {
-    height:170px;
-    border-radius:12px;
-    border:1px solid #d0ddce;
-    background:#e7efe5 center/cover;
-    display:grid;
-    place-items:center;
-    color:#91a98e;
-    font-size:.8rem;
-    font-weight:800;
-    letter-spacing:.08em
+    width: 100%;
+    height: 170px;
+    max-height: 170px;
+    border-radius: 12px;
+    border: 1px solid #d0ddce;
+    background: #e7efe5 center/cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    color: #91a98e;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+}
+.preview-cover-image {
+    width: 100%;
+    height: 100%;
+    max-height: 170px;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    border-radius: inherit;
+}
+.preview-cover-image[hidden] {
+    display: none !important;
+}
+#preview-cover-placeholder[hidden] {
+    display: none !important;
+}
+#preview-cover-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    text-align: center;
 }
 .upload-label {
     cursor:pointer;
