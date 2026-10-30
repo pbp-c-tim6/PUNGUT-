@@ -369,6 +369,14 @@
     gap: 8px;
     word-break: break-word;
   }
+  .sidebar-meta-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: inline-block;
+  }
 
   .sidebar-img-preview {
     width: 100%;
@@ -1063,7 +1071,7 @@
       <div style="clear:both; margin-bottom:8px;"></div>
 
       <div class="badge-tag-wrap">
-        <span class="sidebar-badge badge-custom-tag">📍 Titik Kustom Dipilih</span>
+        <span class="sidebar-badge badge-custom-tag">Titik Kustom Dipilih</span>
         <span class="sidebar-badge badge-event-tag">Siap Buat Aksi</span>
       </div>
 
@@ -1071,10 +1079,12 @@
 
       <div class="sidebar-meta-list">
         <div class="sidebar-meta-item">
-          <span>📍 <strong>Nama Lokasi:</strong> <span id="custom-address-label">${escHtml(cleanLocation)}</span></span>
+          <img src="{% static 'images/icon_location.svg' %}" class="sidebar-meta-icon" alt="" aria-hidden="true">
+          <span><strong>Nama Lokasi:</strong> <span id="custom-address-label">${escHtml(cleanLocation)}</span></span>
         </div>
         <div class="sidebar-meta-item">
-          <span>📌 <strong>Koordinat Presisi:</strong> <code>${latFixed}, ${lngFixed}</code></span>
+          <img src="{% static 'images/icon_coordinate.svg' %}" class="sidebar-meta-icon" alt="" aria-hidden="true">
+          <span><strong>Koordinat Presisi:</strong> <code>${latFixed}, ${lngFixed}</code></span>
         </div>
       </div>
 
@@ -1099,10 +1109,10 @@
 
       <div class="sidebar-cta-group">
         <a href="${createEventUrl}" id="btn-custom-create-event" class="event-btn primary full" style="width:100%;text-align:center;">
-          ✨ ＋ Buat Event di Titik Ini
+          Buat Event di Titik Ini
         </a>
         <a href="${createReportUrl}" id="btn-custom-create-report" class="event-btn secondary full" style="width:100%;text-align:center;border-color:#e4c8c2;color:#a64f43;">
-          🗑️ ＋ Laporkan Sampah di Sini
+          Buat Laporan di Titik Ini
         </a>
         <button type="button" id="btn-remove-picker" class="event-btn secondary full" style="width:100%;text-align:center;margin-top:4px;">
           ✕ Hapus Pin Pilihan
@@ -1238,7 +1248,7 @@
       weight: 2
     }).addTo(map);
 
-    customPickerMarker.bindTooltip("<strong>📍 Titik Event Terpilih</strong><br><small>Seret untuk geser titik</small>", {
+    customPickerMarker.bindTooltip("<strong>Titik Event Terpilih</strong><br><small>Seret untuk geser titik</small>", {
       direction: "top",
       offset: [0, -12]
     }).openTooltip();
