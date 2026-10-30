@@ -174,3 +174,35 @@ PUNGUT memiliki dua jenis pengguna utama, yaitu **User/Volunteer** dan **Admin**
 
 ## 9. Tautan Desain Figma
 * **URL Design Figma:** [Desain Wireframe / Low-Fi PUNGUT](https://www.figma.com/design/MJkJPD0q6hAz7bFhjU76Eb/Untitled?node-id=0-1&t=fIYTlm8FN3yXY4Z5-1)
+
+## 10. Penggunaan AI
+
+Selama proses pengembangan PUNGUT, tim menggunakan alat bantu AI (seperti GitHub Copilot dan ChatGPT) sebagai *coding assistant* untuk mempercepat penulisan kode, membantu analisis kode, dan mengeksplorasi alternatif implementasi. Penggunaan AI bersifat **membantu**, bukan menggantikan keputusan pengembangan. Seluruh keputusan mengenai fitur yang diimplementasikan, standar kualitas, arsitektur, serta detail perubahan pada setiap fitur tetap diambil oleh developer yang bersangkutan.
+
+Berikut adalah rincian penggunaan AI per modul:
+
+### a. Modul Authentication & User Profile (Faaiz Abdallah Dhewanto)
+
+GitHub Copilot digunakan untuk membantu penulisan *codebase* pada modul ini. *Prompt* yang digunakan mencakup instruksi spesifik terkait implementasi fitur (seperti implementasi *modal*, interaktivitas *tab profile*, dan lain-lain), serta analisis kode untuk membantu pemahaman developer terhadap alur yang sedang dikerjakan. Keputusan mengenai fitur apa yang diimplementasikan, apakah suatu fitur sudah memenuhi standar, serta detail perubahan pada fitur tertentu dilakukan sepenuhnya oleh developer.
+
+### b. Modul Event Management & Location Report (Michelle Yuyun Margarethy Aritonang)
+
+> _[Isi dengan alat AI yang digunakan (mis. GitHub Copilot / ChatGPT), jenis bantuan (mis. scaffolding CRUD, validasi form, dsb.), contoh prompt, dan penegasan bahwa keputusan desain & kualitas fitur diambil oleh developer.]_
+
+### c. Modul Maps & Interactive Location (Adinda Madya Aliyah)
+
+> _[Isi dengan alat AI yang digunakan (mis. GitHub Copilot / ChatGPT), jenis bantuan (mis. integrasi Overpass API, render marker peta, filter/search, dsb.), contoh prompt, dan penegasan bahwa keputusan desain & kualitas fitur diambil oleh developer.]_
+
+### d. Modul Activity Tracking & Community Feed (Kevin Ryan Ezekiel)
+
+> _[Isi dengan alat AI yang digunakan (mis. GitHub Copilot / ChatGPT), jenis bantuan (mis. form logging aktivitas, feed rendering, follow/like/comment, dsb.), contoh prompt, dan penegasan bahwa keputusan desain & kualitas fitur diambil oleh developer.]_
+
+### e. Modul Gamifikasi, Analytics & System Administration (Muhammad Sabri)
+
+> _[Isi dengan alat AI yang digunakan (mis. GitHub Copilot / ChatGPT), jenis bantuan (mis. perhitungan poin/badges/streak, leaderboard, notifikasi, dashboard admin, dsb.), contoh prompt, dan penegasan bahwa keputusan desain & kualitas fitur diambil oleh developer.]_
+
+### Catatan Umum
+
+- AI digunakan sebagai **alat bantu penulisan dan eksplorasi**, bukan sebagai pengambil keputusan.
+- Semua kode yang dihasilkan AI ditinjau, diuji, dan disesuaikan oleh developer sebelum di-*merge*.
+- Keputusan terkait arsitektur, pemilihan *library*, standar kualitas, serta cakupan fitur sepenuhnya berada di tangan tim developer.
