@@ -46,9 +46,12 @@
 }
 
 .activity-upload-icon {
+  display: block;
+  margin: 0 auto;
   color: #5c8a67;
   font-size: 2rem;
   line-height: 1;
+  text-align: center;
 }
 
 .activity-upload-area small {
