@@ -1,45 +1,43 @@
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxLengthValidator
 from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Lower
 from pathlib import Path
 
 
-def validate_profile_picture(upload):
-    if upload.size > 5 * 1024 * 1024:
-        raise ValidationError("Foto profil maksimal berukuran 5 MB.")
+MAX_UPLOAD_SIZE = 5 * 1024 * 1024
+
+
+def _validate_image_upload(upload, label):
+    if upload.size > MAX_UPLOAD_SIZE:
+        raise ValidationError(f"{label} maksimal berukuran 5 MB.")
 
     extension = Path(upload.name).suffix.lower()
+    valid_headers = {
+        ".jpg": b"\xff\xd8\xff",
+        ".jpeg": b"\xff\xd8\xff",
+        ".png": b"\x89PNG\r\n\x1a\n",
+    }
+    if extension not in valid_headers:
+        raise ValidationError(f"Pilih {label.lower()} JPG atau PNG yang valid.")
+
     position = upload.tell() if hasattr(upload, "tell") else None
     header = upload.read(8)
     if hasattr(upload, "seek"):
         upload.seek(position or 0)
 
-    valid = (
-        extension in {".jpg", ".jpeg"} and header.startswith(b"\xff\xd8\xff")
-    ) or (
-        extension == ".png" and header.startswith(b"\x89PNG\r\n\x1a\n")
-    )
-    if not valid:
-        raise ValidationError("Pilih foto profil JPG atau PNG yang valid.")
+    if not header.startswith(valid_headers[extension]):
+        raise ValidationError(f"Pilih {label.lower()} JPG atau PNG yang valid.")
+
+
+def validate_profile_picture(upload):
+    _validate_image_upload(upload, "Foto profil")
 
 
 def validate_banner(upload):
-    if upload.size > 5 * 1024 * 1024:
-        raise ValidationError("Banner maksimal berukuran 5 MB.")
-
-    extension = Path(upload.name).suffix.lower()
-    position = upload.tell() if hasattr(upload, "tell") else None
-    header = upload.read(8)
-    if hasattr(upload, "seek"):
-        upload.seek(position or 0)
-
-    valid = (
-        extension in {".jpg", ".jpeg"} and header.startswith(b"\xff\xd8\xff")
-    ) or (
-        extension == ".png" and header.startswith(b"\x89PNG\r\n\x1a\n")
-    )
-    if not valid:
-        raise ValidationError("Pilih banner JPG atau PNG yang valid.")
+    _validate_image_upload(upload, "Banner")
 
 
 class User(AbstractUser):
@@ -63,7 +61,8 @@ class User(AbstractUser):
     )
 
     bio = models.TextField(
-        blank=True
+        blank=True,
+        validators=[MaxLengthValidator(160)],
     )
 
     profile_picture = models.FileField(
@@ -97,6 +96,19 @@ class User(AbstractUser):
         related_name='followers',
         blank=True,
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                condition=~Q(email=""),
+                name="accounts_user_email_ci_unique",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.email = self.email.strip().lower()
 
     def follow(self, user):
         """Follow another user."""
@@ -160,6 +172,17 @@ class Follow(models.Model):
 
     class Meta:
         unique_together = ('follower', 'following')
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(follower=F("following")),
+                name="accounts_follow_no_self_follow",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.follower_id and self.follower_id == self.following_id:
+            raise ValidationError("Users cannot follow themselves.")
 
     def __str__(self):
         return f"{self.follower.username} started following {self.following.username}!"

@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import FieldError
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -118,6 +119,29 @@ class AccountModelTests(AccountTestMixin, TestCase):
         visitor.follow(owner)
         self.assertTrue(can_view_user_content(visitor, owner))
 
+    def test_self_follow_is_rejected_by_model_and_database(self):
+        user = self.create_user()
+        follow = Follow(follower=user, following=user)
+        with self.assertRaises(ValidationError):
+            follow.full_clean()
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                follow.save()
+
+    def test_email_is_normalized_and_unique_case_insensitively(self):
+        user = self.create_user()
+        user.email = "MEMBER@EXAMPLE.COM"
+        user.full_clean()
+        self.assertEqual(user.email, "member@example.com")
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user(
+                    username="duplicate-email",
+                    email="MEMBER@example.com",
+                    password="StrongPassword123!",
+                )
+
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class AccountFormTests(AccountTestMixin, TestCase):
@@ -149,6 +173,31 @@ class AccountFormTests(AccountTestMixin, TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("already exists", str(form.errors["email"]))
 
+    def test_register_form_strips_email_and_rejects_long_bio(self):
+        form = RegisterForm(
+            data={
+                "username": "another",
+                "email": "  another@example.com  ",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+                "bio": "x" * 161,
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("at most 160", str(form.errors["bio"]))
+
+        valid_form = RegisterForm(
+            data={
+                "username": "another",
+                "email": "  another@example.com  ",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+                "bio": "A short bio",
+            }
+        )
+        self.assertTrue(valid_form.is_valid(), valid_form.errors)
+        self.assertEqual(valid_form.cleaned_data["email"], "another@example.com")
+
     def test_login_form_has_expected_widgets(self):
         form = LoginForm()
         self.assertEqual(form.fields["username"].widget.attrs["placeholder"], "Username")
@@ -169,6 +218,11 @@ class AccountFormTests(AccountTestMixin, TestCase):
         updated = bound.save()
         self.assertEqual(updated.display_name, "Updated")
         self.assertFalse(updated.banner)
+
+    def test_profile_form_rejects_long_bio_server_side(self):
+        form = ProfileForm(data={"bio": "x" * 161})
+        self.assertFalse(form.is_valid())
+        self.assertIn("at most 160", str(form.errors["bio"]))
 
     def test_settings_form_and_password_form(self):
         user = self.create_user()
