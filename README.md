@@ -199,7 +199,32 @@ GitHub Copilot digunakan untuk membantu penulisan *codebase* pada modul ini. *Pr
 
 ### e. Modul Gamifikasi, Analytics & System Administration (Muhammad Sabri)
 
-> _[Isi dengan alat AI yang digunakan (mis. GitHub Copilot / ChatGPT), jenis bantuan (mis. perhitungan poin/badges/streak, leaderboard, notifikasi, dashboard admin, dsb.), contoh prompt, dan penegasan bahwa keputusan desain & kualitas fitur diambil oleh developer.]_
+**Alat yang digunakan:** hanya **Claude Code** (Anthropic) di VS Code, sebagai *coding assistant* yang bisa membaca repo, menjalankan perintah (`check`, test, `git status`), dan menulis kode.
+
+**Jenis bantuan:**
+- Implementasi fitur modul 5: leaderboard & badges, *streak* mingguan, notifikasi (*signals*), Dashboard Saya, dashboard admin (moderasi laporan, moderasi konten, ban/unban), ajakan ke event, Django Form, dan AJAX.
+- Penulisan *unit test* dan *functional test* (Selenium), serta pengukuran *coverage*.
+- *Debugging*: error setelah *merge*/*pull*, konflik *migration*, dan error saat *deploy* ke PWS.
+- Pengecekan sebelum *push*: simulasi *merge* dengan `main` dan menjalankan test di salinan repo terpisah.
+
+**Strategi prompt:** kebutuhan disampaikan dalam bahasa sehari-hari beserta aturannya, lalu hasil dicek dan dikoreksi secara bertahap. Contoh prompt:
+- *"Streak mingguan, baru dianggap aktif setelah 3 minggu berturut-turut, gambarnya dimulai dari biji lalu tunas, pohon muda, pohon dewasa."*
+- *"Badges ini ga usah ada namanya, buat 1 doang yang isinya lock sama unlock."*
+- *"Tambahkan AJAX dan Django form"* setelah membandingkan rubrik penilaian dengan kondisi modul.
+- *"Cek dulu sebelum gw push"* untuk memastikan perubahan aman digabung dengan pekerjaan anggota lain.
+
+**Batasan yang ditetapkan developer:**
+- Awalnya AI hanya boleh membaca dan memberi saran; kode diberikan sebagai teks dan disalin manual. Setelah itu AI boleh mengubah file, tetapi **tidak boleh melakukan commit atau push**. Seluruh commit, push, dan Pull Request dilakukan oleh developer.
+- AI hanya mengubah file modul 5. Perubahan pada file anggota lain dilakukan hanya dengan izin pemiliknya; selebihnya bug dilaporkan ke anggota terkait.
+
+**Keterbatasan AI dan perbaikan manual:**
+- AI sempat langsung mengubah file saat masih diminta hanya memberi saran; developer meminta perubahan itu dibatalkan dan aturan kerja diperjelas.
+- Beberapa usulan AI ditolak atau diubah oleh developer: fitur *level* dibatalkan, tab "Dashboard Saya" dipindah ke menu profil, filter tab Badges dihapus, dan menu Event/Laporan di sidebar admin dihapus.
+- Aturan perhitungan berat sampah ditentukan developer: kg dihitung dari laporan yang diverifikasi admin **dan** aktivitas event yang diverifikasi penyelenggara.
+- AI tidak bisa melihat dashboard/log PWS; developer menyalin log error sehingga penyebabnya (library `psycopg2` dan variabel database yang belum diisi) bisa ditemukan.
+- Beberapa test pertama yang ditulis AI salah asumsi (misalnya jumlah badge yang diperoleh dan format HTML profil yang diubah anggota lain), lalu diperbaiki setelah test dijalankan.
+
+Keputusan fitur, aturan bisnis, tampilan akhir, dan kapan perubahan digabungkan tetap diambil oleh developer. Seluruh kode yang dihasilkan dijalankan, diuji, dan ditinjau sebelum di-*merge*.
 
 ### Catatan Umum
 
