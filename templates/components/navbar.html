@@ -29,6 +29,12 @@
         Beranda
       </a>
       <a
+        class="{% if active == 'activity' or request.resolver_match.app_name == 'apps.activity' or request.resolver_match.url_name == 'feed' %}active{% endif %}"
+        href="{% url 'apps.activity:feed' %}"
+      >
+        Aktivitas
+      </a>
+      <a
         class="{% if active == 'maps' or request.resolver_match.app_name == 'maps' or request.resolver_match.url_name == 'map_home' %}active{% endif %}"
         href="{% url 'maps:map_home' %}"
       >
