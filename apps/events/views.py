@@ -20,13 +20,19 @@ from .models import Event, EventComment, EventCommentLike, LocationReport
 
 
 def event_list(request):
-    active_events = Event.objects.filter(
+    published_events = Q(
         status='published',
         is_archived=False,
-    ).filter(
+    ) & (
         Q(lifecycle_status='ongoing')
         | Q(lifecycle_status='not_started', event_date__gte=timezone.now())
-    ).annotate(
+    )
+    if request.user.is_authenticated:
+        base_filter = published_events | Q(status='draft', creator=request.user, is_archived=False)
+    else:
+        base_filter = published_events
+
+    active_events = Event.objects.filter(base_filter).annotate(
         participant_count=Count('participants', distinct=True),
     )
     events = active_events
@@ -54,6 +60,7 @@ def event_list(request):
         user_joined_ids = set(request.user.joined_events.values_list('pk', flat=True))
 
     for event in events:
+        event.sync_lifecycle_status()
         event.is_user_joined = event.pk in user_joined_ids
         event.is_user_creator = (event.creator_id == request.user.pk) if request.user.is_authenticated else False
 
@@ -76,6 +83,7 @@ def event_detail(request, pk):
         ),
         pk=pk,
     )
+    event.sync_lifecycle_status()
     is_owner = request.user.is_authenticated and request.user.pk == event.creator_id
     joined = (
         request.user.is_authenticated
@@ -241,11 +249,12 @@ def event_cancel_join(request, pk):
             is_archived=False,
         )
 
+        event.sync_lifecycle_status()
         if event.creator_id == request.user.pk:
             messages.error(request, 'Penyelenggara tidak dapat membatalkan status pemilik event.')
         elif not event.participants.filter(pk=request.user.pk).exists():
             messages.error(request, 'Kamu belum bergabung sebagai peserta event ini.')
-        elif event.lifecycle_status == 'completed':
+        elif not event.can_cancel_participation:
             messages.error(request, 'Keikutsertaan tidak dapat dibatalkan setelah event selesai.')
         elif event.lifecycle_status == 'ongoing' and ActivityLog.objects.filter(
             event=event,
@@ -508,11 +517,26 @@ def event_activity_create(request, pk):
 
 
 def _activity_initial_from_event(event):
-    return {
+    initial = {
         'title': event.title,
         'location': event.location_name,
         'description': event.description,
     }
+    if event.event_date:
+        now = timezone.now()
+        duration_minutes = None
+        if event.event_end and event.event_end > event.event_date:
+            max_duration = int((event.event_end - event.event_date).total_seconds() // 60)
+            if now > event.event_date:
+                elapsed = int((now - event.event_date).total_seconds() // 60)
+                duration_minutes = min(elapsed, max_duration)
+            else:
+                duration_minutes = max_duration
+        elif now > event.event_date:
+            duration_minutes = int((now - event.event_date).total_seconds() // 60)
+        if duration_minutes and duration_minutes > 0:
+            initial['duration_minutes'] = duration_minutes
+    return initial
 
 
 @login_required

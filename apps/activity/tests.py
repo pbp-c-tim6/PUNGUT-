@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from apps.accounts.models import User
 from .models import ActivityLog, Comment
+from apps.events.models import Event
 
 
 TEST_PNG = bytes.fromhex(
@@ -37,6 +38,64 @@ class ActivityPagesTests(TestCase):
             response,
             reverse('apps.activity:activity_detail', args=[self.activity.pk]),
         )
+
+    def test_event_activity_verification_gate_and_tag(self):
+        event = Event.objects.create(
+            creator=self.user,
+            title='Clean Up Sungai Ciliwung',
+            location_name='Bantaran Kali Ciliwung',
+            status='published',
+        )
+        pending_act = ActivityLog.objects.create(
+            user=self.user,
+            event=event,
+            title='Aksi Pending Event',
+            description='Sedang menunggu verifikasi.',
+            duration_minutes=60,
+            verification_status='pending',
+        )
+        verified_act = ActivityLog.objects.create(
+            user=self.user,
+            event=event,
+            title='Aksi Terverifikasi Event',
+            description='Sudah diverifikasi pengelola.',
+            duration_minutes=90,
+            verification_status='verified',
+        )
+
+        feed_resp = self.client.get(reverse('apps.activity:feed'))
+        self.assertEqual(feed_resp.status_code, 200)
+        self.assertNotContains(feed_resp, 'Aksi Pending Event')
+        self.assertContains(feed_resp, 'Aksi Terverifikasi Event')
+        self.assertContains(feed_resp, 'Bagian dari:')
+        self.assertContains(feed_resp, 'Clean Up Sungai Ciliwung')
+
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertNotContains(home_resp, 'Aksi Pending Event')
+        self.assertContains(home_resp, 'Aksi Terverifikasi Event')
+        self.assertContains(home_resp, 'Bagian dari:')
+        self.assertContains(home_resp, 'Clean Up Sungai Ciliwung')
+
+        detail_resp = self.client.get(reverse('apps.activity:activity_detail', args=[verified_act.pk]))
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertContains(detail_resp, 'Bagian dari:')
+        self.assertContains(detail_resp, 'Clean Up Sungai Ciliwung')
+
+        self.client.login(username='kevin', password='test-password')
+        auth_feed = self.client.get(reverse('apps.activity:feed'))
+        self.assertContains(auth_feed, 'Aksi Pending Event')
+        self.assertContains(auth_feed, 'Menunggu Verifikasi')
+
+        auth_home = self.client.get(reverse('core:home'))
+        self.assertContains(auth_home, 'Aksi Pending Event')
+        self.assertContains(auth_home, 'Menunggu Verifikasi')
+
+        budi = User.objects.create_user(username='budi_feed', password='test-password')
+        self.client.login(username='budi_feed', password='test-password')
+        other_feed = self.client.get(reverse('apps.activity:feed'))
+        self.assertNotContains(other_feed, 'Aksi Pending Event')
+        self.assertContains(other_feed, 'Aksi Terverifikasi Event')
 
     def test_activity_creation_requires_login(self):
         response = self.client.get(reverse('apps.activity:activity_create'))
@@ -241,3 +300,131 @@ class ActivityPhotoUploadTests(TestCase):
                 self.assertFalse(
                     ActivityLog.objects.filter(title=f'Invalid upload {index}').exists()
                 )
+    def test_user_cannot_delete_verified_activity(self):
+        event = Event.objects.create(
+            creator=self.user,
+            title='Clean Up Danau',
+            location_name='Danau Kota',
+            status='published',
+        )
+        verified_act = ActivityLog.objects.create(
+            user=self.user,
+            event=event,
+            title='Bersih Danau',
+            duration_minutes=60,
+            waste_collected=15.0,
+            verification_status='verified',
+        )
+        self.assertFalse(verified_act.can_be_deleted_by(self.user))
+        self.client.login(username='kevin', password='test-password')
+        response = self.client.post(
+            reverse('apps.activity:activity_delete', args=[verified_act.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(ActivityLog.objects.filter(pk=verified_act.pk).exists())
+
+    def test_user_can_delete_unverified_activity(self):
+        act = ActivityLog.objects.create(
+            user=self.user,
+            title='Aktivitas Mandiri',
+            duration_minutes=30,
+            verification_status='not_required',
+        )
+        self.assertTrue(act.can_be_deleted_by(self.user))
+        self.client.login(username='kevin', password='test-password')
+        response = self.client.post(
+            reverse('apps.activity:activity_delete', args=[act.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(ActivityLog.objects.filter(pk=act.pk).exists())
+
+    def test_superuser_can_delete_verified_activity(self):
+        admin = User.objects.create_superuser(
+            username='adminuser',
+            password='admin-password',
+            email='admin@example.com',
+        )
+        event = Event.objects.create(
+            creator=self.user,
+            title='Clean Up Sungai',
+            location_name='Sungai',
+            status='published',
+        )
+        verified_act = ActivityLog.objects.create(
+            user=self.user,
+            event=event,
+            title='Bersih Sungai',
+            duration_minutes=45,
+            waste_collected=10.0,
+            verification_status='verified',
+        )
+        self.assertTrue(verified_act.can_be_deleted_by(admin))
+        self.client.login(username='adminuser', password='admin-password')
+        response = self.client.post(
+            reverse('apps.activity:activity_delete', args=[verified_act.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(ActivityLog.objects.filter(pk=verified_act.pk).exists())
+
+    def test_non_owner_cannot_delete_activity(self):
+        other_user = User.objects.create_user(
+            username='budi',
+            password='test-password',
+        )
+        act = ActivityLog.objects.create(
+            user=self.user,
+            title='Aktivitas Mandiri Kevin',
+            duration_minutes=30,
+            verification_status='not_required',
+        )
+        self.assertFalse(act.can_be_deleted_by(other_user))
+        self.client.login(username='budi', password='test-password')
+        response = self.client.post(
+            reverse('apps.activity:activity_delete', args=[act.pk]),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(ActivityLog.objects.filter(pk=act.pk).exists())
+
+    def test_detail_page_delete_button_visibility(self):
+        event = Event.objects.create(
+            creator=self.user,
+            title='Clean Up Pantai',
+            location_name='Pantai',
+            status='published',
+        )
+        verified_act = ActivityLog.objects.create(
+            user=self.user,
+            event=event,
+            title='Bersih Pantai',
+            duration_minutes=60,
+            waste_collected=5.0,
+            verification_status='verified',
+        )
+        self.client.login(username='kevin', password='test-password')
+        response = self.client.get(
+            reverse('apps.activity:activity_detail', args=[verified_act.pk])
+        )
+        self.assertContains(response, 'is-locked')
+        self.assertNotContains(
+            response,
+            f'data-url="/activity/{verified_act.pk}/delete/"'
+        )
+
+        unverified_act = ActivityLog.objects.create(
+            user=self.user,
+            title='Aktivitas Bebas',
+            duration_minutes=20,
+            verification_status='not_required',
+        )
+        response_unverified = self.client.get(
+            reverse('apps.activity:activity_detail', args=[unverified_act.pk])
+        )
+        self.assertContains(
+            response_unverified,
+            f'data-url="/activity/{unverified_act.pk}/delete/"'
+        )
+

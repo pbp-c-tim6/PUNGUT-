@@ -598,3 +598,49 @@
   height: 16px;
   display: inline-block;
 }
+
+.activity-event-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.55rem;
+  height: 24px;
+  border-radius: 999px;
+  background: #eef6ee;
+  border: 1px solid #c9dec9;
+  color: #214336;
+  font-size: 0.75rem;
+  line-height: 1;
+  text-decoration: none;
+  margin-top: 0.75rem;
+  margin-bottom: 0.45rem;
+  width: fit-content;
+  max-width: 220px;
+  box-sizing: border-box;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+@media (min-width: 768px) {
+  .activity-event-tag {
+    max-width: 280px;
+  }
+}
+.activity-event-tag:hover {
+  background: #ddeadc;
+  border-color: #a9caa9;
+  color: #162f26;
+}
+.activity-event-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  display: block;
+}
+.activity-event-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+.activity-event-text strong {
+  font-weight: 700;
+}

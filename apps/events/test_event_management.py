@@ -196,8 +196,25 @@ class EventManagementTests(TestCase):
         response = self.client.get(reverse('events:event_detail', args=[draft.pk]))
 
         self.assertContains(response, 'Edit Draf Event')
-        self.assertContains(response, 'Hapus Event')
+        self.assertContains(response, 'Hapus Draf')
         self.assertNotContains(response, 'Start Event')
+
+    def test_draft_owner_can_delete_draft_within_twenty_four_hours(self):
+        draft = Event.objects.create(
+            title='Immediate draft',
+            creator=self.owner,
+            status='draft',
+            event_date=timezone.now() + timedelta(minutes=10),
+        )
+        self.client.force_login(self.owner)
+
+        self.assertTrue(draft.can_be_deleted())
+        response = self.client.post(
+            reverse('events:event_delete', args=[draft.pk]),
+        )
+        self.assertRedirects(response, reverse('events:event_list'))
+        draft.refresh_from_db()
+        self.assertTrue(draft.is_archived)
 
     def test_owner_can_archive_unscheduled_draft(self):
         draft = Event.objects.create(

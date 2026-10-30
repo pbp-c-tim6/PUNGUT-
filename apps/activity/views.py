@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, F, Q
@@ -16,15 +17,25 @@ def activity_feed(request):
             | Q(user_settings__is_private=False)
             | Q(followers_set__follower=request.user)
         ).values("pk")
+        public_filter = (
+            (Q(user_id__in=visible_activity_users) | Q(user=request.user))
+            & (Q(event__isnull=True) | Q(verification_status='verified'))
+        )
+        own_pending_filter = Q(user=request.user, verification_status='pending')
+        activities_filter = public_filter | own_pending_filter
     else:
         visible_activity_users = User.objects.filter(
             Q(user_settings__isnull=True)
             | Q(user_settings__is_private=False)
         ).values("pk")
+        activities_filter = (
+            Q(user_id__in=visible_activity_users)
+            & (Q(event__isnull=True) | Q(verification_status='verified'))
+        )
 
     activities = (
-        ActivityLog.objects.filter(user_id__in=visible_activity_users)
-        .select_related('user')
+        ActivityLog.objects.filter(activities_filter)
+        .select_related('user', 'event')
         .annotate(
             like_count=Count('likes', distinct=True),
             comment_count=Count('comments', distinct=True),
@@ -267,9 +278,16 @@ def comment_delete(request, pk):
 @require_POST
 def activity_delete(request, pk):
     activity = get_object_or_404(ActivityLog, pk=pk)
-    if activity.user == request.user or request.user.is_superuser:
-        activity.delete()
+    if not activity.can_be_deleted_by(request.user):
+        if activity.user_id == request.user.pk and activity.verification_status == 'verified':
+            error_msg = 'Aktivitas yang telah diverifikasi tidak dapat dihapus.'
+        else:
+            error_msg = 'Tidak memiliki izin'
         if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            return JsonResponse({'status': 'deleted'})
-        return redirect('apps.activity:feed')
-    return JsonResponse({'error': 'Tidak memiliki izin'}, status=403)
+            return JsonResponse({'error': error_msg}, status=403)
+        messages.error(request, error_msg)
+        return redirect('apps.activity:activity_detail', pk=pk)
+    activity.delete()
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return JsonResponse({'status': 'deleted'})
+    return redirect('apps.activity:feed')
