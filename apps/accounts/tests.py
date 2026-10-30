@@ -262,6 +262,30 @@ class AccountViewTests(AccountTestMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "This field is required")
 
+    def test_register_ajax_returns_json_for_success_and_validation_error(self):
+        response = self.client.post(
+            reverse("apps.accounts:register"),
+            {
+                "username": "ajax-user",
+                "email": "ajax@example.com",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["redirect_url"], reverse("apps.accounts:login"))
+
+        response = self.client.post(
+            reverse("apps.accounts:register"),
+            {"username": "invalid"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse(response.json()["success"])
+        self.assertIn("email", response.json()["errors"])
+
     def test_login_success_and_invalid_credentials(self):
         response = self.client.get(reverse("apps.accounts:login"))
         self.assertEqual(response.status_code, 200)
@@ -278,6 +302,16 @@ class AccountViewTests(AccountTestMixin, TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Please enter a correct username and password")
+
+    def test_login_ajax_returns_json(self):
+        response = self.client.post(
+            reverse("apps.accounts:login"),
+            {"username": "member", "password": "StrongPassword123!"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["redirect_url"], reverse("core:home"))
 
     def test_logout_removes_last_login_cookie(self):
         self.client.force_login(self.user)
@@ -345,6 +379,17 @@ class AccountViewTests(AccountTestMixin, TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "Changed")
 
+    def test_edit_profile_ajax_returns_updated_profile(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("apps.accounts:edit_profile"),
+            {"display_name": "AJAX Name", "bio": "Updated without reload"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["profile"]["display_name"], "AJAX Name")
+
     def test_settings_get_invalid_post_and_success(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("apps.accounts:settings"))
@@ -360,6 +405,30 @@ class AccountViewTests(AccountTestMixin, TestCase):
         settings = UserSettings.objects.get(user=self.user)
         self.assertTrue(settings.is_private)
         self.assertTrue(settings.notify_comments)
+
+    def test_settings_ajax_returns_json(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("apps.accounts:settings"),
+            {"notify_comments": "on"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+
+    def test_change_password_ajax_returns_json(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("apps.accounts:change_password"),
+            {
+                "old_password": "StrongPassword123!",
+                "new_password1": "NewStrongPassword123!",
+                "new_password2": "NewStrongPassword123!",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
 
     def test_change_password_get_invalid_and_success(self):
         self.client.force_login(self.user)
