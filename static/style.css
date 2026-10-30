@@ -3971,3 +3971,38 @@ button.ad-btn-primary {
 .ad-kg-input {
     width: 6.5rem;
 }
+
+/* AJAX action feedback (module 5) */
+.lb-toast-host {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 50;
+    display: grid;
+    gap: 0.5rem;
+    max-width: min(22rem, calc(100vw - 2rem));
+}
+.lb-toast {
+    padding: 0.7rem 1rem;
+    border: 1px solid #c9dfc5;
+    border-radius: 10px;
+    background: #e9f2e5;
+    box-shadow: 0 8px 24px rgb(38 59 40 / 14%);
+    color: #344e34;
+    font-size: 0.85rem;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.lb-toast.is-error {
+    border-color: #e8c4b8;
+    background: #fbefea;
+    color: #8a3a22;
+}
+.lb-toast.is-leaving {
+    opacity: 0;
+    transform: translateY(0.5rem);
+}
+@media (prefers-reduced-motion: reduce) {
+    .lb-toast {
+        transition: none;
+    }
+}

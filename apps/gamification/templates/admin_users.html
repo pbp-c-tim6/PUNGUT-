@@ -10,9 +10,9 @@
 
 <section class="lb-card lb-filters">
   <div class="lb-chips" aria-label="Status akun">
-    <a class="lb-chip{% if status == 'all' %} is-active{% endif %}" href="?status=all&q={{ query|urlencode }}">Semua {{ counts.total }}</a>
-    <a class="lb-chip{% if status == 'active' %} is-active{% endif %}" href="?status=active&q={{ query|urlencode }}">Aktif {{ counts.active }}</a>
-    <a class="lb-chip{% if status == 'banned' %} is-active{% endif %}" href="?status=banned&q={{ query|urlencode }}">Diblokir {{ counts.banned }}</a>
+    <a class="lb-chip{% if status == 'all' %} is-active{% endif %}" href="?status=all&q={{ query|urlencode }}">Semua <span data-count="total">{{ counts.total }}</span></a>
+    <a class="lb-chip{% if status == 'active' %} is-active{% endif %}" href="?status=active&q={{ query|urlencode }}">Aktif <span data-count="active">{{ counts.active }}</span></a>
+    <a class="lb-chip{% if status == 'banned' %} is-active{% endif %}" href="?status=banned&q={{ query|urlencode }}">Diblokir <span data-count="banned">{{ counts.banned }}</span></a>
   </div>
   <form class="ad-search" method="get" role="search">
     <input type="hidden" name="status" value="{{ status }}">
@@ -38,36 +38,7 @@
       </thead>
       <tbody>
         {% for member in page.object_list %}
-        <tr>
-          <td>
-            <span class="lb-member">
-              <span class="lb-avatar lb-avatar-sm">{{ member.username|slice:":2"|upper }}</span>
-              <span>
-                <strong>{{ member.display_name|default:member.username }}</strong><br>
-                <span class="ad-muted">@{{ member.username }}{% if member.is_superuser %} · superuser{% elif member.is_staff %} · staff{% endif %}</span>
-              </span>
-            </span>
-          </td>
-          <td class="ad-muted">{{ member.date_joined|date:"j M Y" }}</td>
-          <td>{{ member.report_count }}</td>
-          <td>{{ member.event_count }}</td>
-          <td>
-            {% if member.is_active %}<span class="ad-tag">Aktif</span>{% else %}<span class="ad-tag ad-tag-banned">Diblokir</span>{% endif %}
-          </td>
-          <td>
-            {% if member.pk != user.pk and not member.is_superuser %}{% if user.is_superuser or not member.is_staff %}
-            <form method="post" action="{% url 'apps.gamification:admin_user_toggle' member.pk %}">
-              {% csrf_token %}
-              <input type="hidden" name="next" value="{{ request.get_full_path }}">
-              {% if member.is_active %}
-              <button class="ad-btn-outline ad-btn-danger" type="submit">Ban</button>
-              {% else %}
-              <button class="ad-btn-outline" type="submit">Unban</button>
-              {% endif %}
-            </form>
-            {% endif %}{% endif %}
-          </td>
-        </tr>
+        {% include "admin_user_row.html" with next_url=request.get_full_path %}
         {% endfor %}
       </tbody>
     </table>

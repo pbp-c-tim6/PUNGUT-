@@ -8,8 +8,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -47,6 +48,25 @@ BADGES = [
     {"name": "Zero waste", "description": "Kumpulkan 100 kg sampah plastik", "tone": 3, "metric": "plastic_kg", "target": 100, "unit": "kg"},
     {"name": "Legend", "description": "Masuk 10 besar leaderboard", "tone": 4, "metric": "top_ten", "target": 1, "unit": None},
 ]
+
+
+def _wants_json(request):
+    return request.headers.get("x-requested-with") == "XMLHttpRequest"
+
+
+def _safe_next(request, fallback):
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return next_url
+    return fallback
+
+
+def _action_response(request, ok, message, fallback, status=None, **data):
+    """JSON for fetch() calls, message + redirect for normal form posts."""
+    if _wants_json(request):
+        return JsonResponse({"ok": ok, "message": message, **data}, status=status or (200 if ok else 400))
+    (messages.success if ok else messages.error)(request, message)
+    return redirect(_safe_next(request, fallback))
 
 
 def _first_form_error(form):
@@ -300,6 +320,8 @@ def notification_open(request, pk):
 @require_POST
 def notifications_mark_all(request):
     request.user.notifications.filter(is_read=False).update(is_read=True)
+    if _wants_json(request):
+        return JsonResponse({"ok": True, "message": "Semua notifikasi ditandai dibaca.", "read_all": True, "counts": {"unread": ""}})
     return redirect("apps.gamification:notifications")
 
 
@@ -440,6 +462,12 @@ def _format_age(delta):
     return f"{hours}j {remainder // 60}m"
 
 
+def _moderation_counts():
+    return LocationReport.objects.aggregate(
+        **{key: Count("pk", filter=condition) for key, condition in MODERATION_TABS.items()}
+    )
+
+
 @staff_member_required
 def admin_moderation(request):
     status = request.GET.get("status", "pending")
@@ -447,9 +475,7 @@ def admin_moderation(request):
         status = "pending"
     sort = "newest" if request.GET.get("sort") == "newest" else "oldest"
 
-    counts = LocationReport.objects.aggregate(
-        **{key: Count("pk", filter=condition) for key, condition in MODERATION_TABS.items()}
-    )
+    counts = _moderation_counts()
     reports = LocationReport.objects.filter(MODERATION_TABS[status]).select_related("reporter", "reviewed_by")
     if status in ("pending", "high"):
         ordering = [URGENCY_ORDER, "created_at" if sort == "oldest" else "-created_at"]
@@ -484,32 +510,40 @@ def admin_moderation_decide(request, pk, decision):
     report = get_object_or_404(
         LocationReport, pk=pk, verification_status="pending", cleanup_status="cleaned"
     )
+    fallback = reverse("apps.gamification:admin_moderation")
     form = ReportReviewForm(request.POST, decision=decision, report=report)
     if report.reporter_id == request.user.pk:
-        messages.error(request, "Kamu tidak dapat memverifikasi laporanmu sendiri.")
-    elif not form.is_valid():
-        messages.error(request, _first_form_error(form))
-    else:
-        fields = ["verification_status", "reviewed_at", "reviewed_by", "updated_at"]
-        if decision == "verify":
-            report.collected_weight_kg = form.cleaned_data["collected_weight_kg"]
-            fields.append("collected_weight_kg")
-        report.verification_status = "verified" if decision == "verify" else "rejected"
-        report.reviewed_at = timezone.now()
-        report.reviewed_by = request.user
-        report.save(update_fields=fields)
-        label = "diverifikasi" if decision == "verify" else "ditolak"
-        messages.success(request, f"Laporan LP-{report.pk} {label}.")
-    next_url = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        return redirect(next_url)
-    return redirect("apps.gamification:admin_moderation")
+        return _action_response(request, False, "Kamu tidak dapat memverifikasi laporanmu sendiri.", fallback, status=403)
+    if not form.is_valid():
+        return _action_response(request, False, _first_form_error(form), fallback)
+
+    fields = ["verification_status", "reviewed_at", "reviewed_by", "updated_at"]
+    if decision == "verify":
+        report.collected_weight_kg = form.cleaned_data["collected_weight_kg"]
+        fields.append("collected_weight_kg")
+    report.verification_status = "verified" if decision == "verify" else "rejected"
+    report.reviewed_at = timezone.now()
+    report.reviewed_by = request.user
+    report.save(update_fields=fields)
+    label = "diverifikasi" if decision == "verify" else "ditolak"
+    return _action_response(
+        request, True, f"Laporan LP-{report.pk} {label}.", fallback,
+        remove=True, counts=_moderation_counts(),
+    )
 
 USER_FILTERS = {
     "active": Q(is_active=True),
     "banned": Q(is_active=False),
 }
 USERS_PER_PAGE = 25
+
+def _user_counts():
+    return get_user_model().objects.aggregate(
+        total=Count("pk"),
+        active=Count("pk", filter=USER_FILTERS["active"]),
+        banned=Count("pk", filter=USER_FILTERS["banned"]),
+    )
+
 
 @staff_member_required
 def admin_users(request):
@@ -519,11 +553,7 @@ def admin_users(request):
         status = "all"
 
     users = get_user_model().objects.all()
-    counts = users.aggregate(
-        total=Count("pk"),
-        active=Count("pk", filter=USER_FILTERS["active"]),
-        banned=Count("pk", filter=USER_FILTERS["banned"]),
-    )
+    counts = _user_counts()
     if status != "all":
         users = users.filter(USER_FILTERS[status])
     if query:
@@ -545,23 +575,37 @@ def admin_users(request):
 @staff_member_required
 @require_POST
 def admin_user_toggle(request, pk):
-    target = get_object_or_404(get_user_model(), pk=pk)
+    target = get_object_or_404(
+        get_user_model().objects.annotate(
+            report_count=Count("location_reports", distinct=True),
+            event_count=Count("created_events", distinct=True),
+        ),
+        pk=pk,
+    )
     name = target.display_name or target.username
+    fallback = reverse("apps.gamification:admin_users")
     if target.pk == request.user.pk:
-        messages.error(request, "Kamu tidak dapat menonaktifkan akunmu sendiri.")
-    elif target.is_superuser or (target.is_staff and not request.user.is_superuser):
-        messages.error(request, f"Kamu tidak punya izin untuk mengubah status {name}.")
+        return _action_response(request, False, "Kamu tidak dapat menonaktifkan akunmu sendiri.", fallback, status=403)
+    if target.is_superuser or (target.is_staff and not request.user.is_superuser):
+        return _action_response(request, False, f"Kamu tidak punya izin untuk mengubah status {name}.", fallback, status=403)
+
+    target.is_active = not target.is_active
+    target.save(update_fields=["is_active"])
+    if target.is_active:
+        message = f"{name} sudah diaktifkan kembali."
     else:
-        target.is_active = not target.is_active
-        target.save(update_fields=["is_active"])
-        if target.is_active:
-            messages.success(request, f"{name} sudah diaktifkan kembali.")
-        else:
-            messages.success(request, f"{name} diblokir dan tidak bisa login lagi.")
-    next_url = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        return redirect(next_url)
-    return redirect("apps.gamification:admin_users")
+        message = f"{name} diblokir dan tidak bisa login lagi."
+    extra = {}
+    if _wants_json(request):
+        extra = {
+            "html": render_to_string(
+                "admin_user_row.html",
+                {"member": target, "next_url": _safe_next(request, fallback)},
+                request=request,
+            ),
+            "counts": _user_counts(),
+        }
+    return _action_response(request, True, message, fallback, **extra)
 
 
 CONTENT_KINDS = {
@@ -663,29 +707,29 @@ def admin_content_delete(request, kind, pk):
         raise Http404
     item = get_object_or_404(_content_queryset(kind), pk=pk)
     owner = item.user
+    fallback = f"{reverse('apps.gamification:admin_content')}?type={kind}"
     form = ContentDeleteForm(request.POST, reasons=DELETE_REASONS)
     if not _can_moderate(request.user, owner):
-        messages.error(request, "Kamu tidak punya izin menghapus konten milik admin lain.")
-    elif not form.is_valid():
-        messages.error(request, _first_form_error(form))
-    else:
-        reason = DELETE_REASONS[form.cleaned_data["reason"]]
-        snippet = _content_row(kind, item)["text"]
-        if len(snippet) > 60:
-            snippet = snippet[:57] + "..."
-        item.delete()
-        if owner.pk != request.user.pk:
-            Notification.objects.create(
-                recipient=owner,
-                category="system",
-                title="Konten Dihapus",
-                message=f"{CONTENT_KINDS[kind]} kamu \"{snippet}\" dihapus admin karena {reason}.",
-            )
-        messages.success(request, f"{CONTENT_KINDS[kind]} \"{snippet}\" dihapus.")
-    next_url = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        return redirect(next_url)
-    return redirect(f"{reverse('apps.gamification:admin_content')}?type={kind}")
+        return _action_response(request, False, "Kamu tidak punya izin menghapus konten milik admin lain.", fallback, status=403)
+    if not form.is_valid():
+        return _action_response(request, False, _first_form_error(form), fallback)
+
+    reason = DELETE_REASONS[form.cleaned_data["reason"]]
+    snippet = _content_row(kind, item)["text"]
+    if len(snippet) > 60:
+        snippet = snippet[:57] + "..."
+    item.delete()
+    if owner.pk != request.user.pk:
+        Notification.objects.create(
+            recipient=owner,
+            category="system",
+            title="Konten Dihapus",
+            message=f"{CONTENT_KINDS[kind]} kamu \"{snippet}\" dihapus admin karena {reason}.",
+        )
+    return _action_response(
+        request, True, f"{CONTENT_KINDS[kind]} \"{snippet}\" dihapus.", fallback,
+        remove=True, counts={key: _content_queryset(key).count() for key in CONTENT_KINDS},
+    )
 
 
 INVITE_LIMIT = 20
@@ -715,30 +759,29 @@ def event_invite(request, pk):
     )
 
     if request.method == "POST":
+        fallback = reverse("apps.gamification:event_invite", args=[event.pk])
         form = EventInviteForm(request.POST, candidates=candidate_ids, invited=invited, limit=INVITE_LIMIT)
         if closed:
-            messages.error(request, "Event ini sudah dimulai atau lewat, jadi tidak bisa mengajak teman lagi.")
-        elif not spots_left:
-            messages.error(request, "Kuota event sudah penuh.")
-        elif not form.is_valid():
-            messages.error(request, _first_form_error(form))
-        else:
-            chosen = form.cleaned_data["friends"]
-            when = ""
-            if event.event_date:
-                start = timezone.localtime(event.event_date)
-                when = f" pada {start:%d/%m/%Y} pukul {start:%H:%M}"
-            message = f"{user.display_name or user.username} mengajakmu ikut event {event.title}{when}."
-            Notification.objects.bulk_create([
-                Notification(recipient_id=friend_id, category="event", title=INVITE_TITLE, message=message, url=event_url)
-                for friend_id in chosen
-                if notification_preference_enabled(
-                    get_user_model().objects.get(pk=friend_id),
-                    "notify_event_activity",
-                )
-            ])
-            messages.success(request, f"Ajakan terkirim ke {len(chosen)} teman.")
-        return redirect("apps.gamification:event_invite", pk=event.pk)
+            return _action_response(request, False, "Event ini sudah dimulai atau lewat, jadi tidak bisa mengajak teman lagi.", fallback)
+        if not spots_left:
+            return _action_response(request, False, "Kuota event sudah penuh.", fallback)
+        if not form.is_valid():
+            return _action_response(request, False, _first_form_error(form), fallback)
+
+        chosen = form.cleaned_data["friends"]
+        when = ""
+        if event.event_date:
+            start = timezone.localtime(event.event_date)
+            when = f" pada {start:%d/%m/%Y} pukul {start:%H:%M}"
+        message = f"{user.display_name or user.username} mengajakmu ikut event {event.title}{when}."
+        Notification.objects.bulk_create([
+            Notification(recipient=friend, category="event", title=INVITE_TITLE, message=message, url=event_url)
+            for friend in get_user_model().objects.filter(pk__in=chosen)
+            if notification_preference_enabled(friend, "notify_event_activity")
+        ])
+        return _action_response(
+            request, True, f"Ajakan terkirim ke {len(chosen)} teman.", fallback, invited=chosen,
+        )
 
     friends = [
         {

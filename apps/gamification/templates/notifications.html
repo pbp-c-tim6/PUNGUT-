@@ -1,7 +1,9 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Pungut - Notifikasi{% endblock %}
 {% block body_class %}lb-body{% endblock %}
+{% block extra_head %}<script src="{% static 'gamification/js/ajax-actions.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <div class="lb-page">
@@ -11,7 +13,7 @@
       <p>Pembaruan dari event, laporan, dan komunitas kamu.</p>
     </div>
     {% if unread_count %}
-    <form method="post" action="{% url 'apps.gamification:notifications_mark_all' %}">
+    <form method="post" action="{% url 'apps.gamification:notifications_mark_all' %}" data-ajax>
       {% csrf_token %}
       <button class="nt-mark-all" type="submit">Tandai semua dibaca</button>
     </form>
@@ -21,7 +23,7 @@
   <section class="lb-card lb-filters">
     <div class="lb-chips" aria-label="Filter notifikasi">
       <a class="lb-chip{% if selected == 'all' %} is-active{% endif %}" href="?filter=all">Semua</a>
-      <a class="lb-chip{% if selected == 'unread' %} is-active{% endif %}" href="?filter=unread">Belum dibaca{% if unread_count %} {{ unread_count }}{% endif %}</a>
+      <a class="lb-chip{% if selected == 'unread' %} is-active{% endif %}" href="?filter=unread">Belum dibaca <span data-count="unread">{% if unread_count %}{{ unread_count }}{% endif %}</span></a>
       <a class="lb-chip{% if selected == 'event' %} is-active{% endif %}" href="?filter=event">Event</a>
       <a class="lb-chip{% if selected == 'report' %} is-active{% endif %}" href="?filter=report">Laporan</a>
       <a class="lb-chip{% if selected == 'community' %} is-active{% endif %}" href="?filter=community">Komunitas</a>
