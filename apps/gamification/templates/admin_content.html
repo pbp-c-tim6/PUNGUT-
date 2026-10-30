@@ -11,7 +11,7 @@
 <section class="lb-card lb-filters">
   <div class="lb-chips" aria-label="Jenis konten">
     {% for item in kinds %}
-    <a class="lb-chip{% if kind == item.key %} is-active{% endif %}" href="?type={{ item.key }}&q={{ query|urlencode }}">{{ item.label }} {{ item.count }}</a>
+    <a class="lb-chip{% if kind == item.key %} is-active{% endif %}" href="?type={{ item.key }}&q={{ query|urlencode }}">{{ item.label }} <span data-count="{{ item.key }}">{{ item.count }}</span></a>
     {% endfor %}
   </div>
   <form class="ad-search" method="get" role="search">
@@ -36,7 +36,7 @@
       </thead>
       <tbody>
         {% for row in rows %}
-        <tr>
+        <tr data-ajax-item>
           <td class="ad-content-cell">
             <a class="ad-content-text" href="{{ row.url }}">{{ row.text|truncatechars:140 }}</a>
             <span class="ad-muted">{% if row.detail %}{{ row.detail|truncatechars:90 }} · {% endif %}di {{ row.where }}</span>
@@ -48,7 +48,7 @@
           <td class="ad-muted">{{ row.created_at|date:"j M Y, H:i" }}</td>
           <td>
             {% if row.can_delete %}
-            <form class="ad-content-action" method="post" action="{% url 'apps.gamification:admin_content_delete' kind row.pk %}" onsubmit="return confirm('Hapus konten ini? Tindakan ini tidak bisa dibatalkan.');">
+            <form class="ad-content-action" method="post" action="{% url 'apps.gamification:admin_content_delete' kind row.pk %}" data-ajax onsubmit="return confirm('Hapus konten ini? Tindakan ini tidak bisa dibatalkan.');">
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <label class="nt-sr" for="reason-{{ row.pk }}">Alasan</label>

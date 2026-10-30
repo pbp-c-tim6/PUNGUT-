@@ -11,10 +11,10 @@
 
 <section class="lb-card lb-filters">
   <div class="lb-chips" aria-label="Status laporan">
-    <a class="lb-chip{% if status == 'pending' %} is-active{% endif %}" href="?status=pending&sort={{ sort }}">Pending {{ counts.pending }}</a>
-    <a class="lb-chip{% if status == 'high' %} is-active{% endif %}" href="?status=high&sort={{ sort }}">High priority {{ counts.high }}</a>
-    <a class="lb-chip{% if status == 'rejected' %} is-active{% endif %}" href="?status=rejected&sort={{ sort }}">Ditolak {{ counts.rejected }}</a>
-    <a class="lb-chip{% if status == 'resolved' %} is-active{% endif %}" href="?status=resolved&sort={{ sort }}">Resolved {{ counts.resolved }}</a>
+    <a class="lb-chip{% if status == 'pending' %} is-active{% endif %}" href="?status=pending&sort={{ sort }}">Pending <span data-count="pending">{{ counts.pending }}</span></a>
+    <a class="lb-chip{% if status == 'high' %} is-active{% endif %}" href="?status=high&sort={{ sort }}">High priority <span data-count="high">{{ counts.high }}</span></a>
+    <a class="lb-chip{% if status == 'rejected' %} is-active{% endif %}" href="?status=rejected&sort={{ sort }}">Ditolak <span data-count="rejected">{{ counts.rejected }}</span></a>
+    <a class="lb-chip{% if status == 'resolved' %} is-active{% endif %}" href="?status=resolved&sort={{ sort }}">Resolved <span data-count="resolved">{{ counts.resolved }}</span></a>
   </div>
   <a class="ad-btn-outline" href="?status={{ status }}&sort={% if sort == 'oldest' %}newest{% else %}oldest{% endif %}">
     {% if sort == 'oldest' %}Oldest first{% else %}Newest first{% endif %}
@@ -22,9 +22,9 @@
 </section>
 
 <div class="ad-mod-layout">
-  <div class="ad-mod-list">
+  <div class="ad-mod-list" data-ajax-list data-empty="Tidak ada laporan di kategori ini.">
     {% for report in reports %}
-    <article class="lb-card ad-mod-card" id="lp-{{ report.pk }}">
+    <article class="lb-card ad-mod-card" id="lp-{{ report.pk }}" data-ajax-item>
       <div class="ad-mod-top">
         <div class="ad-mod-tags">
           <span class="ad-tag">{{ report.get_category_display }}</span>
@@ -44,12 +44,12 @@
         <a class="ad-btn-outline" href="{% url 'events:report_detail' report.pk %}">Open context</a>
         {% if is_queue %}
         <div class="ad-mod-decide">
-          <form method="post" action="{% url 'apps.gamification:admin_moderation_decide' report.pk 'reject' %}">
+          <form method="post" action="{% url 'apps.gamification:admin_moderation_decide' report.pk 'reject' %}" data-ajax>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button class="ad-btn-outline" type="submit">Tolak</button>
           </form>
-          <form class="ad-verify-form" method="post" action="{% url 'apps.gamification:admin_moderation_decide' report.pk 'verify' %}">
+          <form class="ad-verify-form" method="post" action="{% url 'apps.gamification:admin_moderation_decide' report.pk 'verify' %}" data-ajax>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <label class="nt-sr" for="kg-{{ report.pk }}">Berat sampah (kg)</label>

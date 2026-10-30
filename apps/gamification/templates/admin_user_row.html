@@ -1,0 +1,30 @@
+<tr data-ajax-item>
+  <td>
+    <span class="lb-member">
+      <span class="lb-avatar lb-avatar-sm">{{ member.username|slice:":2"|upper }}</span>
+      <span>
+        <strong>{{ member.display_name|default:member.username }}</strong><br>
+        <span class="ad-muted">@{{ member.username }}{% if member.is_superuser %} · superuser{% elif member.is_staff %} · staff{% endif %}</span>
+      </span>
+    </span>
+  </td>
+  <td class="ad-muted">{{ member.date_joined|date:"j M Y" }}</td>
+  <td>{{ member.report_count }}</td>
+  <td>{{ member.event_count }}</td>
+  <td>
+    {% if member.is_active %}<span class="ad-tag">Aktif</span>{% else %}<span class="ad-tag ad-tag-banned">Diblokir</span>{% endif %}
+  </td>
+  <td>
+    {% if member.pk != user.pk and not member.is_superuser %}{% if user.is_superuser or not member.is_staff %}
+    <form method="post" action="{% url 'apps.gamification:admin_user_toggle' member.pk %}" data-ajax>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      {% if member.is_active %}
+      <button class="ad-btn-outline ad-btn-danger" type="submit">Ban</button>
+      {% else %}
+      <button class="ad-btn-outline" type="submit">Unban</button>
+      {% endif %}
+    </form>
+    {% endif %}{% endif %}
+  </td>
+</tr>

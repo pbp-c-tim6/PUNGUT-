@@ -1,7 +1,9 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Pungut - Ajak Teman{% endblock %}
 {% block body_class %}lb-body{% endblock %}
+{% block extra_head %}<script src="{% static 'gamification/js/ajax-actions.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <div class="lb-page">
@@ -28,7 +30,7 @@
 
   <section class="lb-card">
     {% if friends %}
-    <form method="post">
+    <form method="post" data-ajax>
       {% csrf_token %}
       <div class="lb-section-head">
         <h2>Pilih teman</h2>
