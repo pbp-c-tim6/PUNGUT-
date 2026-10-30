@@ -1,0 +1,68 @@
+
+  <div
+    class="profile-modal"
+    data-banner-modal
+    hidden
+    aria-labelledby="banner-modal-title"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="profile-modal-backdrop" data-close-banner-modal></div>
+
+    <section class="profile-modal-card">
+      <button
+        type="button"
+        class="profile-modal-close"
+        data-close-banner-modal
+        aria-label="Tutup"
+      >
+        ×
+      </button>
+
+      <h2 id="banner-modal-title">Ubah banner profil</h2>
+      <p>Pilih gambar baru atau gunakan banner default PUNGUT.</p>
+
+      <form
+        method="post"
+        action="{% url 'apps.accounts:edit_profile' %}"
+        enctype="multipart/form-data"
+      >
+        {% csrf_token %}
+
+        <label class="profile-banner-upload">
+          <span>Upload gambar</span>
+          <small>JPG atau PNG · maks 5 MB</small>
+          <input
+            type="file"
+            name="banner"
+            accept="image/jpeg,image/png"
+          >
+        </label>
+
+        <input
+          type="hidden"
+          name="use_default_banner"
+          value="0"
+          data-banner-default-input
+        >
+
+        <div class="profile-modal-actions">
+          <button
+            type="submit"
+            class="profile-save"
+            data-banner-upload-submit
+          >
+            Simpan gambar
+          </button>
+
+          <button
+            type="submit"
+            class="profile-cancel"
+            data-use-default-banner
+          >
+            Gunakan banner default
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>

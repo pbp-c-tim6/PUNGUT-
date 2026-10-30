@@ -23,6 +23,25 @@ def validate_profile_picture(upload):
         raise ValidationError("Pilih foto profil JPG atau PNG yang valid.")
 
 
+def validate_banner(upload):
+    if upload.size > 5 * 1024 * 1024:
+        raise ValidationError("Banner maksimal berukuran 5 MB.")
+
+    extension = Path(upload.name).suffix.lower()
+    position = upload.tell() if hasattr(upload, "tell") else None
+    header = upload.read(8)
+    if hasattr(upload, "seek"):
+        upload.seek(position or 0)
+
+    valid = (
+        extension in {".jpg", ".jpeg"} and header.startswith(b"\xff\xd8\xff")
+    ) or (
+        extension == ".png" and header.startswith(b"\x89PNG\r\n\x1a\n")
+    )
+    if not valid:
+        raise ValidationError("Pilih banner JPG atau PNG yang valid.")
+
+
 class User(AbstractUser):
     """
     Custom user model for the cleanup platform.
@@ -52,6 +71,13 @@ class User(AbstractUser):
         blank=True,
         null=True,
         validators=[validate_profile_picture],
+    )
+
+    banner = models.FileField(
+        upload_to="banners/",
+        blank=True,
+        null=True,
+        validators=[validate_banner],
     )
 
     neighborhood = models.CharField( #please change name and logic later
