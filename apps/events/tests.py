@@ -22,7 +22,7 @@ class EventModelAndViewTests(TestCase):
             location_name='Pantai Kuta',
             latitude='-8.712',
             longitude='115.170',
-            event_date='2026-10-05T09:00:00Z',
+            event_date=timezone.now() + timedelta(days=3),
             quota=20,
         )
 
@@ -33,6 +33,7 @@ class EventModelAndViewTests(TestCase):
     def test_event_list_page_returns_200(self):
         response = self.client.get(reverse('events:event_list'))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.event.title)
 
     def test_event_detail_page_returns_200(self):
         response = self.client.get(
