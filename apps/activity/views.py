@@ -249,16 +249,14 @@ def activity_like(request, pk):
 
 @require_POST
 def activity_share(request, pk):
-    updated_count = ActivityLog.objects.filter(pk=pk).update(share_count=F('share_count') + 1)
-    
-    if not updated_count:
-        return JsonResponse({'error': 'Activity not found'}, status=404)
-
-    activity = ActivityLog.objects.only('share_count').get(pk=pk)
+    activity = get_object_or_404(ActivityLog, pk=pk)
+    session_key = f'share_count_activity_{pk}'
+    current_shares = request.session.get(session_key, 0) + 1
+    request.session[session_key] = current_shares
 
     return JsonResponse({
         'success': True,
-        'share_count': activity.share_count,
+        'share_count': current_shares,
     })
 @login_required
 @require_POST
