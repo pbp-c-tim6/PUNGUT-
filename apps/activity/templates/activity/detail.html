@@ -424,6 +424,17 @@
   </div>
 </section>
 
+<dialog class="event-confirm-dialog" id="delete-activity-modal" aria-labelledby="delete-activity-title" aria-describedby="delete-activity-desc">
+  <div class="event-confirm-content">
+    <h2 id="delete-activity-title">Hapus Aktivitas?</h2>
+    <p id="delete-activity-desc">Apakah kamu yakin ingin menghapus aktivitas ini?</p>
+    <div class="event-confirm-actions">
+      <button class="event-btn secondary" type="button" id="cancel-delete-post-btn">Kembali</button>
+      <button class="event-btn danger" type="button" id="confirm-delete-post-btn">Ya, Hapus</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
   function getCookie(name) {
     let cookieValue = null;
@@ -591,24 +602,51 @@
     });
   });
 
-  function deletePost(buttonElem) {
-    if (!confirm("Apakah kamu yakin ingin menghapus aktivitas ini?")) return;
+  let deletePostUrl = null;
+  const deleteModal = document.getElementById("delete-activity-modal");
+  const cancelDeleteBtn = document.getElementById("cancel-delete-post-btn");
+  const confirmDeleteBtn = document.getElementById("confirm-delete-post-btn");
 
-    const url = buttonElem.dataset.url;
-    fetch(url, {
-      method: "POST",
-      headers: {
-        "X-CSRFToken": getCookie("csrftoken"),
-        "X-Requested-With": "XMLHttpRequest",
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.status === "deleted") {
-          window.location.href = "{% url 'apps.activity:feed' %}";
-        }
+  function deletePost(buttonElem) {
+    deletePostUrl = buttonElem.dataset.url;
+    if (deleteModal) {
+      deleteModal.showModal();
+    }
+  }
+
+  if (cancelDeleteBtn && deleteModal) {
+    cancelDeleteBtn.addEventListener("click", () => {
+      deleteModal.close();
+    });
+  }
+
+  if (deleteModal) {
+    deleteModal.addEventListener("click", (e) => {
+      if (e.target === deleteModal) {
+        deleteModal.close();
+      }
+    });
+  }
+
+  if (confirmDeleteBtn && deleteModal) {
+    confirmDeleteBtn.addEventListener("click", () => {
+      if (!deletePostUrl) return;
+      deleteModal.close();
+      fetch(deletePostUrl, {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": getCookie("csrftoken"),
+          "X-Requested-With": "XMLHttpRequest",
+        },
       })
-      .catch((err) => console.error(err));
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.status === "deleted") {
+            window.location.href = "{% url 'apps.activity:feed' %}";
+          }
+        })
+        .catch((err) => console.error(err));
+    });
   }
 
   function deleteComment(buttonElem) {

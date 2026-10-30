@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Activity Feed - PUNGUT{% endblock %}
 {% block body_class %}pungut-page{% endblock %}
@@ -73,42 +74,199 @@
       </article>
       {% empty %}
       <div class="activity-empty">
-        <h2>Belum ada aktivitas</h2>
-        <p>Jadilah relawan pertama yang membagikan cerita clean-up di komunitas.</p>
+        {% if has_active_filters %}
+          <h2>Tidak ada aktivitas yang sesuai</h2>
+          <p>Coba sesuaikan atau atur ulang filter untuk melihat lebih banyak aktivitas komunitas.</p>
+          <a class="activity-btn-reset" href="{% url 'apps.activity:feed' %}">Atur Ulang Filter</a>
+        {% else %}
+          <h2>Belum ada aktivitas</h2>
+          <p>Jadilah relawan pertama yang membagikan cerita clean-up di komunitas.</p>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
     <aside class="activity-sidebar">
-      <div class="activity-sidebar-card">
-        <h3>Filter & Eksplorasi</h3>
-        <p>placeholder</p>
+      <div class="activity-sidebar-card activity-filter-card">
+        <div class="activity-filter-header">
+          <h3>Filter & Eksplorasi</h3>
+          {% if has_active_filters %}
+            <a href="{% url 'apps.activity:feed' %}" class="activity-filter-reset-link">Reset</a>
+          {% endif %}
+        </div>
+        <form method="get" action="{% url 'apps.activity:feed' %}" class="activity-filter-form">
+          <div class="activity-filter-group">
+            <label for="filter-scope">Jangkauan Komunitas</label>
+            <select id="filter-scope" name="scope">
+              <option value="all"{% if current_scope == 'all' %} selected{% endif %}>Semua Aktivitas</option>
+              {% if user.is_authenticated %}
+                <option value="following"{% if current_scope == 'following' %} selected{% endif %}>Hanya yang Diikuti</option>
+              {% endif %}
+            </select>
+          </div>
+
+          <div class="activity-filter-group">
+            <label for="filter-sort-input">Urutkan Berdasarkan</label>
+            <div class="custom-select-container" id="sort-custom-select">
+              <input type="hidden" name="sort" id="filter-sort-input" value="{{ current_sort }}">
+              <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="custom-select-selected">
+                  {% if current_sort == 'created_asc' %}
+                    <img src="{% static 'images/icon_oldest.svg' %}" alt="" class="custom-select-icon">
+                    <span>Terlama</span>
+                  {% elif current_sort == 'likes_desc' %}
+                    <img src="{% static 'images/icon_mostLiked.svg' %}" alt="" class="custom-select-icon">
+                    <span>Suka terbanyak</span>
+                  {% elif current_sort == 'views_desc' %}
+                    <img src="{% static 'images/icon_mostViewed.svg' %}" alt="" class="custom-select-icon">
+                    <span>Dilihat terbanyak</span>
+                  {% else %}
+                    <img src="{% static 'images/icon_newest.svg' %}" alt="" class="custom-select-icon">
+                    <span>Terbaru</span>
+                  {% endif %}
+                </span>
+                <svg class="custom-select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="custom-select-menu" role="listbox">
+                <div class="custom-select-option{% if current_sort == 'created_desc' %} is-active{% endif %}" data-value="created_desc" role="option">
+                  <img src="{% static 'images/icon_newest.svg' %}" alt="" class="custom-select-icon">
+                  <span>Terbaru</span>
+                </div>
+                <div class="custom-select-option{% if current_sort == 'created_asc' %} is-active{% endif %}" data-value="created_asc" role="option">
+                  <img src="{% static 'images/icon_oldest.svg' %}" alt="" class="custom-select-icon">
+                  <span>Terlama</span>
+                </div>
+                <div class="custom-select-option{% if current_sort == 'likes_desc' %} is-active{% endif %}" data-value="likes_desc" role="option">
+                  <img src="{% static 'images/icon_mostLiked.svg' %}" alt="" class="custom-select-icon">
+                  <span>Suka terbanyak</span>
+                </div>
+                <div class="custom-select-option{% if current_sort == 'views_desc' %} is-active{% endif %}" data-value="views_desc" role="option">
+                  <img src="{% static 'images/icon_mostViewed.svg' %}" alt="" class="custom-select-icon">
+                  <span>Dilihat terbanyak</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="activity-filter-group">
+            <label>Opsi Tambahan</label>
+            <label class="activity-filter-checkbox">
+              <input type="checkbox" name="has_photo" value="1"{% if current_has_photo %} checked{% endif %}>
+              <span>Hanya yang memiliki foto</span>
+            </label>
+            <label class="activity-filter-checkbox">
+              <input type="checkbox" name="min_likes" value="1"{% if current_min_likes %} checked{% endif %}>
+              <span>Minimal memiliki 1 suka</span>
+            </label>
+          </div>
+
+          <div class="activity-filter-actions">
+            <button type="submit" class="activity-btn-apply">Terapkan Filter</button>
+            {% if has_active_filters %}
+              <a href="{% url 'apps.activity:feed' %}" class="activity-btn-clear">Atur Ulang Filter</a>
+            {% endif %}
+          </div>
+        </form>
       </div>
     </aside>
   </div>
 </section>
 
-<script>
-  function deleteActivity(buttonElem) {
-    if (!confirm("Apakah kamu yakin ingin menghapus aktivitas ini?")) return;
+<dialog class="event-confirm-dialog" id="delete-activity-modal" aria-labelledby="delete-activity-title" aria-describedby="delete-activity-desc">
+  <div class="event-confirm-content">
+    <h2 id="delete-activity-title">Hapus Aktivitas?</h2>
+    <p id="delete-activity-desc">Apakah kamu yakin ingin menghapus aktivitas ini?</p>
+    <div class="event-confirm-actions">
+      <button class="event-btn secondary" type="button" id="cancel-delete-activity-btn">Kembali</button>
+      <button class="event-btn danger" type="button" id="confirm-delete-activity-btn">Ya, Hapus</button>
+    </div>
+  </div>
+</dialog>
 
-    const url = buttonElem.dataset.url;
-    fetch(url, {
-      method: "POST",
-      headers: {
-        "X-CSRFToken": "{{ csrf_token }}",
-        "X-Requested-With": "XMLHttpRequest",
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.status === "deleted") {
-          const card = buttonElem.closest(".activity-card");
-          if (card) {
-            card.remove();
-          }
-        }
-      })
-      .catch((err) => console.error(err));
+<script>
+  let activityToDeleteUrl = null;
+  let activityToDeleteCard = null;
+  const deleteModal = document.getElementById("delete-activity-modal");
+  const cancelDeleteBtn = document.getElementById("cancel-delete-activity-btn");
+  const confirmDeleteBtn = document.getElementById("confirm-delete-activity-btn");
+
+  function deleteActivity(buttonElem) {
+    activityToDeleteUrl = buttonElem.dataset.url;
+    activityToDeleteCard = buttonElem.closest(".activity-card");
+    if (deleteModal) {
+      deleteModal.showModal();
+    }
   }
+
+  if (cancelDeleteBtn && deleteModal) {
+    cancelDeleteBtn.addEventListener("click", () => {
+      deleteModal.close();
+    });
+  }
+
+  if (deleteModal) {
+    deleteModal.addEventListener("click", (e) => {
+      if (e.target === deleteModal) {
+        deleteModal.close();
+      }
+    });
+  }
+
+  if (confirmDeleteBtn && deleteModal) {
+    confirmDeleteBtn.addEventListener("click", () => {
+      if (!activityToDeleteUrl) return;
+      deleteModal.close();
+      fetch(activityToDeleteUrl, {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": "{{ csrf_token }}",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.status === "deleted" && activityToDeleteCard) {
+            activityToDeleteCard.remove();
+          }
+        })
+        .catch((err) => console.error(err));
+    });
+  }
+
+  (() => {
+    const container = document.getElementById("sort-custom-select");
+    if (!container) return;
+
+    const trigger = container.querySelector(".custom-select-trigger");
+    const selectedSpan = container.querySelector(".custom-select-selected");
+    const input = container.querySelector("#filter-sort-input");
+    const options = container.querySelectorAll(".custom-select-option");
+
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = container.classList.toggle("is-open");
+      trigger.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    options.forEach((option) => {
+      option.addEventListener("click", () => {
+        const val = option.dataset.value;
+        input.value = val;
+        selectedSpan.innerHTML = option.innerHTML;
+        options.forEach((opt) => opt.classList.remove("is-active"));
+        option.classList.add("is-active");
+        container.classList.remove("is-open");
+        trigger.setAttribute("aria-expanded", "false");
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!container.contains(e.target)) {
+        container.classList.remove("is-open");
+        trigger.setAttribute("aria-expanded", "false");
+      }
+    });
+  })();
 </script>
 {% endblock %}
