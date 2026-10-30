@@ -150,3 +150,52 @@
     max-height: 16rem;
   }
 }
+
+.activity-page-container {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.activity-form h2 {
+  margin: 0 0 1rem;
+  font-family: Georgia, serif;
+  font-size: 1.35rem;
+  color: var(--p-green, #172b16);
+  font-weight: 700;
+}
+
+.activity-field label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #647452;
+}
+
+.activity-field input,
+.activity-field textarea {
+  width: 100%;
+  border: 1px solid #cdddc9;
+  background: #fafcf9;
+  border-radius: 10px;
+  padding: 0.72rem 0.8rem;
+  color: var(--p-ink, #222);
+  font: inherit;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+}
+
+.activity-field input::placeholder,
+.activity-field textarea::placeholder {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.92rem;
+  color: #92a790;
+}
+
+.activity-field small {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.82rem;
+  color: #748a73;
+}

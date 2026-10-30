@@ -2,6 +2,8 @@
 {% load static %}
 
 {% block title %}Buat Aktivitas - PUNGUT{% endblock %}
+{% block body_class %}pungut-page{% endblock %}
+{% block main_class %}pungut-main{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'activity/css/activity_upload.css' %}">
@@ -9,11 +11,12 @@
 {% endblock %}
 
 {% block content %}
-<section class="activity-page-container">
-  <header class="activity-panel activity-form-heading">
-    <p class="activity-eyebrow">BAGIKAN KONTRIBUSIMU</p>
-    <h1>Buat Aktivitas Clean-Up</h1>
-    <p class="activity-intro">Catat kegiatanmu dan ceritakan aksi nyata yang kamu lakukan untuk lingkungan.</p>
+<section class="activity-page-container" style="max-width: 860px; margin: 0 auto;">
+  <header class="event-hero create-heading">
+    <div>
+      <h1>Buat Aktivitas Clean-Up</h1>
+      <p>Catat kegiatanmu dan ceritakan aksi nyata yang kamu lakukan untuk lingkungan.</p>
+    </div>
   </header>
 
   {% if event %}
@@ -30,14 +33,14 @@
   <form
     method="post"
     enctype="multipart/form-data"
-    class="activity-panel activity-form post-card"
+    class="create-card activity-panel activity-form post-card"
   >
     {% csrf_token %}
     <h2>Detail aktivitas</h2>
 
     {% for field in form %}
       {% if field.name == 'photo_file' %}
-        <div class="activity-field activity-photo-field">
+        <div class="form-field activity-field activity-photo-field">
           <label for="{{ field.id_for_label }}">Foto Kegiatan</label>
           {{ field }}
           <label
@@ -83,7 +86,7 @@
           {% endfor %}
         </div>
       {% else %}
-        <div class="activity-field">
+        <div class="form-field activity-field">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
           {% if field.help_text %}
