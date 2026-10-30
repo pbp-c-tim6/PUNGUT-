@@ -872,7 +872,7 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 .public-profile-page { background: #f7f8f6; color: #293d2d; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; }
 .public-profile-main { width: auto; max-width: none; padding: 16px 36px 35px; }
 .public-profile-hero, .public-profile-content { border: 1px solid #dfe5df; border-radius: 12px; background: #fff; overflow: hidden; }
-.public-profile-cover { height: 148px; background: linear-gradient(90deg, rgb(29 66 35 / 70%), rgb(75 119 74 / 28%)), url("https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1600&q=80") center 48% / cover; }
+.public-profile-cover { position: relative; height: 148px;background: linear-gradient(90deg, rgb(29 66 35 / 70%), rgb(75 119 74 / 28%)), var(--profile-banner-image, url("https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1600&q=80")) center 48% / cover; }
 .public-profile-summary { display: flex; align-items: center; min-height: 96px; padding: 0 22px; }
 .public-profile-avatar { display: grid; flex: 0 0 61px; width: 61px; height: 61px; place-items: center; overflow: hidden; margin-right: 16px; border: 1px solid #a9d8bd; border-radius: 50%; background: #9cdbc4; color: #2f5c3a; font-size: 14px; font-weight: 700; }
 .public-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -919,6 +919,26 @@ textarea.profile-input { min-height: 74px; padding-top: 9px; resize: vertical; }
 .profile-empty-panel, .profile-about-panel { padding: 24px 12px; border: 1px solid #dfe5df; border-radius: 10px; }
 .profile-empty-panel { text-align: center; }
 .profile-about-panel p { white-space: pre-line; line-height: 1.6; }
+.public-profile-banner-button { position: absolute; right: 16px; bottom: 14px; padding: 8px 12px; border: 1px solid rgb(255 255 255 / 65%); border-radius: 8px; background: rgb(25 57 31 / 78%); color: #fff; cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
+.public-profile-banner-button:hover { background: rgb(25 57 31 / 92%); }
+.profile-modal[hidden] { display: none; }
+.profile-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; }
+.profile-modal-backdrop { position: absolute; inset: 0; background: rgb(20 35 23 / 48%); }
+.profile-modal-card { position: relative; z-index: 1; width: min(100%, 430px); padding: 24px; border: 1px solid #dfe5df; border-radius: 14px; background: #fff; box-shadow: 0 20px 50px rgb(22 43 26 / 20%); }
+.profile-modal-card h2 { margin: 0 0 6px; color: #283b2c; font-size: 16px; }
+.profile-modal-card p { margin: 0 0 18px; color: #829287; font-size: 11px; }
+.profile-modal-close { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: #718273; cursor: pointer; font-size: 22px; }
+.profile-banner-upload { display: grid; gap: 5px; padding: 18px; border: 1px dashed #b9cdbb; border-radius: 10px; background: #f7faf7; color: #466348; cursor: pointer; font-size: 12px; font-weight: 700; }
+.profile-banner-upload small { color: #8c9d8e; font-size: 10px; font-weight: 400; }
+.profile-banner-upload input { width: 100%; margin-top: 6px; font: inherit; font-size: 10px; }
+.profile-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+@media (max-width: 600px) {
+    .public-profile-banner-button { right: 10px; bottom: 10px; }
+    .profile-modal-card { padding: 20px; }
+    .profile-modal-actions { flex-direction: column; }
+    .profile-modal-actions button { width: 100%; }
+}
 .follow-modal[hidden] { display: none; }
 .follow-modal { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; }
 .follow-modal-backdrop { position: absolute; inset: 0; background: rgb(25 42 28 / 45%); }
