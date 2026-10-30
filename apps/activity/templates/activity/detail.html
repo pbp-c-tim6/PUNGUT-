@@ -20,7 +20,7 @@
         <div class="post-author-info">
           {% if activity.user_id %}
             <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="activity-avatar-link">
-              <span class="avatar">
+              <span class="activity-avatar">
                 {% if activity.user.profile_picture %}
                 <img
                   src="{{ activity.user.profile_picture.url }}"
@@ -38,7 +38,7 @@
               </span>
             </div>
           {% else %}
-            <span class="avatar">
+            <span class="activity-avatar">
               {{ activity.user.username|default:"U"|first|upper }}
             </span>
             <div>
