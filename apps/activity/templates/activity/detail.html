@@ -55,13 +55,13 @@
       </header>
 
       {% if activity.event_id %}
-      <p class="post-meta">
-        Event:
-        <a href="{% url 'events:event_detail' activity.event_id %}"
-          >{{ activity.event.title }}</a
-        >
-        · Verifikasi: {{ activity.get_verification_status_display }}
-      </p>
+      <div style="margin: 0.5rem 0 0.85rem 0; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <a class="activity-event-tag" href="{% url 'events:event_detail' activity.event_id %}" style="margin-top: 0; margin-bottom: 0;" title="{{ activity.event.title }}">
+          <img src="{% static 'images/icon_event.svg' %}" alt="" class="activity-event-icon">
+          <span class="activity-event-text" title="{{ activity.event.title }}">Bagian dari: <strong>{{ activity.event.title }}</strong></span>
+        </a>
+        <span class="post-meta" style="margin: 0;">Status verifikasi: {{ activity.get_verification_status_display }}</span>
+      </div>
       {% endif %}
 
       <h1 class="post-title">{{ activity.title }}</h1>
@@ -141,7 +141,7 @@
             <img src="{% static 'images/icon_share.svg' %}" alt="Bagikan" />
           </button>
         </div>
-        {% if user == activity.user or user.is_superuser %}
+        {% if user.is_superuser or user == activity.user and activity.verification_status != 'verified' %}
         <button
           type="button"
           class="btn-delete-post"
@@ -152,6 +152,10 @@
         >
           <img src="{% static 'images/trash_bin.svg' %}" alt="Hapus" />
         </button>
+        {% elif user == activity.user and activity.verification_status == 'verified' %}
+        <span class="btn-delete-post is-locked" title="Aktivitas terverifikasi tidak dapat dihapus untuk menjaga integritas poin dan leaderboard." style="opacity: 0.45; cursor: not-allowed; display: inline-flex; align-items: center; justify-content: center;">
+          <img src="{% static 'images/trash_bin.svg' %}" alt="Terkunci" style="filter: grayscale(1);" />
+        </span>
         {% endif %}
       </div>
     </article>
@@ -180,10 +184,11 @@
 
     <div class="comments-card">
       <div class="comments-header">
-        <h3>Komentar</h3>
-        <span class="comment-badge"
-          >{{ activity.comment_count|default:0 }}</span
-        >
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3>Komentar</h3>
+          <span class="comment-badge">{{ activity.comment_count|default:0 }}</span>
+        </div>
+        <a href="{% url 'apps.activity:comments_thread' activity.pk %}" style="font-size: 0.85rem; color: #214336; text-decoration: none; font-weight: 600;">Lihat semua</a>
       </div>
 
       <div class="comments-list">
@@ -643,6 +648,8 @@
         .then((data) => {
           if (data.status === "deleted") {
             window.location.href = "{% url 'apps.activity:feed' %}";
+          } else if (data.error) {
+            alert(data.error);
           }
         })
         .catch((err) => console.error(err));

@@ -170,7 +170,7 @@ class EventLifecycleTests(TestCase):
         self.assertEqual(form['title'].value(), self.event.title)
         self.assertEqual(form['location'].value(), self.event.location_name)
         self.assertEqual(form['description'].value(), self.event.description)
-        self.assertIsNone(form['duration_minutes'].value())
+        self.assertEqual(form['duration_minutes'].value(), 120)
         self.assertIsNone(form['photo_file'].value())
 
     def test_event_activity_prefill_survives_validation_error(self):
@@ -398,3 +398,88 @@ class EventLifecycleTests(TestCase):
         self.assertEqual(activity.waste_collected, 0.0)
         self.assertEqual(activity.volunteers_count, 1)
         self.assertEqual(activity.distance_covered, 0.0)
+    def test_auto_sync_lifecycle_transitions_based_on_schedule(self):
+        now = timezone.now()
+        event_ongoing = Event.objects.create(
+            title='Realtime Ongoing Event',
+            creator=self.owner,
+            location_name='Pantai Ancol',
+            event_date=now - timedelta(minutes=10),
+            event_end=now + timedelta(minutes=20),
+            status='published',
+            quota=10,
+        )
+        self.assertEqual(event_ongoing.lifecycle_status, 'not_started')
+        event_ongoing.sync_lifecycle_status()
+        self.assertEqual(event_ongoing.lifecycle_status, 'ongoing')
+        self.assertEqual(event_ongoing.started_at, event_ongoing.event_date)
+
+        event_completed = Event.objects.create(
+            title='Realtime Completed Event',
+            creator=self.owner,
+            location_name='Pantai Kuta',
+            event_date=now - timedelta(hours=2),
+            event_end=now - timedelta(minutes=5),
+            status='published',
+            quota=10,
+        )
+        self.assertEqual(event_completed.lifecycle_status, 'not_started')
+        event_completed.sync_lifecycle_status()
+        self.assertEqual(event_completed.lifecycle_status, 'completed')
+        self.assertEqual(event_completed.completed_at, event_completed.event_end)
+
+    def test_home_excludes_drafts_and_event_list_shows_own_drafts(self):
+        draft = Event.objects.create(
+            title='Private Draft Event',
+            creator=self.owner,
+            location_name='Private Garden',
+            status='draft',
+            quota=5,
+        )
+        published = Event.objects.create(
+            title='Public Clean Up Action',
+            creator=self.owner,
+            location_name='Public Park',
+            event_date=timezone.now() + timedelta(days=2),
+            event_end=timezone.now() + timedelta(days=2, hours=2),
+            status='published',
+            quota=15,
+        )
+
+        self.client.force_login(self.participant)
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertNotContains(home_resp, 'Private Draft Event')
+        self.assertContains(home_resp, 'Public Clean Up Action')
+
+        list_outsider = self.client.get(reverse('events:event_list'))
+        self.assertNotContains(list_outsider, 'Private Draft Event')
+        self.assertContains(list_outsider, 'Public Clean Up Action')
+
+        self.client.force_login(self.owner)
+        list_owner = self.client.get(reverse('events:event_list'))
+        self.assertContains(list_owner, 'Private Draft Event')
+        self.assertContains(list_owner, 'Edit Draf')
+        self.assertContains(list_owner, 'Public Clean Up Action')
+
+    def test_home_and_list_hide_cancel_join_when_event_completed(self):
+        now = timezone.now()
+        completed_event = Event.objects.create(
+            title='Finished Cleanup Action',
+            creator=self.owner,
+            location_name='Old Pier',
+            event_date=now - timedelta(hours=3),
+            event_end=now - timedelta(hours=1),
+            status='published',
+            lifecycle_status='completed',
+            quota=10,
+        )
+        completed_event.participants.add(self.participant)
+
+        self.client.force_login(self.participant)
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertNotContains(home_resp, 'cancel-join-dialog-home-{}'.format(completed_event.pk))
+
+        list_resp = self.client.get(reverse('events:event_list'))
+        self.assertNotContains(list_resp, 'cancel-join-dialog-{}'.format(completed_event.pk))
+

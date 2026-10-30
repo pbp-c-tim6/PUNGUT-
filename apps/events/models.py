@@ -133,7 +133,7 @@ class Event(models.Model):
         ):
             return False
 
-        if self.status == 'draft' and self.event_date is None:
+        if self.status == 'draft':
             return True
         if self.event_date is None:
             return False
@@ -151,13 +151,50 @@ class Event(models.Model):
         self.save(update_fields=['is_archived', 'updated_at'])
 
     @property
+    def is_within_schedule(self):
+        if not self.event_date:
+            return False
+        now = timezone.now()
+        if self.event_date > now:
+            return False
+        if self.event_end and self.event_end <= now:
+            return False
+        return True
+
+    @property
     def accepts_activities(self):
-        return (
-            not self.is_archived
-            and self.status == 'published'
-            and self.lifecycle_status == 'ongoing'
-            and (self.event_end is None or self.event_end > timezone.now())
-        )
+        if self.is_archived or self.status != 'published':
+            return False
+        now = timezone.now()
+        if self.event_end and self.event_end <= now:
+            return False
+        return self.lifecycle_status == 'ongoing' or self.is_within_schedule
+
+    @property
+    def can_cancel_participation(self):
+        if self.is_archived or self.lifecycle_status == 'completed':
+            return False
+        if self.event_end and self.event_end <= timezone.now():
+            return False
+        return True
+
+    def sync_lifecycle_status(self):
+        if self.is_archived or self.status != 'published':
+            return
+        now = timezone.now()
+        if self.lifecycle_status == 'not_started' and self.event_date and now >= self.event_date:
+            if self.event_end and now >= self.event_end:
+                self.lifecycle_status = 'completed'
+                self.completed_at = self.event_end
+                self.save(update_fields=['lifecycle_status', 'completed_at', 'updated_at'])
+            else:
+                self.lifecycle_status = 'ongoing'
+                self.started_at = self.event_date
+                self.save(update_fields=['lifecycle_status', 'started_at', 'updated_at'])
+        elif self.lifecycle_status == 'ongoing' and self.event_end and now >= self.event_end:
+            self.lifecycle_status = 'completed'
+            self.completed_at = self.event_end
+            self.save(update_fields=['lifecycle_status', 'completed_at', 'updated_at'])
 
 
 class LocationReport(models.Model):

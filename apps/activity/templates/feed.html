@@ -51,6 +51,17 @@
           {% endif %}
           <span class="activity-duration">Durasi aktivitas: {{ activity.duration_minutes }} menit</span>
         </div>
+        {% if activity.event_id %}
+          <div class="activity-badges-row">
+            <a class="activity-event-tag" href="{% url 'events:event_detail' activity.event_id %}" title="{{ activity.event.title }}">
+              <img src="{% static 'images/icon_event.svg' %}" alt="" class="activity-event-icon">
+              <span class="activity-event-text" title="{{ activity.event.title }}">Bagian dari: <strong>{{ activity.event.title }}</strong></span>
+            </a>
+            {% if activity.verification_status == 'pending' %}
+              <span class="activity-status-pending">Menunggu Verifikasi</span>
+            {% endif %}
+          </div>
+        {% endif %}
         <h2>{{ activity.title|default:"Aktivitas clean-up" }}</h2>
         {% if activity.description %}
           <p class="activity-description">{{ activity.description|linebreaksbr }}</p>
@@ -65,7 +76,7 @@
           <a href="{% url 'apps.activity:activity_detail' activity.pk %}">{{ activity.comment_count }} komentar</a>
           <span>{{ activity.views_count|default:0 }} dilihat</span>
           <div style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
-            {% if user == activity.user or user.is_superuser %}
+            {% if user.is_superuser or user == activity.user and activity.verification_status != 'verified' %}
               <button type="button" class="btn-delete-activity" data-url="{% url 'apps.activity:activity_delete' activity.pk %}" onclick="deleteActivity(this)">Hapus</button>
             {% endif %}
             <a class="activity-detail-link" href="{% url 'apps.activity:activity_detail' activity.pk %}">Lihat aktivitas</a>
@@ -228,6 +239,8 @@
         .then((data) => {
           if (data.status === "deleted" && activityToDeleteCard) {
             activityToDeleteCard.remove();
+          } else if (data.error) {
+            alert(data.error);
           }
         })
         .catch((err) => console.error(err));

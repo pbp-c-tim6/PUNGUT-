@@ -87,8 +87,12 @@
         </div>
       {% else %}
         <div class="form-field activity-field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if event and field.name == 'location' %} <span style="font-size:0.75rem;color:#748a73;font-weight:normal;">(Otomatis dari event)</span>{% endif %}</label>
+          {% if event and field.name == 'location' %}
+            <input type="text" name="{{ field.name }}" id="{{ field.id_for_label }}" value="{{ field.value|default:'' }}" readonly style="background:#edf3ed;cursor:not-allowed;">
+          {% else %}
+            {{ field }}
+          {% endif %}
           {% if field.help_text %}
             <small>{{ field.help_text }}</small>
           {% endif %}
