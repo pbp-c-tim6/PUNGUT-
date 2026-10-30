@@ -57,12 +57,12 @@ class NavStreakTests(TestCase):
             self.log(n)
         self.client.login(username="ana", password="x")
         r = self.client.get(reverse("apps.accounts:profile", args=[self.user.id]))
-        self.assertContains(r, "<strong>3</strong><span>Week streak</span>", html=False)
+        self.assertContains(r, "<strong>3</strong> week streak", html=False)
 
     def test_profile_zero_streak(self):
         self.client.login(username="ana", password="x")
         r = self.client.get(reverse("apps.accounts:profile", args=[self.user.id]))
-        self.assertContains(r, "<strong>0</strong><span>Week streak</span>", html=False)
+        self.assertContains(r, "<strong>0</strong> week streak", html=False)
 
 
 class NavBellTests(TestCase):
