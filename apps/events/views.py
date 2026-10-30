@@ -26,10 +26,10 @@ def event_list(request):
     ).filter(
         Q(lifecycle_status='ongoing')
         | Q(lifecycle_status='not_started', event_date__gte=timezone.now())
-    )
-    events = active_events.annotate(
+    ).annotate(
         participant_count=Count('participants', distinct=True),
     )
+    events = active_events
     now = timezone.now()
     filters = request.GET.get('filter', 'all')
     if filters == 'week':
@@ -62,7 +62,7 @@ def event_list(request):
         'events': events,
         'event_count': events.count(),
         'active_count': all_events.count(),
-        'participant_total': sum(e.participants.count() for e in all_events),
+        'participant_total': sum(event.participant_count for event in all_events),
         'filters': filters,
         'sort': sort,
     }
@@ -333,7 +333,11 @@ def event_update(request, pk):
                 editable_fields=editable_fields,
             )
             if form.is_valid():
-                form.save()
+                updated_event = form.save(commit=False)
+                if updated_event.status == 'draft' and 'publish' in request.POST:
+                    updated_event.status = 'published'
+                updated_event.save()
+                form.save_m2m()
                 messages.success(request, 'Event berhasil diperbarui.')
                 return redirect('events:event_detail', pk=event.pk)
     else:
@@ -452,7 +456,16 @@ def event_activity_create(request, pk):
             ):
                 raise PermissionDenied
 
-            form = ActivityLogForm(request.POST, request.FILES or None)
+            activity_initial = _activity_initial_from_event(event)
+            form_data = request.POST.copy()
+            for field_name, value in activity_initial.items():
+                if field_name not in form_data:
+                    form_data[field_name] = value
+            form = ActivityLogForm(
+                form_data,
+                request.FILES or None,
+                initial=activity_initial,
+            )
             if form.is_valid():
                 activity = form.save(commit=False)
                 activity.user = request.user
@@ -482,7 +495,7 @@ def event_activity_create(request, pk):
             or not event.participants.filter(pk=request.user.pk).exists()
         ):
             raise PermissionDenied
-        form = ActivityLogForm()
+        form = ActivityLogForm(initial=_activity_initial_from_event(event))
 
     return render(
         request,
@@ -492,6 +505,14 @@ def event_activity_create(request, pk):
             'event': event,
         },
     )
+
+
+def _activity_initial_from_event(event):
+    return {
+        'title': event.title,
+        'location': event.location_name,
+        'description': event.description,
+    }
 
 
 @login_required

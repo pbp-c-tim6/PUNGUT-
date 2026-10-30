@@ -45,6 +45,7 @@ class EventLifecycleTests(TestCase):
         now = timezone.now()
         self.event = Event.objects.create(
             title='Riverfront Reset',
+            description='Clean the riverbank and document the work.',
             creator=self.owner,
             location_name='North Beach Promenade',
             event_date=now + timedelta(hours=1),
@@ -157,6 +158,38 @@ class EventLifecycleTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.event.title)
 
+    def test_event_activity_form_prefills_event_details_only(self):
+        self.event.start()
+        self.client.force_login(self.participant)
+
+        response = self.client.get(
+            reverse('events:event_activity_create', args=[self.event.pk]),
+        )
+
+        form = response.context['form']
+        self.assertEqual(form['title'].value(), self.event.title)
+        self.assertEqual(form['location'].value(), self.event.location_name)
+        self.assertEqual(form['description'].value(), self.event.description)
+        self.assertIsNone(form['duration_minutes'].value())
+        self.assertIsNone(form['photo_file'].value())
+
+    def test_event_activity_prefill_survives_validation_error(self):
+        self.event.start()
+        self.client.force_login(self.participant)
+
+        response = self.client.post(
+            reverse('events:event_activity_create', args=[self.event.pk]),
+            {'duration_minutes': 'not-a-number'},
+        )
+
+        form = response.context['form']
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('duration_minutes', form.errors)
+        self.assertEqual(form['title'].value(), self.event.title)
+        self.assertEqual(form['location'].value(), self.event.location_name)
+        self.assertEqual(form['description'].value(), self.event.description)
+        self.assertFalse(ActivityLog.objects.filter(event=self.event).exists())
+
     def test_activity_submission_is_linked_and_pending_owner_review(self):
         self.event.start()
         self.client.force_login(self.participant)
@@ -177,7 +210,7 @@ class EventLifecycleTests(TestCase):
         )
         self.assertContains(
             self.client.get(reverse('apps.activity:activity_detail', args=[activity.pk])),
-            'Menunggu verifikasi',
+            'Menunggu Verifikasi',
         )
 
     def test_event_activity_upload_keeps_event_owner_and_review_state(self):

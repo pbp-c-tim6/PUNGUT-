@@ -64,7 +64,11 @@ class EventForm(forms.ModelForm):
 
         is_draft = (
             'save_draft' in self.data
-            or (self.instance.pk and self.instance.status == 'draft')
+            or (
+                self.instance.pk
+                and self.instance.status == 'draft'
+                and 'publish' not in self.data
+            )
         )
         if is_draft:
             for name in (
@@ -123,13 +127,22 @@ class EventForm(forms.ModelForm):
             )
             previous_start = self.instance.event_date if self.instance.pk else None
             start_changed = previous_start is None or proposed_start != previous_start
+            publishing_draft = (
+                self.instance.pk
+                and self.instance.status == 'draft'
+                and 'publish' in self.data
+            )
             is_draft = (
                 'save_draft' in self.data
-                or (self.instance.pk and self.instance.status == 'draft')
+                or (
+                    self.instance.pk
+                    and self.instance.status == 'draft'
+                    and 'publish' not in self.data
+                )
             )
             if (
                 not is_draft
-                and start_changed
+                and (start_changed or publishing_draft)
                 and proposed_start <= timezone.now()
             ):
                 self.add_error(

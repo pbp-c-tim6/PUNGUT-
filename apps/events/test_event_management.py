@@ -199,6 +199,27 @@ class EventManagementTests(TestCase):
         self.assertContains(response, 'Hapus Event')
         self.assertNotContains(response, 'Start Event')
 
+    def test_owner_can_archive_unscheduled_draft(self):
+        draft = Event.objects.create(
+            title='Unscheduled draft',
+            creator=self.owner,
+            status='draft',
+        )
+        self.client.force_login(self.owner)
+
+        confirmation = self.client.get(
+            reverse('events:event_delete', args=[draft.pk]),
+        )
+        response = self.client.post(
+            reverse('events:event_delete', args=[draft.pk]),
+        )
+
+        self.assertTrue(confirmation.context['can_delete_event'])
+        self.assertRedirects(response, reverse('events:event_list'))
+        draft.refresh_from_db()
+        self.assertTrue(draft.is_archived)
+        self.assertTrue(Event.objects.filter(pk=draft.pk).exists())
+
     def test_owner_gets_prefilled_edit_form(self):
         self.client.force_login(self.owner)
 
@@ -220,6 +241,80 @@ class EventManagementTests(TestCase):
         self.assertContains(response, 'data-map-role="picker"')
         self.assertContains(response, 'data-latitude="-6.120000"')
         self.assertContains(response, 'Edit Event Clean-Up')
+
+    def test_draft_edit_form_offers_publish_and_save_draft_actions(self):
+        draft = Event.objects.create(
+            title='Working draft',
+            creator=self.owner,
+            status='draft',
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse('events:event_update', args=[draft.pk]))
+
+        self.assertContains(response, 'name="publish"')
+        self.assertContains(response, 'name="save_draft"')
+
+    def test_owner_can_publish_draft_from_edit_form(self):
+        draft = Event.objects.create(
+            title='Working draft',
+            creator=self.owner,
+            status='draft',
+        )
+        self.client.force_login(self.owner)
+        payload = self.edit_payload()
+
+        response = self.client.post(
+            reverse('events:event_update', args=[draft.pk]),
+            {**payload, 'publish': '1'},
+        )
+
+        draft.refresh_from_db()
+        self.assertRedirects(response, reverse('events:event_detail', args=[draft.pk]))
+        self.assertEqual(draft.status, 'published')
+        self.assertEqual(draft.title, payload['title'])
+        self.assertEqual(draft.description, payload['description'])
+        self.assertEqual(draft.location_name, payload['location_name'])
+        self.assertEqual(draft.quota, 5)
+        self.assertEqual(draft.category, 'park')
+        self.assertIsNotNone(draft.event_date)
+
+    def test_draft_publish_rejects_invalid_schedule_and_keeps_draft_private(self):
+        draft = Event.objects.create(
+            title='Working draft',
+            creator=self.owner,
+            status='draft',
+        )
+        self.client.force_login(self.owner)
+        past_day = (timezone.localdate() - timedelta(days=1)).isoformat()
+
+        response = self.client.post(
+            reverse('events:event_update', args=[draft.pk]),
+            {**self.edit_payload(event_day=past_day), 'publish': '1'},
+        )
+
+        draft.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('event_day', response.context['form'].errors)
+        self.assertEqual(draft.status, 'draft')
+        self.assertIsNone(draft.event_date)
+
+    def test_nonowner_cannot_publish_draft_from_edit_form(self):
+        draft = Event.objects.create(
+            title='Working draft',
+            creator=self.owner,
+            status='draft',
+        )
+        self.client.force_login(self.outsider)
+
+        response = self.client.post(
+            reverse('events:event_update', args=[draft.pk]),
+            {**self.edit_payload(), 'publish': '1'},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, 'draft')
 
     def test_create_form_has_interactive_map_and_optional_empty_coordinates(self):
         self.client.force_login(self.owner)

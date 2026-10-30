@@ -167,7 +167,22 @@
       </p>
       <div class="preview-actions">
         {% if event %}
-          <button class="event-btn primary full" type="submit">Simpan Perubahan</button>
+          {% if event.status == 'draft' %}
+            <button class="event-btn primary full" name="publish" value="1" type="submit">
+              Publikasikan Event
+            </button>
+            <button
+              class="event-btn secondary full"
+              name="save_draft"
+              value="1"
+              formnovalidate
+              type="submit"
+            >
+              Simpan Draf
+            </button>
+          {% else %}
+            <button class="event-btn primary full" type="submit">Simpan Perubahan</button>
+          {% endif %}
           <a class="event-btn secondary full" href="{% url 'events:event_detail' event.pk %}">
             Batal
           </a>

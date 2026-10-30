@@ -130,8 +130,12 @@ class Event(models.Model):
         if (
             self.is_archived
             or self.lifecycle_status != 'not_started'
-            or self.event_date is None
         ):
+            return False
+
+        if self.status == 'draft' and self.event_date is None:
+            return True
+        if self.event_date is None:
             return False
 
         now = now or timezone.now()
