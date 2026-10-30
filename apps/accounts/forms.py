@@ -65,6 +65,11 @@ class LoginForm(AuthenticationForm):
 
 
 class ProfileForm(forms.ModelForm):
+    use_default_banner = forms.BooleanField(
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+
     class Meta:
         model = User
         fields = (
@@ -75,6 +80,7 @@ class ProfileForm(forms.ModelForm):
             "neighborhood",
             "website",
             "profile_picture",
+            "banner",
         )
         labels = {
             "first_name": "Nama Depan",
@@ -84,6 +90,7 @@ class ProfileForm(forms.ModelForm):
             "neighborhood": "Kawasan / Kelurahan",
             "website": "Website / Sosial Media",
             "profile_picture": "Foto Profil",
+            "banner": "Banner Profil",
         }
         widgets = {
             "first_name": forms.TextInput(attrs={"placeholder": "Nama depan"}),
@@ -103,6 +110,9 @@ class ProfileForm(forms.ModelForm):
             "profile_picture": forms.ClearableFileInput(
                 attrs={"accept": "image/jpeg,image/png"}
             ),
+            "banner": forms.ClearableFileInput(
+                attrs={"accept": "image/jpeg,image/png"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -111,8 +121,19 @@ class ProfileForm(forms.ModelForm):
             field.widget.attrs["class"] = "profile-input"
 
             current_value = self.initial.get(field_name)
-            if current_value and field_name != "profile_picture":
+            if current_value and field_name not in {"profile_picture", "banner"}:
                 field.widget.attrs["placeholder"] = str(current_value)
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+
+        if self.cleaned_data.get("use_default_banner"):
+            user.banner = None
+
+        if commit:
+            user.save()
+
+        return user
 
 
 class UserSettingsForm(forms.ModelForm):
