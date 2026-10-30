@@ -58,13 +58,13 @@ class ContentModerationTests(TestCase):
         self.client.login(username="mod", password="x")
         self.client.post(self.delete_url("event_comment", self.event_comment.pk), {"reason": "inappropriate"})
         self.assertFalse(EventComment.objects.exists())
-        self.client.post(self.delete_url("activity", self.activity.pk))
+        self.client.post(self.delete_url("activity", self.activity.pk), {"reason": "other"})
         self.assertFalse(ActivityLog.objects.exists())
         self.assertIn("melanggar aturan komunitas", self.ana.notifications.order_by("-pk").first().message)
 
     def test_unsafe_next_and_bad_kind(self):
         self.client.login(username="mod", password="x")
-        r = self.client.post(self.delete_url("comment", self.comment.pk), {"next": "https://evil.example/"})
+        r = self.client.post(self.delete_url("comment", self.comment.pk), {"reason": "spam", "next": "https://evil.example/"})
         self.assertEqual(r["Location"], self.url + "?type=comment")
         self.assertEqual(self.client.post(self.delete_url("user", self.ana.pk)).status_code, 404)
         self.assertEqual(self.client.get(self.delete_url("activity", self.activity.pk)).status_code, 405)
@@ -75,17 +75,17 @@ class ContentModerationTests(TestCase):
         self.client.login(username="mod", password="x")
         r = self.client.get(self.url)
         self.assertEqual(r.content.decode().count("ad-btn-danger"), 1)
-        self.client.post(self.delete_url("activity", staff_post.pk))
-        self.client.post(self.delete_url("activity", root_post.pk))
+        self.client.post(self.delete_url("activity", staff_post.pk), {"reason": "spam"})
+        self.client.post(self.delete_url("activity", root_post.pk), {"reason": "spam"})
         self.assertEqual(ActivityLog.objects.filter(pk__in=[staff_post.pk, root_post.pk]).count(), 2)
         self.client.login(username="root", password="x")
-        self.client.post(self.delete_url("activity", staff_post.pk))
+        self.client.post(self.delete_url("activity", staff_post.pk), {"reason": "spam"})
         self.assertFalse(ActivityLog.objects.filter(pk=staff_post.pk).exists())
 
     def test_own_content_deleted_without_notification(self):
         own = EventComment.objects.create(user=self.staff, event=self.event, content="Salah ketik")
         self.client.login(username="mod", password="x")
-        self.client.post(self.delete_url("event_comment", own.pk))
+        self.client.post(self.delete_url("event_comment", own.pk), {"reason": "other"})
         self.assertFalse(EventComment.objects.filter(pk=own.pk).exists())
         self.assertFalse(self.staff.notifications.filter(title="Konten Dihapus").exists())
 

@@ -1,4 +1,5 @@
 {% extends 'admin_base.html' %}
+{% load l10n %}
 
 {% block title %}Pungut - Moderasi{% endblock %}
 
@@ -48,9 +49,11 @@
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button class="ad-btn-outline" type="submit">Tolak</button>
           </form>
-          <form method="post" action="{% url 'apps.gamification:admin_moderation_decide' report.pk 'verify' %}">
+          <form class="ad-verify-form" method="post" action="{% url 'apps.gamification:admin_moderation_decide' report.pk 'verify' %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label class="nt-sr" for="kg-{{ report.pk }}">Berat sampah (kg)</label>
+            <input id="kg-{{ report.pk }}" class="ad-select ad-kg-input" type="number" name="collected_weight_kg" min="0.01" max="5000" step="0.01" placeholder="kg" required value="{{ report.collected_weight_kg|default_if_none:''|unlocalize }}">
             <button class="ad-btn-primary" type="submit">Verifikasi</button>
           </form>
         </div>

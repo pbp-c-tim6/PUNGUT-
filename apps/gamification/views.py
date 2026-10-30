@@ -19,6 +19,7 @@ from apps.activity.models import ActivityLog, Comment
 from apps.accounts.models import notification_preference_enabled
 from apps.events.models import Event, EventComment, LocationReport
 
+from .forms import ContentDeleteForm, EventInviteForm, ReportReviewForm
 from .models import Notification
 from .services import send_event_reminders, user_waste_totals, verified_reports, verified_waste_leaders
 
@@ -46,6 +47,12 @@ BADGES = [
     {"name": "Zero waste", "description": "Kumpulkan 100 kg sampah plastik", "tone": 3, "metric": "plastic_kg", "target": 100, "unit": "kg"},
     {"name": "Legend", "description": "Masuk 10 besar leaderboard", "tone": 4, "metric": "top_ten", "target": 1, "unit": None},
 ]
+
+
+def _first_form_error(form):
+    for errors in form.errors.values():
+        return errors[0]
+    return "Data yang dikirim tidak valid."
 
 
 def _initials(name):
@@ -477,15 +484,20 @@ def admin_moderation_decide(request, pk, decision):
     report = get_object_or_404(
         LocationReport, pk=pk, verification_status="pending", cleanup_status="cleaned"
     )
+    form = ReportReviewForm(request.POST, decision=decision, report=report)
     if report.reporter_id == request.user.pk:
         messages.error(request, "Kamu tidak dapat memverifikasi laporanmu sendiri.")
-    elif decision == "verify" and not report.collected_weight_kg:
-        messages.error(request, f"LP-{report.pk} belum punya berat sampah, jadi belum bisa diverifikasi.")
+    elif not form.is_valid():
+        messages.error(request, _first_form_error(form))
     else:
+        fields = ["verification_status", "reviewed_at", "reviewed_by", "updated_at"]
+        if decision == "verify":
+            report.collected_weight_kg = form.cleaned_data["collected_weight_kg"]
+            fields.append("collected_weight_kg")
         report.verification_status = "verified" if decision == "verify" else "rejected"
         report.reviewed_at = timezone.now()
         report.reviewed_by = request.user
-        report.save(update_fields=["verification_status", "reviewed_at", "reviewed_by", "updated_at"])
+        report.save(update_fields=fields)
         label = "diverifikasi" if decision == "verify" else "ditolak"
         messages.success(request, f"Laporan LP-{report.pk} {label}.")
     next_url = request.POST.get("next", "")
@@ -651,10 +663,13 @@ def admin_content_delete(request, kind, pk):
         raise Http404
     item = get_object_or_404(_content_queryset(kind), pk=pk)
     owner = item.user
+    form = ContentDeleteForm(request.POST, reasons=DELETE_REASONS)
     if not _can_moderate(request.user, owner):
         messages.error(request, "Kamu tidak punya izin menghapus konten milik admin lain.")
+    elif not form.is_valid():
+        messages.error(request, _first_form_error(form))
     else:
-        reason = DELETE_REASONS.get(request.POST.get("reason"), DELETE_REASONS["other"])
+        reason = DELETE_REASONS[form.cleaned_data["reason"]]
         snippet = _content_row(kind, item)["text"]
         if len(snippet) > 60:
             snippet = snippet[:57] + "..."
@@ -700,15 +715,15 @@ def event_invite(request, pk):
     )
 
     if request.method == "POST":
-        chosen = {int(pk) for pk in request.POST.getlist("friends") if pk.isdigit()}
-        chosen = sorted((chosen & candidate_ids) - invited)[:INVITE_LIMIT]
+        form = EventInviteForm(request.POST, candidates=candidate_ids, invited=invited, limit=INVITE_LIMIT)
         if closed:
             messages.error(request, "Event ini sudah dimulai atau lewat, jadi tidak bisa mengajak teman lagi.")
         elif not spots_left:
             messages.error(request, "Kuota event sudah penuh.")
-        elif not chosen:
-            messages.error(request, "Pilih minimal satu teman yang belum diajak.")
+        elif not form.is_valid():
+            messages.error(request, _first_form_error(form))
         else:
+            chosen = form.cleaned_data["friends"]
             when = ""
             if event.event_date:
                 start = timezone.localtime(event.event_date)

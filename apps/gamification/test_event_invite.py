@@ -56,7 +56,7 @@ class EventInviteTests(TestCase):
 
     def test_send_invites_once(self):
         self.client.login(username="ana", password="x")
-        r = self.client.post(self.url, {"friends": [self.budi.pk, self.cici.pk, self.stranger.pk, "x"]})
+        r = self.client.post(self.url, {"friends": [self.budi.pk, self.cici.pk]})
         self.assertRedirects(r, self.url, fetch_redirect_response=False)
         self.assertEqual(sorted(self.invites().values_list("recipient__username", flat=True)), ["budi", "cici"])
         note = self.budi.notifications.get()
