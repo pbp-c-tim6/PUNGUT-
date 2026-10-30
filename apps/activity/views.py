@@ -10,11 +10,18 @@ from .models import ActivityLog, Like, Comment
 from .forms import ActivityLogForm, CommentForm
 
 def activity_feed(request):
-    visible_activity_users = User.objects.filter(
-        Q(user_settings__isnull=True)
-        | Q(user_settings__is_private=False)
-        | Q(followers_set__follower=request.user)
-    ).values("pk")
+    if request.user.is_authenticated:
+        visible_activity_users = User.objects.filter(
+            Q(user_settings__isnull=True)
+            | Q(user_settings__is_private=False)
+            | Q(followers_set__follower=request.user)
+        ).values("pk")
+    else:
+        visible_activity_users = User.objects.filter(
+            Q(user_settings__isnull=True)
+            | Q(user_settings__is_private=False)
+        ).values("pk")
+
     activities = (
         ActivityLog.objects.filter(user_id__in=visible_activity_users)
         .select_related('user')
@@ -22,9 +29,55 @@ def activity_feed(request):
             like_count=Count('likes', distinct=True),
             comment_count=Count('comments', distinct=True),
         )
-        .order_by('-created_at')
     )
-    return render(request, 'feed.html', {'activities': activities})
+
+    scope = request.GET.get('scope', 'all')
+    if scope == 'following' and request.user.is_authenticated:
+        following_user_ids = request.user.following.values_list('pk', flat=True)
+        activities = activities.filter(user_id__in=following_user_ids)
+    else:
+        scope = 'all'
+
+    has_photo = request.GET.get('has_photo')
+    if has_photo == '1':
+        activities = activities.filter(
+            Q(photo_file__isnull=False) & ~Q(photo_file='')
+            | Q(photo__isnull=False) & ~Q(photo='')
+        )
+
+    min_likes = request.GET.get('min_likes')
+    if min_likes == '1':
+        activities = activities.filter(like_count__gte=1)
+
+    sort = request.GET.get('sort', 'created_desc')
+    sort_mapping = {
+        'created_desc': ('-created_at',),
+        'created_asc': ('created_at',),
+        'likes_desc': ('-like_count', '-created_at'),
+        'views_desc': ('-views_count', '-created_at'),
+    }
+    order_fields = sort_mapping.get(sort, ('-created_at',))
+    if sort not in sort_mapping:
+        sort = 'created_desc'
+
+    activities = activities.order_by(*order_fields)
+
+    has_active_filters = (
+        (scope != 'all')
+        or (sort != 'created_desc')
+        or (has_photo == '1')
+        or (min_likes == '1')
+    )
+
+    context = {
+        'activities': activities,
+        'current_scope': scope,
+        'current_sort': sort,
+        'current_has_photo': has_photo == '1',
+        'current_min_likes': min_likes == '1',
+        'has_active_filters': has_active_filters,
+    }
+    return render(request, 'feed.html', context)
 
 @login_required
 def activity_create(request):
