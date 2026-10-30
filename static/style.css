@@ -477,10 +477,26 @@ body {
     font-size: 0.88rem;
     line-height: 1.5;
 }
-.activity-form-heading h1, .activity-detail h1, .comments-heading h1 {
+.activity-detail h1, .comments-heading h1 {
     margin: 0;
     font-family: Georgia, "Times New Roman", serif;
     font-size: clamp(1.8rem, 4vw, 2.6rem);
+}
+.activity-form-heading h1 {
+    font-size: 1.85rem;
+    line-height: 1.2;
+    margin: 0;
+    color: var(--p-green);
+    font-weight: 800;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+.activity-form-heading .activity-intro {
+    margin: .25rem 0 0;
+    color: #91a98f;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+.activity-form-heading .activity-eyebrow {
+    display: none;
 }
 .activity-heading h1 {
     margin: 0;
