@@ -31,8 +31,9 @@
       <p class="auth-subtitle">Belum punya akun? <a href="{% url 'apps.accounts:register' %}">Buat akun baru</a></p>
       <div class="auth-rule"></div>
       {% for message in messages %}<p class="auth-message">{{ message }}</p>{% endfor %}
-      <form method="post" action="{% url 'apps.accounts:login' %}" class="auth-form">
+      <form method="post" action="{% url 'apps.accounts:login' %}" class="auth-form" data-auth-form>
         {% csrf_token %}
+        <p class="auth-message" data-form-message role="status" hidden></p>
         {% for field in form %}
         <div class="auth-field">
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -52,4 +53,30 @@
     <small class="auth-copyright">© 2025 PUNGUT · Cleaner places, together.</small>
   </section>
 </div>
+<script>
+  (() => {
+    const form = document.querySelector("[data-auth-form]");
+    const message = form.querySelector("[data-form-message]");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("button[type='submit']");
+      button.disabled = true;
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: {"X-Requested-With": "XMLHttpRequest"},
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(Object.values(result.errors || {}).flat().map((error) => error.message).join(" ") || "Login gagal.");
+        window.location.href = result.redirect_url;
+      } catch (error) {
+        message.textContent = error.message;
+        message.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  })();
+</script>
 {% endblock %}

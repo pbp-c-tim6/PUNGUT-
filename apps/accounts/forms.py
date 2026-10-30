@@ -28,6 +28,13 @@ class RegisterForm(UserCreationForm):
             ),
         }
 
+    bio = forms.CharField(
+        required=False,
+        max_length=160,
+        strip=True,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Make email required and unique-ish at the form level
@@ -38,7 +45,7 @@ class RegisterForm(UserCreationForm):
             field.widget.attrs.setdefault("class", "form-control")
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
+        email = self.cleaned_data["email"].strip().lower()
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists.")
         return email
@@ -69,6 +76,18 @@ class ProfileForm(forms.ModelForm):
         required=False,
         widget=forms.HiddenInput(),
     )
+    bio = forms.CharField(
+        required=False,
+        max_length=160,
+        strip=True,
+        widget=forms.Textarea(
+            attrs={
+                "placeholder": "Ceritakan apa yang memotivasimu dalam kegiatan bersih-bersih...",
+                "rows": 4,
+                "maxlength": 160,
+            }
+        ),
+    )
 
     class Meta:
         model = User
@@ -96,13 +115,6 @@ class ProfileForm(forms.ModelForm):
             "first_name": forms.TextInput(attrs={"placeholder": "Nama depan"}),
             "last_name": forms.TextInput(attrs={"placeholder": "Nama belakang"}),
             "display_name": forms.TextInput(attrs={"placeholder": "Nama Lengkap"}),
-            "bio": forms.Textarea(
-                attrs={
-                    "placeholder": "Ceritakan apa yang memotivasimu dalam kegiatan bersih-bersih...",
-                    "rows": 4,
-                    "maxlength": 160,
-                }
-            ),
             "neighborhood": forms.TextInput(
                 attrs={"placeholder": "Contoh: Menteng, Jakarta Pusat"}
             ),

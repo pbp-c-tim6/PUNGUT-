@@ -33,10 +33,12 @@
       action="{% url 'apps.accounts:edit_profile' %}"
       class="profile-form"
       enctype="multipart/form-data"
+      data-ajax-form
     >
       {% csrf_token %} {% for error in form.non_field_errors %}
       <p class="profile-error">{{ error }}</p>
       {% endfor %}
+      <p class="profile-message" data-form-message role="status" hidden></p>
       <div class="profile-photo">
         <div class="profile-photo-avatar">
           {% if user.profile_picture %}<img
@@ -77,4 +79,38 @@
     </form>
   </section>
 </div>
+<script>
+  (() => {
+    const form = document.querySelector("[data-ajax-form]");
+    const message = form.querySelector("[data-form-message]");
+    const identity = document.querySelector(".public-profile-identity");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("button[type='submit']");
+      button.disabled = true;
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: {"X-Requested-With": "XMLHttpRequest"},
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(Object.values(result.errors || {}).flat().map((error) => error.message).join(" ") || "Profil gagal diperbarui.");
+        message.textContent = result.message;
+        message.hidden = false;
+        if (identity) {
+          const heading = identity.querySelector("h1");
+          const paragraphs = identity.querySelectorAll("p");
+          if (heading && result.profile.display_name) heading.textContent = result.profile.display_name;
+          if (paragraphs.length > 1) paragraphs[1].textContent = result.profile.bio;
+        }
+      } catch (error) {
+        message.textContent = error.message;
+        message.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  })();
+</script>
 {% endblock %}

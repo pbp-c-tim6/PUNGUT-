@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import FieldError
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -118,6 +119,29 @@ class AccountModelTests(AccountTestMixin, TestCase):
         visitor.follow(owner)
         self.assertTrue(can_view_user_content(visitor, owner))
 
+    def test_self_follow_is_rejected_by_model_and_database(self):
+        user = self.create_user()
+        follow = Follow(follower=user, following=user)
+        with self.assertRaises(ValidationError):
+            follow.full_clean()
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                follow.save()
+
+    def test_email_is_normalized_and_unique_case_insensitively(self):
+        user = self.create_user()
+        user.email = "MEMBER@EXAMPLE.COM"
+        user.full_clean()
+        self.assertEqual(user.email, "member@example.com")
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user(
+                    username="duplicate-email",
+                    email="MEMBER@example.com",
+                    password="StrongPassword123!",
+                )
+
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class AccountFormTests(AccountTestMixin, TestCase):
@@ -149,6 +173,31 @@ class AccountFormTests(AccountTestMixin, TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("already exists", str(form.errors["email"]))
 
+    def test_register_form_strips_email_and_rejects_long_bio(self):
+        form = RegisterForm(
+            data={
+                "username": "another",
+                "email": "  another@example.com  ",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+                "bio": "x" * 161,
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("at most 160", str(form.errors["bio"]))
+
+        valid_form = RegisterForm(
+            data={
+                "username": "another",
+                "email": "  another@example.com  ",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+                "bio": "A short bio",
+            }
+        )
+        self.assertTrue(valid_form.is_valid(), valid_form.errors)
+        self.assertEqual(valid_form.cleaned_data["email"], "another@example.com")
+
     def test_login_form_has_expected_widgets(self):
         form = LoginForm()
         self.assertEqual(form.fields["username"].widget.attrs["placeholder"], "Username")
@@ -169,6 +218,11 @@ class AccountFormTests(AccountTestMixin, TestCase):
         updated = bound.save()
         self.assertEqual(updated.display_name, "Updated")
         self.assertFalse(updated.banner)
+
+    def test_profile_form_rejects_long_bio_server_side(self):
+        form = ProfileForm(data={"bio": "x" * 161})
+        self.assertFalse(form.is_valid())
+        self.assertIn("at most 160", str(form.errors["bio"]))
 
     def test_settings_form_and_password_form(self):
         user = self.create_user()
@@ -208,6 +262,30 @@ class AccountViewTests(AccountTestMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "This field is required")
 
+    def test_register_ajax_returns_json_for_success_and_validation_error(self):
+        response = self.client.post(
+            reverse("apps.accounts:register"),
+            {
+                "username": "ajax-user",
+                "email": "ajax@example.com",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["redirect_url"], reverse("apps.accounts:login"))
+
+        response = self.client.post(
+            reverse("apps.accounts:register"),
+            {"username": "invalid"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse(response.json()["success"])
+        self.assertIn("email", response.json()["errors"])
+
     def test_login_success_and_invalid_credentials(self):
         response = self.client.get(reverse("apps.accounts:login"))
         self.assertEqual(response.status_code, 200)
@@ -224,6 +302,16 @@ class AccountViewTests(AccountTestMixin, TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Please enter a correct username and password")
+
+    def test_login_ajax_returns_json(self):
+        response = self.client.post(
+            reverse("apps.accounts:login"),
+            {"username": "member", "password": "StrongPassword123!"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["redirect_url"], reverse("core:home"))
 
     def test_logout_removes_last_login_cookie(self):
         self.client.force_login(self.user)
@@ -291,6 +379,17 @@ class AccountViewTests(AccountTestMixin, TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.first_name, "Changed")
 
+    def test_edit_profile_ajax_returns_updated_profile(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("apps.accounts:edit_profile"),
+            {"display_name": "AJAX Name", "bio": "Updated without reload"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["profile"]["display_name"], "AJAX Name")
+
     def test_settings_get_invalid_post_and_success(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("apps.accounts:settings"))
@@ -306,6 +405,30 @@ class AccountViewTests(AccountTestMixin, TestCase):
         settings = UserSettings.objects.get(user=self.user)
         self.assertTrue(settings.is_private)
         self.assertTrue(settings.notify_comments)
+
+    def test_settings_ajax_returns_json(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("apps.accounts:settings"),
+            {"notify_comments": "on"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+
+    def test_change_password_ajax_returns_json(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse("apps.accounts:change_password"),
+            {
+                "old_password": "StrongPassword123!",
+                "new_password1": "NewStrongPassword123!",
+                "new_password2": "NewStrongPassword123!",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
 
     def test_change_password_get_invalid_and_success(self):
         self.client.force_login(self.user)

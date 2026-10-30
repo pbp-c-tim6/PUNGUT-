@@ -3,6 +3,7 @@ from django.db.models import Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 from django.http import JsonResponse
+from django.urls import reverse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -17,13 +18,30 @@ from apps.accounts.models import Follow, User, UserSettings, can_view_user_conte
 from apps.events.models import Event
 from django.contrib.auth import login, logout
 
+
+def _is_ajax(request):
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+def _form_errors(form):
+    return form.errors.get_json_data()
+
 def register(request):
     form = RegisterForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST" and form.is_valid():
         form.save()
+        if _is_ajax(request):
+            return JsonResponse({
+                "success": True,
+                "redirect_url": reverse("apps.accounts:login"),
+                "message": "Akun berhasil dibuat. Silakan login.",
+            })
         messages.success(request, "Akun berhasil dibuat. Silakan login.")
         return redirect("apps.accounts:login")
+
+    if request.method == "POST" and _is_ajax(request):
+        return JsonResponse({"success": False, "errors": _form_errors(form)}, status=422)
 
     context = {
         "name": "Faaiz",
@@ -37,9 +55,17 @@ def login_user(request):
     if request.method == "POST" and form.is_valid():
         user = form.get_user()
         login(request, user)
+        if _is_ajax(request):
+            return JsonResponse({
+                "success": True,
+                "redirect_url": reverse("core:home"),
+            })
         response = redirect("core:home")
         response.set_cookie('last_login', datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
         return response
+
+    if request.method == "POST" and _is_ajax(request):
+        return JsonResponse({"success": False, "errors": _form_errors(form)}, status=422)
 
     context = {
         "name": "Burhan",
@@ -92,7 +118,7 @@ def follow_profile(request, user_id):
     profile_user = get_object_or_404(User, id=user_id)
 
     if request.user == profile_user:
-        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        if _is_ajax(request):
             return JsonResponse({"error": "You cannot follow yourself."}, status=400)
         return redirect("apps.accounts:profile", user_id=profile_user.id)
 
@@ -122,9 +148,28 @@ def edit_profile(request):
     )
 
     if request.method == "POST" and form.is_valid():
-        form.save()
+        updated_user = form.save()
+        if _is_ajax(request):
+            return JsonResponse({
+                "success": True,
+                "message": "Profil berhasil diperbarui.",
+                "profile": {
+                    "display_name": updated_user.display_name,
+                    "bio": updated_user.bio,
+                    "profile_picture_url": (
+                        updated_user.profile_picture.url
+                        if updated_user.profile_picture else ""
+                    ),
+                    "banner_url": (
+                        updated_user.banner.url if updated_user.banner else ""
+                    ),
+                },
+            })
         messages.success(request, "Profil berhasil diperbarui.")
         return redirect("apps.accounts:profile", user_id=request.user.id)
+
+    if request.method == "POST" and _is_ajax(request):
+        return JsonResponse({"success": False, "errors": _form_errors(form)}, status=422)
     
     context = {
         "form": form,
@@ -150,8 +195,15 @@ def settings(request):
         form = UserSettingsForm(request.POST, instance=user_settings)
         if form.is_valid():
             form.save()
+            if _is_ajax(request):
+                return JsonResponse({
+                    "success": True,
+                    "message": "Pengaturan berhasil disimpan.",
+                })
             messages.success(request, "Pengaturan berhasil disimpan.")
             return redirect("apps.accounts:settings")
+        if _is_ajax(request):
+            return JsonResponse({"success": False, "errors": _form_errors(form)}, status=422)
     else:
         form = UserSettingsForm(instance=user_settings)
 
@@ -171,8 +223,16 @@ def change_password(request):
         form = AccountPasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             form.save()
+            if _is_ajax(request):
+                return JsonResponse({
+                    "success": True,
+                    "message": "Password berhasil diubah.",
+                    "redirect_url": reverse("apps.accounts:settings"),
+                })
             messages.success(request, "Password berhasil diubah.")
             return redirect("apps.accounts:settings")
+        if _is_ajax(request):
+            return JsonResponse({"success": False, "errors": _form_errors(form)}, status=422)
     else:
         form = AccountPasswordChangeForm(request.user)
 

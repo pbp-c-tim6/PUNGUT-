@@ -15,8 +15,9 @@
     <a class="settings-secondary-button" href="{% url 'apps.accounts:profile' account_user.id %}">Kembali ke profil</a>
   </header>
 
-  <form method="post" class="settings-form">
+  <form method="post" class="settings-form" data-ajax-form>
     {% csrf_token %}
+    <p class="settings-message" data-form-message role="status" hidden></p>
     {% if form.non_field_errors %}
       <div class="settings-error">{{ form.non_field_errors }}</div>
     {% endif %}
@@ -116,4 +117,31 @@
     </div>
   </form>
 </section>
+<script>
+  (() => {
+    const form = document.querySelector("[data-ajax-form]");
+    const message = form.querySelector("[data-form-message]");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector("button[type='submit']");
+      button.disabled = true;
+      try {
+        const response = await fetch(form.action || window.location.href, {
+          method: "POST",
+          body: new FormData(form),
+          headers: {"X-Requested-With": "XMLHttpRequest"},
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(Object.values(result.errors || {}).flat().map((error) => error.message).join(" ") || "Pengaturan gagal disimpan.");
+        message.textContent = result.message;
+        message.hidden = false;
+      } catch (error) {
+        message.textContent = error.message;
+        message.hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  })();
+</script>
 {% endblock %}
