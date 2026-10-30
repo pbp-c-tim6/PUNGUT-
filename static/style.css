@@ -3961,3 +3961,13 @@ button.ad-btn-primary {
     font-weight: 600;
     color: #1e3320;
 }
+
+/* Moderation verify weight */
+.ad-verify-form {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.ad-kg-input {
+    width: 6.5rem;
+}
