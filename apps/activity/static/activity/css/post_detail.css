@@ -98,12 +98,17 @@
 
 /* Badge Bobot Sampah (Kanan Atas Header) */
 .badge-weight {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background-color: #264e3f;
   color: #ffffff;
   font-size: 0.875rem;
   font-weight: 600;
+  white-space: nowrap;
   padding: 6px 16px;
   border-radius: 9999px;
+  align-self: center;
 }
 
 .post-title {
