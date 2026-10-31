@@ -195,7 +195,26 @@ GitHub Copilot digunakan untuk membantu penulisan *codebase* pada modul ini. *Pr
 
 ### d. Modul Activity Tracking & Community Feed (Kevin Ryan Ezekiel)
 
-> _[Isi dengan alat AI yang digunakan (mis. GitHub Copilot / ChatGPT), jenis bantuan (mis. form logging aktivitas, feed rendering, follow/like/comment, dsb.), contoh prompt, dan penegasan bahwa keputusan desain & kualitas fitur diambil oleh developer.]_
+**Alat yang digunakan:** Gemini (Antigravity Agent) sebagai *coding assistant* interactive dengan fitur membaca codebase, membantu refactoring, dan pemeriksaan pengujian lokal.
+
+**Jenis bantuan:**
+- Implementasi fitur CRUD aktivitas, upload & validasi foto, filter & sort pada feed, interaksi sosial (like, komentar, reply), serta aturan pada penghapusan aktivitas.
+- Penyusunan rangkaian unit test models/forms/views/AJAX serta functional test Selenium.
+- Perbaikan styling UI (tata letak grid, centering empty state, badge).
+
+**Strategi prompt:** instruksi disampaikan berbasis kebutuhan penjelasan & pendekatan kebutuhan fitur dan aturan bisnis yang jelas, dilanjutkan dengan review dan verifikasi bertahap.
+Contoh prompt:
+- *"Tolong analisa hubungan hapus aktivitas dengan point gain dan leaderboard, apakah point otomatis hilang jika aktivitas dihapus, apa pendekatan terbaiknya?"*
+- *"Apa pendekatan yang tepat agar pada tab activity, sebuah activity berstatus pending hanya dapat dilihat oleh creator, sementara tetap hidden dari user lain dan tetap dapat diverifikasi oleh host event?"*
+- *"Tolong periksa diff dan pastikan tidak ada styling modul lain yang rusak"* dilakukan sebelum melakukan push secara manual
+
+**Batasan yang ditetapkan developer:** AI bertindak murni sebagai asisten, bukan pengambil keputusan. Kendali penuh terhadap logika bisnis, arsitektur data, dan tinjauan kode berada sepenuhnya di tangan developer. Selain itu, seluruh tindakan git commit, push, pull request, maupun merge pull request pada main dilakukan secara sadar dan manual oleh developer. AI juga dibatasi untuk fokus memodifikasi modul Activity dan template/style terkait tanpa merusak fungsionalitas modul anggota kelompok lain.
+
+**Keterbatasan AI dan perbaikan manual:**
+- Developer menetapkan pembatasan ketat di mana aktivitas yang sudah terverifikasi tidak boleh dihapus demi menjaga integritas poin dan leaderboard.
+- AI menghasilkan beberapa ketidaksesuaian visual (ukuran avatar yang tertimpa class global, alignment status kosong) yang kemudian diperiksa dan disempurnakan manual.
+- Developer mengoreksi struktur test suite awal AI menjadi terpisah per domain (test_models, test_forms, test_views_extended, test_ajax, test_browser) agar lebih modular dan terarah.
+- AI sempat membuat data uji dengan status verifikasi pending tanpa menyertakan objek Event, sehingga melanggar aturan database (CHECK constraint). Masalah ini diidentifikasi dan diperbaiki dengan melengkapi relasi event pada setiap skenario tes.
 
 ### e. Modul Gamifikasi, Analytics & System Administration (Muhammad Sabri)
 
@@ -213,7 +232,7 @@ GitHub Copilot digunakan untuk membantu penulisan *codebase* pada modul ini. *Pr
 - *"Tambahkan AJAX dan Django form"* setelah membandingkan rubrik penilaian dengan kondisi modul.
 - *"Cek dulu sebelum gw push"* untuk memastikan perubahan aman digabung dengan pekerjaan anggota lain.
 
-**Batasan yang ditetapkan developer:**
+**Batasan yang ditetapkan developer:** 
 - Awalnya AI hanya boleh membaca dan memberi saran; kode diberikan sebagai teks dan disalin manual. Setelah itu AI boleh mengubah file, tetapi **tidak boleh melakukan commit atau push**. Seluruh commit, push, dan Pull Request dilakukan oleh developer.
 - AI hanya mengubah file modul 5. Perubahan pada file anggota lain dilakukan hanya dengan izin pemiliknya; selebihnya bug dilaporkan ke anggota terkait.
 
