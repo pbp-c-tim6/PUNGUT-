@@ -24,6 +24,7 @@ urlpatterns = []
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include('config.api_urls')),
     path('', include('apps.accounts.urls')),
     path('activity/', include('apps.activity.urls')),
     path('gamification/', include('apps.gamification.urls')),
