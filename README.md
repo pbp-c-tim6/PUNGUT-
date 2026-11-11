@@ -173,7 +173,7 @@ PUNGUT memiliki dua jenis pengguna utama, yaitu **User/Volunteer** dan **Admin**
 ---
 
 ## 9. Tautan Desain Figma
-* **URL Design Figma:** [Desain Wireframe / Low-Fi PUNGUT](https://www.figma.com/design/MJkJPD0q6hAz7bFhjU76Eb/Untitled?node-id=0-1&t=fIYTlm8FN3yXY4Z5-1)
+* **URL Design Figma:** [https://www.figma.com/design/MJkJPD0q6hAz7bFhjU76Eb/Untitled?node-id=0-1&t=fIYTlm8FN3yXY4Z5-1](https://www.figma.com/design/3KRhqR1P4zh8yblqcFtfuv/Pungut?node-id=0-1&t=OXg5jleUHtNtvnci-1))
 
 ## 10. Penggunaan AI
 
