@@ -18,7 +18,8 @@ SECRET_KEY = 'django-insecure-$i6tlbka^8ro6f*o5)1_5!=m#*yobrs=817xnvw-p@=(3ogsq6
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost","127.0.0.1","muhammad-sabri51-pungut.pws.cs.ui.ac.id",]
+# 10.0.2.2 = alamat komputer host dilihat dari emulator Android (untuk tes Flutter lokal)
+ALLOWED_HOSTS = ["localhost","127.0.0.1","10.0.2.2","muhammad-sabri51-pungut.pws.cs.ui.ac.id",]
 PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == 'true'
 
 
@@ -33,6 +34,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'rest_framework.authtoken',
+    'corsheaders',
     'core',
     'apps.accounts',
     'apps.activity',
@@ -45,6 +49,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -53,6 +58,26 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'config.urls'
+
+# Django REST Framework (API untuk aplikasi Flutter)
+# Flutter login lewat POST /api/auth/token/ lalu mengirim header
+# "Authorization: Token <token>" di setiap request.
+# Session tetap aktif supaya API bisa dicoba langsung di browser (browsable API).
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    # Guest boleh GET, selain itu wajib login. Override per view kalau perlu.
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
+}
+
+# CORS hanya dibutuhkan saat Flutter dijalankan di browser (flutter run -d chrome).
+# Aman dibuka untuk semua origin karena API memakai token, bukan cookie.
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_URLS_REGEX = r'^/api/.*$'
 
 TEMPLATES = [
     {
