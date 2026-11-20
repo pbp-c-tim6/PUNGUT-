@@ -7,6 +7,13 @@ from django.urls import reverse
 
 from apps.activity.models import ActivityLog
 from apps.events.models import Event, LocationReport
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from .models import Location
+from .serializers import LocationSerializer
 
 # Definisi poin statis per aksi (estimasi, bukan reward aktual)
 POINT_ESTIMATES = {
@@ -157,3 +164,32 @@ def event_map_activities(request, pk):
         ],
     }
     return JsonResponse(data)
+
+
+def index(request):
+    """
+    View web biasa yang merender template index.html dengan Leaflet.js
+    """
+    return render(request, "maps/index.html")
+
+
+@api_view(["GET", "POST"])
+@permission_classes([AllowAny])
+def location_list_create(request):
+    """
+    Endpoint DRF:
+    - GET: Mengambil daftar semua lokasi
+    - POST: Menambah lokasi baru via JSON
+    """
+    if request.method == "GET":
+        locations = Location.objects.all()
+        serializer = LocationSerializer(locations, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    elif request.method == "POST":
+        serializer = LocationSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
