@@ -250,3 +250,37 @@ Keputusan fitur, aturan bisnis, tampilan akhir, dan kapan perubahan digabungkan 
 - AI digunakan sebagai **alat bantu penulisan dan eksplorasi**, bukan sebagai pengambil keputusan.
 - Semua kode yang dihasilkan AI ditinjau, diuji, dan disesuaikan oleh developer sebelum di-*merge*.
 - Keputusan terkait arsitektur, pemilihan *library*, standar kualitas, serta cakupan fitur sepenuhnya berada di tangan tim developer.
+
+---
+
+## 11. Penjelasan Alur Integrasi Mobile App & Web App
+
+Aplikasi PUNGUT mengadopsi arsitektur **Client-Server** yang menghubungkan aplikasi web Django dan aplikasi mobile (Flutter) melalui **RESTful API**:
+
+### A. Arsitektur Komunikasi
+1. **Django Web Application (Backend & API Provider):**
+   * Menyediakan endpoint RESTful API berbasis JSON menggunakan **Django REST Framework (DRF)**.
+   * Mengelola basis data terpusat, validasi logika bisnis, dan aturan izin/akses data.
+2. **Mobile Application (Frontend Client):**
+   * Dibangun menggunakan **Flutter** sebagai antarmuka pengguna pada perangkat seluler.
+   * Berkomunikasi dengan backend Django melalui protokol HTTP/HTTPS menggunakan package seperti `http` atau `pbp_django_auth`.
+
+### B. Alur Autentikasi dan Manajemen Sesi
+1. Pengguna membuka aplikasi mobile dan memasukkan kredensial login (username & password).
+2. Mobile app mengirimkan HTTP POST request ke endpoint autentikasi Django (`/auth/login/` atau endpoint token).
+3. Backend memvalidasi kredensial dan mengembalikan respons status sukses beserta session cookie atau token autentikasi.
+4. Mobile app menyimpan token/cookie secara lokal untuk disertakan pada setiap request berikutnya ke endpoint yang memerlukan otorisasi (*authenticated endpoints*).
+
+### C. Alur Integrasi per Modul
+1. **Modul Maps & Interactive Location:**
+   * Mobile app memanggil endpoint DRF `GET /maps/api/locations/` untuk mengambil seluruh titik koordinat lokasi, deskripsi, dan metadata dalam format JSON.
+   * Data JSON yang diterima dipetakan menjadi marker interaktif pada widget peta mobile (misal menggunakan library `flutter_map` / OpenStreetMap).
+   * Pengguna dapat mengirimkan titik koordinat baru dari perangkat mobile dengan melakukan `POST /maps/api/locations/` membawa payload JSON (`name`, `description`, `latitude`, `longitude`).
+2. **Modul Event & Location Report:**
+   * Mobile app mengambil daftar event aktif dan laporan titik sampah via endpoint JSON.
+   * Pengguna mobile dapat mengunggah foto laporan sampah langsung dari kamera atau galeri HP beserta koordinat GPS perangkat.
+3. **Modul Activity Tracking & Community Feed:**
+   * Mobile app menampilkan linimasa aktivitas relawan melalui GET request.
+   * Relawan dapat mencatat durasi kegiatan clean-up dan mengunggah bukti kegiatan melalui HTTP POST multipart.
+4. **Modul Gamifikasi & Notifikasi:**
+   * Mobile app mengambil data poin, streak mingguan, lencana (*badges*), dan peringkat pengguna untuk ditampilkan pada antarmuka mobile.

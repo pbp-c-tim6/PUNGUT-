@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Peta Lokasi | Leaflet & DRF</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #f8fafc;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .header-card {
+      background: #ffffff;
+      padding: 20px 24px;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .header-card h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.4rem;
+      color: #0f172a;
+    }
+    .header-card p {
+      margin: 0;
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+    .api-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .api-badge:hover {
+      background: #bae6fd;
+    }
+    #map {
+      height: 520px;
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    .info-bar {
+      margin-top: 16px;
+      padding: 12px 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .popup-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin: 0 0 4px 0;
+    }
+    .popup-desc {
+      font-size: 0.88rem;
+      color: #334155;
+      margin: 0 0 6px 0;
+      line-height: 1.4;
+    }
+    .popup-meta {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-card">
+      <div>
+        <h1>🗺️ Peta Lokasi (Leaflet.js & Django REST Framework)</h1>
+        <p>Marker dipetakan secara otomatis via asynchronous <code>fetch()</code> dari endpoint DRF.</p>
+      </div>
+      <div>
+        <a href="/maps/api/locations/" target="_blank" class="api-badge">
+          ⚡ Buka Endpoint DRF JSON ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Kanvas Peta Leaflet -->
+    <div id="map"></div>
+
+    <div class="info-bar">
+      <span><strong>Status:</strong> <span id="status-text">Memuat titik lokasi dari API...</span></span>
+      <span><strong>Penyedia Peta:</strong> OpenStreetMap (Bebas API Key)</span>
+    </div>
+  </div>
+
+  <!-- Leaflet JavaScript Library -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // 1. Inisialisasi Peta (Titik Awal Jakarta)
+    const map = L.map('map').setView([-6.2088, 106.8456], 12);
+
+    // 2. Pasang Tile Layer OpenStreetMap Gratis
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    const statusEl = document.getElementById('status-text');
+
+    // 3. Panggil Endpoint DRF: GET /maps/api/locations/
+    fetch('/maps/api/locations/')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Gagal menghubungi endpoint API.');
+        }
+        return response.json();
+      })
+      .then(locations => {
+        if (!locations || locations.length === 0) {
+          statusEl.textContent = 'Belum ada data lokasi. Silakan tambahkan lokasi via API atau admin.';
+          return;
+        }
+
+        const markerCoords = [];
+
+        // 4. Plot Marker di Peta
+        locations.forEach(loc => {
+          const lat = parseFloat(loc.latitude);
+          const lng = parseFloat(loc.longitude);
+
+          if (!isNaN(lat) && !isNaN(lng)) {
+            const marker = L.marker([lat, lng]).addTo(map);
+
+            const popupContent = `
+              <div style="min-width: 170px;">
+                <h4 class="popup-title">${loc.name}</h4>
+                <p class="popup-desc">${loc.description || 'Tidak ada deskripsi.'}</p>
+                <div class="popup-meta">
+                  📌 Koordinat: ${lat.toFixed(5)}, ${lng.toFixed(5)}<br>
+                  🕒 ${new Date(loc.created_at).toLocaleString('id-ID')}
+                </div>
+              </div>
+            `;
+
+            marker.bindPopup(popupContent);
+            markerCoords.push([lat, lng]);
+          }
+        });
+
+        // 5. Fit Kamera Peta ke Seluruh Marker
+        if (markerCoords.length > 0) {
+          map.fitBounds(markerCoords, { padding: [50, 50], maxZoom: 15 });
+          statusEl.textContent = `Berhasil memuat ${markerCoords.length} titik lokasi dari endpoint DRF.`;
+        }
+      })
+      .catch(error => {
+        console.error('Error saat fetch lokasi:', error);
+        statusEl.textContent = 'Gagal memuat titik lokasi dari API.';
+      });
+  </script>
+
+</body>
+</html>
+

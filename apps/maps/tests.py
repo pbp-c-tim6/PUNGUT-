@@ -143,4 +143,33 @@ class MapsIntegrationTests(TestCase):
         self.assertIn('google_maps_url', event_point)
         self.assertIn('google_directions_url', event_point)
 
+    def test_drf_location_get_and_post(self):
+        """Uji endpoint DRF GET list dan POST create lokasi."""
+        # 1. Test POST
+        payload = {
+            "name": "Taman Mini Indonesia Indah",
+            "description": "Taman rekreasi budaya Indonesia.",
+            "latitude": -6.302444,
+            "longitude": 106.895167,
+        }
+        post_response = self.client.post(
+            reverse('maps:location_list_create'),
+            data=payload,
+            content_type='application/json'
+        )
+        self.assertEqual(post_response.status_code, 201)
+        self.assertEqual(post_response.json()['name'], "Taman Mini Indonesia Indah")
+
+        # 2. Test GET
+        get_response = self.client.get(reverse('maps:location_list_create'))
+        self.assertEqual(get_response.status_code, 200)
+        self.assertGreaterEqual(len(get_response.json()), 1)
+
+    def test_index_view_renders_template(self):
+        """Uji view web index merender maps/index.html dengan benar."""
+        response = self.client.get(reverse('maps:index'))
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'maps/index.html')
+
+
 

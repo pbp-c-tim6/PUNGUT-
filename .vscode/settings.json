@@ -1,0 +1,16 @@
+{
+  "python.defaultInterpreterPath": "C:\\Users\\ACER\\PUNGUT-\\venv\\Scripts\\python.exe",
+  "python.pythonPath": "C:\\Users\\ACER\\PUNGUT-\\venv\\Scripts\\python.exe",
+  "python.venvPath": "C:\\Users\\ACER\\PUNGUT-",
+  "python.venv": "venv",
+  "python.analysis.extraPaths": [
+    "C:\\Users\\ACER\\PUNGUT-\\venv\\Lib\\site-packages",
+    "C:\\Users\\ACER\\PUNGUT-"
+  ],
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportAttributeAccessIssue": "none",
+    "reportGeneralTypeIssues": "none",
+    "reportIncompatibleMethodOverride": "none",
+    "reportIncompatibleVariableOverride": "none"
+  }
+}
