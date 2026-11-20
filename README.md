@@ -1,4 +1,4 @@
-# PUNGUT 
+﻿# PUNGUT 
 > **Platform Komunitas untuk Mengorganisir dan Mengikuti Kegiatan Clean-Up Lingkungan**
 
 ---
@@ -173,7 +173,7 @@ PUNGUT memiliki dua jenis pengguna utama, yaitu **User/Volunteer** dan **Admin**
 ---
 
 ## 9. Tautan Desain Figma
-* **URL Design Figma:** [Desain Wireframe / Low-Fi PUNGUT](https://www.figma.com/design/MJkJPD0q6hAz7bFhjU76Eb/Untitled?node-id=0-1&t=fIYTlm8FN3yXY4Z5-1)
+* **URL Design Figma:** [https://www.figma.com/design/MJkJPD0q6hAz7bFhjU76Eb/Untitled?node-id=0-1&t=fIYTlm8FN3yXY4Z5-1](https://www.figma.com/design/3KRhqR1P4zh8yblqcFtfuv/Pungut?node-id=0-1&t=OXg5jleUHtNtvnci-1))
 
 ## 10. Penggunaan AI
 
@@ -283,4 +283,4 @@ Aplikasi PUNGUT mengadopsi arsitektur **Client-Server** yang menghubungkan aplik
    * Mobile app menampilkan linimasa aktivitas relawan melalui GET request.
    * Relawan dapat mencatat durasi kegiatan clean-up dan mengunggah bukti kegiatan melalui HTTP POST multipart.
 4. **Modul Gamifikasi & Notifikasi:**
-   * Mobile app mengambil data poin, streak mingguan, lencana (*badges*), dan peringkat pengguna untuk ditampilkan pada antarmuka mobile.
+   * Mobile app mengambil data poin, streak mingguan, lencana (*badges*), dan peringkat pengguna untuk ditampilkan pada antarmuka mobile.
