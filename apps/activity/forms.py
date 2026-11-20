@@ -8,13 +8,13 @@ class ActivityLogForm(forms.ModelForm):
         model = ActivityLog
         fields = [
             'title', 'location', 'description', 'duration_minutes', 'photo_file',
-            'waste_collected', 'volunteers_count','distance_covered', 'waste_category'
+            'waste_collected', 'volunteers_count', 'distance_covered',
         ]
         labels = {
             'title': 'Judul Kegiatan', 'location': 'Lokasi', 'description': 'Deskripsi',
             'duration_minutes': 'Durasi (menit)', 'photo_file': 'Foto Kegiatan',
             'waste_collected': 'Sampah Terkumpul (kg)', 'volunteers_count': 'Jumlah Relawan',
-            'distance_covered': 'Jangkauan (km)', 'waste_category': 'kategory sampah dominan',
+            'distance_covered': 'Jangkauan (km)',
         }
         widgets = {
             'title': forms.TextInput(
@@ -63,7 +63,6 @@ class ActivityLogForm(forms.ModelForm):
             'waste_collected',
             'volunteers_count',
             'distance_covered',
-            'waste_category',
         ):
             self.fields[field_name].required = False
 
@@ -73,7 +72,6 @@ class ActivityLogForm(forms.ModelForm):
             'waste_collected': 0.0,
             'volunteers_count': 1,
             'distance_covered': 0.0,
-            'waste_category': 'mixed',
         }
         for field_name, default_value in defaults.items():
             if cleaned.get(field_name) is None:
