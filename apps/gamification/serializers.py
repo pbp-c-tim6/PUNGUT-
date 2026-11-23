@@ -1,5 +1,8 @@
 from rest_framework import serializers
 
+from apps.activity.models import ActivityLog
+from apps.events.models import Event
+
 from .models import Notification
 
 
@@ -34,4 +37,28 @@ class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
         fields = ["id", "category", "category_label", "title", "message", "url", "is_read", "created_at"]
+        read_only_fields = fields
+
+
+class BadgeSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    description = serializers.CharField()
+    tone = serializers.IntegerField()
+    target = serializers.IntegerField()
+    current = serializers.FloatField(allow_null=True)
+    unit = serializers.CharField(allow_null=True)
+    earned = serializers.BooleanField()
+
+
+class UpcomingEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = ["id", "title", "event_date", "location_name"]
+        read_only_fields = fields
+
+
+class RecentActivitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ActivityLog
+        fields = ["id", "title", "created_at", "duration_minutes", "verification_status"]
         read_only_fields = fields
