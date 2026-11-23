@@ -114,3 +114,36 @@ class NotificationApiTests(APITestCase):
         self.assertFalse(Notification.objects.filter(recipient=self.ana, is_read=False).exists())
         self.other.refresh_from_db()
         self.assertFalse(self.other.is_read)
+
+
+class ProgressApiTests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.ana = User.objects.create_user("ana", password="x")
+        self.budi = User.objects.create_user("budi", password="x")
+
+    def test_progress_endpoints_need_login(self):
+        for path in ("badges", "me"):
+            self.assertEqual(self.client.get(f"{URL}/{path}/").status_code, 401)
+
+    def test_badges_show_progress(self):
+        report(self.ana, "30.00", category="waterway")
+        self.client.force_authenticate(self.ana)
+        body = self.client.get(f"{URL}/badges/").json()
+        by_name = {b["name"]: b for b in body["results"]}
+        self.assertEqual((body["earned_count"], body["total_count"]), (3, 12))
+        self.assertTrue(by_name["River guardian"]["earned"])
+        self.assertEqual((by_name["Century club"]["current"], by_name["Century club"]["earned"]), (30.0, False))
+        self.assertIsNone(by_name["Early bird"]["current"])
+        self.assertEqual(body["streak"]["building"], 1)
+
+    def test_me_counts_only_own_verified_data(self):
+        report(self.budi, "50.00")
+        report(self.ana, "10.00")
+        report(self.ana, "5.00", status="pending")
+        self.client.force_authenticate(self.ana)
+        body = self.client.get(f"{URL}/me/").json()
+        self.assertEqual(
+            (body["total_kg"], body["cleanups"], body["pending_reports"], body["rank"], body["leader_count"]),
+            (10.0, 1, 1, 2, 2),
+        )

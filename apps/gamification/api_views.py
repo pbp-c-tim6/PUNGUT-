@@ -10,10 +10,18 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from apps.events.models import LocationReport
+
 from .models import Notification
-from .serializers import LeaderboardRowSerializer, NotificationSerializer
-from .services import send_event_reminders, verified_waste_leaders
-from .views import NOTIFICATION_FILTERS, NOTIFICATION_LIMIT
+from .serializers import (
+    BadgeSerializer,
+    LeaderboardRowSerializer,
+    NotificationSerializer,
+    RecentActivitySerializer,
+    UpcomingEventSerializer,
+)
+from .services import send_event_reminders, user_waste_totals, verified_waste_leaders
+from .views import NOTIFICATION_FILTERS, NOTIFICATION_LIMIT, badge_progress, week_streak
 
 LEADERBOARD_PERIODS = ("month", "all", "neighborhood")
 
@@ -43,6 +51,61 @@ def leaderboard(request):
         "total_waste_kg": round(sum(r["impact_kg"] for r in rows), 2),
         "total_points": sum(r["points"] for r in rows),
         "results": rows,
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def badges(request):
+    """GET /api/gamification/badges/"""
+    streak = week_streak(request.user)
+    all_badges = badge_progress(request.user, streak)
+    earned_count = sum(b["earned"] for b in all_badges)
+    candidates = [b for b in all_badges if not b["earned"] and b["current"] is not None and b["unit"]]
+    next_badge = max(candidates, key=lambda b: b["current"] / b["target"], default=None)
+
+    return Response({
+        "earned_count": earned_count,
+        "total_count": len(all_badges),
+        "percent": round(earned_count * 100 / len(all_badges)),
+        "next_badge": BadgeSerializer(next_badge).data if next_badge else None,
+        "streak": streak,
+        "results": BadgeSerializer(all_badges, many=True).data,
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def me(request):
+    """GET /api/gamification/me/"""
+    user = request.user
+    streak = week_streak(user)
+    all_badges = badge_progress(user, streak)
+    earned = [b for b in all_badges if b["earned"]]
+    totals = user_waste_totals(user)
+    leaders = verified_waste_leaders()
+    upcoming = (
+        user.joined_events.filter(status="published", event_date__gte=timezone.now())
+        .exclude(lifecycle_status="completed")
+        .order_by("event_date")[:3]
+    )
+
+    return Response({
+        "total_kg": float(totals["total_kg"]),
+        "cleanups": totals["contributions"],
+        "pending_reports": (
+            LocationReport.objects.filter(reporter=user, verification_status="pending").count()
+            + user.activities.filter(verification_status="pending").count()
+        ),
+        "joined_count": user.joined_events.count(),
+        "rank": next((l["rank"] for l in leaders if l["user_id"] == user.id), None),
+        "leader_count": len(leaders),
+        "streak": streak,
+        "earned_count": len(earned),
+        "badge_total": len(all_badges),
+        "earned_badges": BadgeSerializer(earned[:4], many=True).data,
+        "upcoming_events": UpcomingEventSerializer(upcoming, many=True).data,
+        "recent_activities": RecentActivitySerializer(user.activities.order_by("-created_at")[:5], many=True).data,
     })
 
 
