@@ -36,13 +36,14 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework.authtoken',
+    'drf_spectacular',
     'corsheaders',
     'core',
     'apps.accounts',
     'apps.activity',
     'apps.events',
     'apps.gamification',
-    'apps.maps',
+    'apps.maps',    
 ]
 
 MIDDLEWARE = [
