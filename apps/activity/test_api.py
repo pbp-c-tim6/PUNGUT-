@@ -21,7 +21,6 @@ class ActivityApiTests(APITestCase):
             location="Pantai Ancol",
             duration_minutes=60,
             waste_collected=5.5,
-            waste_category="organic",
             verification_status="not_required",
         )
         self.act2 = ActivityLog.objects.create(
@@ -30,7 +29,6 @@ class ActivityApiTests(APITestCase):
             location="Taman Kota",
             duration_minutes=30,
             waste_collected=2.0,
-            waste_category="anorganic",
             verification_status="not_required",
         )
 

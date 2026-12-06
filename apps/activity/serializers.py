@@ -13,7 +13,6 @@ class ActivityLogListSerializer(serializers.ModelSerializer):
     comment_count = serializers.IntegerField(read_only=True, default=0)
     is_liked = serializers.SerializerMethodField()
     event_title = serializers.CharField(source="event.title", read_only=True, default=None)
-    category_label = serializers.CharField(source="get_waste_category_display", read_only=True)
 
     class Meta:
         model = ActivityLog
@@ -30,8 +29,6 @@ class ActivityLogListSerializer(serializers.ModelSerializer):
             "waste_collected",
             "volunteers_count",
             "distance_covered",
-            "waste_category",
-            "category_label",
             "photo_url",
             "views_count",
             "verification_status",
@@ -84,7 +81,6 @@ class ActivityCreateSerializer(serializers.ModelSerializer):
             "waste_collected",
             "volunteers_count",
             "distance_covered",
-            "waste_category",
             "photo_file",
         ]
 
