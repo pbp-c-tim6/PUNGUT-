@@ -36,7 +36,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework.authtoken',
-    'drf_spectacular',
     'corsheaders',
     'core',
     'apps.accounts',
@@ -75,9 +74,17 @@ REST_FRAMEWORK = {
     ],
 }
 
-# CORS hanya dibutuhkan saat Flutter dijalankan di browser (flutter run -d chrome).
-# Aman dibuka untuk semua origin karena API memakai token, bukan cookie.
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS dibuka untuk pengembangan lokal agar Flutter Web dapat mengakses API.
+# Production hanya menerima origin yang ditentukan secara eksplisit di env.
+CORS_ALLOW_ALL_ORIGINS = (
+    not PRODUCTION
+    and os.getenv('CORS_ALLOW_ALL_ORIGINS', 'true').lower() == 'true'
+)
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    if origin.strip()
+]
 CORS_URLS_REGEX = r'^/api/.*$'
 
 TEMPLATES = [
