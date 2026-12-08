@@ -11,6 +11,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
+from apps.accounts.models import User, can_view_user_content
 from apps.events.models import LocationReport
 
 from .models import Notification
@@ -39,6 +40,23 @@ from .services import (
 from .views import NOTIFICATION_FILTERS, NOTIFICATION_LIMIT, USERS_PER_PAGE, badge_progress, week_streak
 
 LEADERBOARD_PERIODS = ("month", "all", "neighborhood")
+
+
+def _badge_response(user):
+    streak = week_streak(user)
+    all_badges = badge_progress(user, streak)
+    earned_count = sum(b["earned"] for b in all_badges)
+    candidates = [b for b in all_badges if not b["earned"] and b["current"] is not None and b["unit"]]
+    next_badge = max(candidates, key=lambda b: b["current"] / b["target"], default=None)
+
+    return {
+        "earned_count": earned_count,
+        "total_count": len(all_badges),
+        "percent": round(earned_count * 100 / len(all_badges)),
+        "next_badge": BadgeSerializer(next_badge).data if next_badge else None,
+        "streak": streak,
+        "results": BadgeSerializer(all_badges, many=True).data,
+    }
 
 
 @api_view(["GET"])
@@ -73,20 +91,19 @@ def leaderboard(request):
 @permission_classes([IsAuthenticated])
 def badges(request):
     """GET /api/gamification/badges/"""
-    streak = week_streak(request.user)
-    all_badges = badge_progress(request.user, streak)
-    earned_count = sum(b["earned"] for b in all_badges)
-    candidates = [b for b in all_badges if not b["earned"] and b["current"] is not None and b["unit"]]
-    next_badge = max(candidates, key=lambda b: b["current"] / b["target"], default=None)
+    return Response(_badge_response(request.user))
 
-    return Response({
-        "earned_count": earned_count,
-        "total_count": len(all_badges),
-        "percent": round(earned_count * 100 / len(all_badges)),
-        "next_badge": BadgeSerializer(next_badge).data if next_badge else None,
-        "streak": streak,
-        "results": BadgeSerializer(all_badges, many=True).data,
-    })
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def user_badges_api(request, user_id):
+    user = get_object_or_404(User, pk=user_id)
+    if not can_view_user_content(request.user, user):
+        return Response(
+            {"detail": "This profile is private."},
+            status=403,
+        )
+    return Response(_badge_response(user))
 
 
 @api_view(["GET"])

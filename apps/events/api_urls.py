@@ -12,4 +12,10 @@ Contoh pakai router:
     urlpatterns = router.urls
 """
 
-urlpatterns = []
+from django.urls import path
+
+from .api_views import user_events_api
+
+urlpatterns = [
+    path("users/<int:user_id>/", user_events_api, name="api_user_events"),
+]

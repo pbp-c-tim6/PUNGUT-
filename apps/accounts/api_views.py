@@ -1,3 +1,5 @@
+from typing import cast
+
 from django.contrib.auth import update_session_auth_hash
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -8,6 +10,7 @@ from rest_framework.response import Response
 
 from .models import Follow, User, UserSettings, can_view_user_content
 from .serializers import (
+    PasswordChangeData,
     PasswordChangeSerializer,
     UserProfileSerializer,
     UserRegistrationSerializer,
@@ -44,7 +47,7 @@ def profile_list_api(request):
     return Response(serializer.data)
 
 
-@api_view(["GET", "PATCH", "PUT"])
+@api_view(["GET", "POST", "PATCH", "PUT"])
 @permission_classes([AllowAny])
 def profile_api(request, user_id):
     profile_user = get_object_or_404(User, pk=user_id)
@@ -71,11 +74,45 @@ def profile_api(request, user_id):
     serializer = UserProfileSerializer(
         profile_user,
         data=request.data,
-        partial=request.method == "PATCH",
+        partial=request.method in {"PATCH", "POST"},
         context={"request": request},
     )
     serializer.is_valid(raise_exception=True)
     serializer.save()
+    return Response(serializer.data)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def followers_api(request, user_id):
+    profile_user = get_object_or_404(User, pk=user_id)
+    if not can_view_user_content(request.user, profile_user):
+        return Response(
+            {"detail": "This profile is private."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    users = profile_user.followers.all().order_by("username")
+    serializer = UserProfileSerializer(
+        users, many=True, context={"request": request}
+    )
+    return Response(serializer.data)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def following_api(request, user_id):
+    profile_user = get_object_or_404(User, pk=user_id)
+    if not can_view_user_content(request.user, profile_user):
+        return Response(
+            {"detail": "This profile is private."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    users = profile_user.following.all().order_by("username")
+    serializer = UserProfileSerializer(
+        users, many=True, context={"request": request}
+    )
     return Response(serializer.data)
 
 
@@ -131,7 +168,8 @@ def change_password_api(request):
         context={"request": request},
     )
     serializer.is_valid(raise_exception=True)
-    request.user.set_password(serializer.validated_data["new_password"])
+    password_data = cast(PasswordChangeData, serializer.validated_data)
+    request.user.set_password(password_data["new_password"])
     request.user.save(update_fields=["password"])
     update_session_auth_hash(request, request.user)
     return Response({"detail": "Password changed successfully."})

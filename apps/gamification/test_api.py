@@ -5,7 +5,8 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from apps.events.models import LocationReport
+from apps.accounts.models import UserSettings
+from apps.events.models import Event, LocationReport
 
 from .models import Notification
 from .test_leaderboard_badges import report
@@ -136,6 +137,28 @@ class ProgressApiTests(APITestCase):
         self.assertEqual((by_name["Century club"]["current"], by_name["Century club"]["earned"]), (30.0, False))
         self.assertIsNone(by_name["Early bird"]["current"])
         self.assertEqual(body["streak"]["building"], 1)
+
+    def test_badges_are_returned_for_requested_user(self):
+        for index in range(3):
+            Event.objects.create(creator=self.budi, title=f"Event {index}")
+        self.client.force_authenticate(self.ana)
+
+        response = self.client.get(f"{URL}/users/{self.budi.pk}/badges/")
+
+        self.assertEqual(response.status_code, 200)
+        badges = {badge["name"]: badge for badge in response.json()["results"]}
+        self.assertEqual(badges["Event host"]["current"], 3)
+        self.assertTrue(badges["Event host"]["earned"])
+
+    def test_badges_respect_private_profile_visibility(self):
+        UserSettings.objects.create(user=self.budi, is_private=True)
+
+        response = self.client.get(f"{URL}/users/{self.budi.pk}/badges/")
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_authenticate(self.budi)
+        response = self.client.get(f"{URL}/users/{self.budi.pk}/badges/")
+        self.assertEqual(response.status_code, 200)
 
     def test_me_counts_only_own_verified_data(self):
         report(self.budi, "50.00")

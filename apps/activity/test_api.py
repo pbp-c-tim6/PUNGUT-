@@ -3,6 +3,8 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
+from apps.accounts.models import UserSettings
+
 from .models import ActivityLog, Comment, Like
 
 URL = "/api/activity"
@@ -63,6 +65,25 @@ class ActivityApiTests(APITestCase):
         self.assertEqual(data["title"], "Aksi Bersih Pantai")
         self.assertEqual(data["author_name"], "Kevin Ryan")
         self.assertEqual(data["waste_collected"], 5.5)
+
+    def test_list_activities_for_user(self):
+        response = self.client.get(f"{URL}/users/{self.kevin.pk}/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [activity["id"] for activity in response.json()],
+            [self.act1.pk],
+        )
+
+    def test_user_activity_list_respects_private_profiles(self):
+        UserSettings.objects.create(user=self.kevin, is_private=True)
+
+        response = self.client.get(f"{URL}/users/{self.kevin.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.client.force_authenticate(self.kevin)
+        response = self.client.get(f"{URL}/users/{self.kevin.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_create_activity_requires_auth(self):
         payload = {
