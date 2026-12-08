@@ -186,6 +186,8 @@ def comments_api(request, pk):
     parent_comment = None
     if parent_id:
         parent_comment = activity.comments.filter(pk=parent_id).first()
+        if parent_comment and parent_comment.parent_id is not None:
+            parent_comment = parent_comment.parent
 
     comment = Comment.objects.create(
         user=request.user,
@@ -195,3 +197,20 @@ def comments_api(request, pk):
     )
     serializer = CommentSerializer(comment, context={"request": request})
     return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def comment_like_api(request, comment_pk):
+    """POST /api/activity/comments/<comment_pk>/like/"""
+    comment = get_object_or_404(Comment, pk=comment_pk)
+    if comment.likes.filter(pk=request.user.pk).exists():
+        comment.likes.remove(request.user)
+        liked = False
+    else:
+        comment.likes.add(request.user)
+        liked = True
+    return Response({
+        "liked": liked,
+        "total_likes": comment.likes.count(),
+    })

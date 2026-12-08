@@ -100,6 +100,7 @@ class CommentSerializer(serializers.ModelSerializer):
     author_avatar_url = serializers.SerializerMethodField()
     like_count = serializers.SerializerMethodField()
     is_liked = serializers.SerializerMethodField()
+    replies = serializers.SerializerMethodField()
 
     class Meta:
         model = Comment
@@ -113,9 +114,10 @@ class CommentSerializer(serializers.ModelSerializer):
             "content",
             "like_count",
             "is_liked",
+            "replies",
             "created_at",
         ]
-        read_only_fields = ["id", "author_name", "author_username", "author_avatar_url", "like_count", "is_liked", "created_at"]
+        read_only_fields = ["id", "author_name", "author_username", "author_avatar_url", "like_count", "is_liked", "replies", "created_at"]
 
     def get_author_name(self, obj):
         return getattr(obj.user, "display_name", None) or obj.user.get_full_name() or obj.user.username
@@ -138,3 +140,9 @@ class CommentSerializer(serializers.ModelSerializer):
         if not request or not request.user.is_authenticated:
             return False
         return obj.likes.filter(pk=request.user.pk).exists()
+
+    def get_replies(self, obj):
+        if obj.parent_id is not None:
+            return []
+        qs = obj.replies.select_related("user").prefetch_related("likes").order_by("created_at")
+        return CommentSerializer(qs, many=True, context=self.context).data
