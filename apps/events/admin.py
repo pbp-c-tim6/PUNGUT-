@@ -6,9 +6,15 @@ from .models import Event, LocationReport
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    list_display = ('title', 'creator', 'location_name', 'event_date', 'quota')
-    list_filter = ('event_date', 'creator')
+    list_display = ('title', 'creator', 'location_name', 'event_date', 'quota', 'is_archived')
+    list_filter = ('is_archived', 'event_date', 'creator')
     search_fields = ('title', 'location_name', 'creator__username')
+    actions = ('archive_selected_events',)
+
+    @admin.action(description='Arsipkan event terpilih (hapus dari daftar publik)')
+    def archive_selected_events(self, request, queryset):
+        updated = queryset.update(is_archived=True)
+        self.message_user(request, f'{updated} event berhasil diarsipkan.')
 
 
 @admin.register(LocationReport)
