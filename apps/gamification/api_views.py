@@ -4,24 +4,39 @@ Logika perhitungan memakai fungsi yang sama dengan halaman web,
 jadi angka di aplikasi dan di situs selalu sama.
 """
 
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from apps.events.models import LocationReport
 
 from .models import Notification
 from .serializers import (
+    AdminDaySerializer,
+    AdminStatusSerializer,
+    AdminUserSerializer,
     BadgeSerializer,
     LeaderboardRowSerializer,
+    ModerationReportSerializer,
     NotificationSerializer,
     RecentActivitySerializer,
     UpcomingEventSerializer,
 )
-from .services import send_event_reminders, user_waste_totals, verified_waste_leaders
-from .views import NOTIFICATION_FILTERS, NOTIFICATION_LIMIT, badge_progress, week_streak
+from .services import (
+    admin_summary,
+    moderation_queue,
+    review_report,
+    send_event_reminders,
+    toggle_user_active,
+    user_counts,
+    user_list,
+    user_waste_totals,
+    verified_waste_leaders,
+)
+from .views import NOTIFICATION_FILTERS, NOTIFICATION_LIMIT, USERS_PER_PAGE, badge_progress, week_streak
 
 LEADERBOARD_PERIODS = ("month", "all", "neighborhood")
 
@@ -145,3 +160,61 @@ def notifications_read_all(request):
     """POST /api/gamification/notifications/read-all/"""
     updated = request.user.notifications.filter(is_read=False).update(is_read=True)
     return Response({"updated": updated, "unread_count": 0})
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_summary_api(request):
+    """GET /api/gamification/admin/summary/"""
+    summary = admin_summary()
+    return Response({
+        **summary,
+        "week": AdminDaySerializer(summary["week"], many=True).data,
+        "report_status": AdminStatusSerializer(summary["report_status"], many=True).data,
+        "attention": ModerationReportSerializer(summary["attention"], many=True).data,
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_moderation_api(request):
+    """GET /api/gamification/admin/moderation/?status=pending|high|rejected|resolved&sort=oldest|newest"""
+    queue = moderation_queue(request.query_params.get("status"), request.query_params.get("sort"))
+    reports = queue.pop("reports")
+    return Response({**queue, "results": ModerationReportSerializer(reports, many=True).data})
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_moderation_decide_api(request, pk, decision):
+    """POST /api/gamification/admin/moderation/<id>/verify|reject/  body: {collected_weight_kg}"""
+    if not isinstance(request.data, dict):
+        return Response({"detail": "Data yang dikirim tidak valid."}, status=400)
+    _, message, status = review_report(pk, decision, request.user, request.data)
+    return Response({"detail": message}, status=status)
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_users_api(request):
+    """GET /api/gamification/admin/users/?q=&status=all|active|banned&page="""
+    users, query, status = user_list(request.query_params.get("q"), request.query_params.get("status"))
+    page = Paginator(users, USERS_PER_PAGE).get_page(request.query_params.get("page"))
+    return Response({
+        "query": query,
+        "status": status,
+        "counts": user_counts(),
+        "page": page.number,
+        "num_pages": page.paginator.num_pages,
+        "results": AdminUserSerializer(page.object_list, many=True).data,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_user_toggle_api(request, pk):
+    """POST /api/gamification/admin/users/<id>/toggle-active/"""
+    target, message, status = toggle_user_active(pk, request.user)
+    if status != 200:
+        return Response({"detail": message}, status=status)
+    return Response({"detail": message, "user": AdminUserSerializer(target).data, "counts": user_counts()})

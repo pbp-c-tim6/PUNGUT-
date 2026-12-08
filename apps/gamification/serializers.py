@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from apps.activity.models import ActivityLog
-from apps.events.models import Event
+from apps.events.models import Event, LocationReport
 
 from .models import Notification
 
@@ -62,3 +62,49 @@ class RecentActivitySerializer(serializers.ModelSerializer):
         model = ActivityLog
         fields = ["id", "title", "created_at", "duration_minutes", "verification_status"]
         read_only_fields = fields
+
+
+class ModerationReportSerializer(serializers.ModelSerializer):
+    category_label = serializers.CharField(source="get_category_display")
+    urgency_label = serializers.CharField(source="get_urgency_display")
+    reporter = serializers.CharField(source="reporter.username")
+    reviewed_by = serializers.CharField(source="reviewed_by.username", default=None)
+    collected_weight_kg = serializers.FloatField()
+    photo_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LocationReport
+        fields = [
+            "id", "title", "location_name", "description", "cleanup_notes", "category_label",
+            "urgency", "urgency_label", "reporter", "collected_weight_kg", "photo_url",
+            "created_at", "reviewed_by", "reviewed_at",
+        ]
+        read_only_fields = fields
+
+    def get_photo_url(self, report):
+        return report.photo_file.url if report.photo_file else report.photo
+
+
+class AdminDaySerializer(serializers.Serializer):
+    label = serializers.CharField()
+    count = serializers.IntegerField()
+    is_today = serializers.BooleanField()
+
+
+class AdminStatusSerializer(serializers.Serializer):
+    label = serializers.CharField()
+    count = serializers.IntegerField()
+    percent = serializers.IntegerField()
+
+
+class AdminUserSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    display_name = serializers.CharField()
+    email = serializers.CharField()
+    neighborhood = serializers.CharField()
+    is_active = serializers.BooleanField()
+    is_staff = serializers.BooleanField()
+    date_joined = serializers.DateTimeField()
+    report_count = serializers.IntegerField()
+    event_count = serializers.IntegerField()

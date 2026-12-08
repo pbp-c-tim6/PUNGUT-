@@ -147,3 +147,133 @@ class ProgressApiTests(APITestCase):
             (body["total_kg"], body["cleanups"], body["pending_reports"], body["rank"], body["leader_count"]),
             (10.0, 1, 1, 2, 2),
         )
+
+
+class AdminApiTests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("admin", password="x", is_staff=True)
+        self.ana = User.objects.create_user("ana", password="x")
+        self.report = report(self.ana, "3.00", status="pending")
+        self.client.force_authenticate(self.staff)
+
+    def decide(self, target, decision, data=None):
+        return self.client.post(f"{URL}/admin/moderation/{target.pk}/{decision}/", data, format="json")
+
+    def test_only_staff_can_use_admin_endpoints(self):
+        for user, status in ((None, 401), (self.ana, 403)):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get(f"{URL}/admin/summary/").status_code, status)
+            self.assertEqual(self.client.get(f"{URL}/admin/moderation/").status_code, status)
+            self.assertEqual(self.decide(self.report, "verify").status_code, status)
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.verification_status, "pending")
+
+    def test_summary(self):
+        report(self.ana, "5.00")
+        body = self.client.get(f"{URL}/admin/summary/").json()
+        self.assertEqual(
+            (body["active_members"], body["open_reports"], body["total_reports"], body["resolution_rate"]),
+            (2, 1, 2, 50),
+        )
+        self.assertEqual(len(body["week"]), 7)
+        self.assertEqual(body["report_status"][0], {"label": "Resolved", "count": 1, "percent": 50})
+        self.assertEqual([r["id"] for r in body["attention"]], [self.report.pk])
+
+    def test_moderation_filter_order_and_fallback(self):
+        urgent = report(self.ana, "2.00", status="pending")
+        LocationReport.objects.filter(pk=urgent.pk).update(urgency="high", photo="/media/bukti.jpg")
+        body = self.client.get(f"{URL}/admin/moderation/?status=xyz").json()
+        self.assertEqual(body["status"], "pending")
+        self.assertEqual(body["counts"], {"pending": 2, "high": 1, "rejected": 0, "resolved": 0})
+        self.assertEqual([r["id"] for r in body["results"]], [urgent.pk, self.report.pk])
+        first = body["results"][0]
+        self.assertEqual(
+            (first["reporter"], first["collected_weight_kg"], first["photo_url"], first["reviewed_by"]),
+            ("ana", 2.0, "/media/bukti.jpg", None),
+        )
+        high = self.client.get(f"{URL}/admin/moderation/?status=high").json()
+        self.assertEqual([r["id"] for r in high["results"]], [urgent.pk])
+
+    def test_verify_can_correct_weight_and_notifies_once(self):
+        res = self.decide(self.report, "verify", {"collected_weight_kg": "4.25"})
+        self.assertEqual(res.status_code, 200)
+        self.report.refresh_from_db()
+        self.assertEqual(
+            (self.report.verification_status, str(self.report.collected_weight_kg), self.report.reviewed_by),
+            ("verified", "4.25", self.staff),
+        )
+        self.assertIsNotNone(self.report.reviewed_at)
+        self.assertEqual(self.decide(self.report, "reject").status_code, 404)
+        self.assertEqual(Notification.objects.filter(recipient=self.ana).count(), 1)
+
+    def test_reject_keeps_weight(self):
+        self.assertEqual(self.decide(self.report, "reject").status_code, 200)
+        self.report.refresh_from_db()
+        self.assertEqual((self.report.verification_status, self.report.collected_weight_kg), ("rejected", 3))
+
+    def test_invalid_decisions_change_nothing(self):
+        own = report(self.staff, "3.00", status="pending")
+        res = self.decide(own, "verify")
+        self.assertEqual(res.status_code, 403)
+        self.assertIn("laporanmu sendiri", res.json()["detail"])
+        for data in ({"collected_weight_kg": "0"}, {"collected_weight_kg": "5001"}, {"collected_weight_kg": "abc"}, [1]):
+            res = self.decide(self.report, "verify", data)
+            self.assertEqual(res.status_code, 400, data)
+            self.assertIn("detail", res.json())
+        self.assertEqual(self.decide(self.report, "delete").status_code, 404)
+        self.assertEqual(self.client.get(f"{URL}/admin/moderation/{self.report.pk}/verify/").status_code, 405)
+        self.assertFalse(LocationReport.objects.exclude(verification_status="pending").exists())
+
+
+class AdminUsersApiTests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("admin", password="x", is_staff=True)
+        self.ana = User.objects.create_user("ana", password="x", display_name="Ana Putri", email="ana@x.id")
+        self.budi = User.objects.create_user("budi", password="x", is_active=False)
+        report(self.ana, "3.00")
+        self.client.force_authenticate(self.staff)
+
+    def toggle(self, target):
+        return self.client.post(f"{URL}/admin/users/{target.pk}/toggle-active/")
+
+    def test_only_staff(self):
+        for user, status in ((None, 401), (self.ana, 403)):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get(f"{URL}/admin/users/").status_code, status)
+            self.assertEqual(self.toggle(self.budi).status_code, status)
+        self.budi.refresh_from_db()
+        self.assertFalse(self.budi.is_active)
+
+    def test_list_filter_and_search(self):
+        body = self.client.get(f"{URL}/admin/users/?status=xyz").json()
+        self.assertEqual(body["status"], "all")
+        self.assertEqual(body["counts"], {"total": 3, "active": 2, "banned": 1})
+        self.assertEqual((body["page"], body["num_pages"]), (1, 1))
+        banned = self.client.get(f"{URL}/admin/users/?status=banned").json()["results"]
+        self.assertEqual([u["username"] for u in banned], ["budi"])
+        found = self.client.get(f"{URL}/admin/users/?q=putri").json()["results"]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(
+            (found[0]["username"], found[0]["email"], found[0]["report_count"], found[0]["is_active"]),
+            ("ana", "ana@x.id", 1, True),
+        )
+
+    def test_toggle_blocks_and_unblocks(self):
+        res = self.toggle(self.ana)
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.json()["user"]["is_active"])
+        self.assertEqual(res.json()["counts"]["banned"], 2)
+        self.assertTrue(self.toggle(self.ana).json()["user"]["is_active"])
+
+    def test_cannot_toggle_self_or_other_admin(self):
+        other = get_user_model().objects.create_user("admin2", password="x", is_staff=True)
+        for target in (self.staff, other):
+            res = self.toggle(target)
+            self.assertEqual(res.status_code, 403)
+            self.assertIn("detail", res.json())
+            target.refresh_from_db()
+            self.assertTrue(target.is_active)
+        self.assertEqual(self.client.post(f"{URL}/admin/users/99999/toggle-active/").status_code, 404)
+        self.assertEqual(self.client.get(f"{URL}/admin/users/{self.ana.pk}/toggle-active/").status_code, 405)
