@@ -161,7 +161,11 @@
         {% endif %}
         <h2>{{ activity.title|default:"Aktivitas clean-up" }}</h2>
         {% if activity.description %}<p class="activity-description">{{ activity.description|truncatechars:130 }}</p>{% endif %}
-        {% if activity.photo %}<img class="activity-photo" src="{{ activity.photo }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">{% endif %}
+        {% if activity.photo_file %}
+          <img class="activity-photo" src="{{ activity.photo_file.url }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">
+        {% elif activity.photo %}
+          <img class="activity-photo" src="{{ activity.photo }}" alt="Foto aktivitas {{ activity.title|default:'clean-up' }}">
+        {% endif %}
         <div class="activity-card-footer">
           <span>{{ activity.duration_minutes }} menit</span>
           <span>{{ activity.waste_collected }} kg terkumpul</span>
