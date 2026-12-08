@@ -17,6 +17,8 @@ from django.urls import path
 from .api_views import (
     change_password_api,
     follow_api,
+    followers_api,
+    following_api,
     profile_api,
     profile_list_api,
     register_api,
@@ -27,6 +29,8 @@ urlpatterns = [
     path("register/", register_api, name="api_register"),
     path("profile/", profile_list_api, name="api_profile_list"),
     path("profile/<int:user_id>/", profile_api, name="api_profile"),
+    path("profile/<int:user_id>/followers/", followers_api, name="api_followers"),
+    path("profile/<int:user_id>/following/", following_api, name="api_following"),
     path("profile/<int:user_id>/follow/", follow_api, name="api_follow"),
     path("settings/", settings_api, name="api_settings"),
     path("settings/password/", change_password_api, name="api_change_password"),
