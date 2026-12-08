@@ -15,4 +15,5 @@ urlpatterns = [
     path("<int:pk>/", api_views.activity_detail_api, name="detail"),
     path("<int:pk>/like/", api_views.activity_like_api, name="like"),
     path("<int:pk>/comments/", api_views.comments_api, name="comments"),
+    path("comments/<int:comment_pk>/like/", api_views.comment_like_api, name="comment_like"),
 ]
