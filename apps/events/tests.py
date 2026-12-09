@@ -35,6 +35,47 @@ class EventModelAndViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.event.title)
 
+    def test_event_api_is_public_json_and_requires_auth_for_writes(self):
+        api_url = reverse('events_api:event_list')
+        Event.objects.create(
+            title='Private draft',
+            creator=self.user,
+            event_date=timezone.now() + timedelta(days=4),
+            status='draft',
+        )
+        Event.objects.create(
+            title='Archived event',
+            creator=self.user,
+            event_date=timezone.now() + timedelta(days=5),
+            is_archived=True,
+        )
+
+        response = self.client.get(api_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/json')
+        payload = response.json()
+        self.assertEqual(len(payload), 1)
+        self.assertEqual(
+            set(payload[0]),
+            {
+                'id', 'title', 'description', 'location_name', 'latitude',
+                'longitude', 'event_date', 'event_end', 'quota', 'category',
+                'category_label', 'lifecycle_status', 'lifecycle_status_label',
+                'organizer', 'organizer_display_name', 'cover_image', 'status',
+                'status_label', 'participant_count', 'is_joined', 'is_owner',
+                'can_join', 'can_cancel_join',
+            },
+        )
+        self.assertEqual(payload[0]['id'], self.event.pk)
+        self.assertEqual(payload[0]['title'], self.event.title)
+        self.assertEqual(payload[0]['organizer'], self.user.username)
+        self.assertEqual(payload[0]['category_label'], self.event.get_category_display())
+
+        write_response = self.client.post(api_url, {'title': 'Injected event'})
+        self.assertEqual(write_response.status_code, 401)
+        self.assertFalse(Event.objects.filter(title='Injected event').exists())
+
     def test_event_detail_page_returns_200(self):
         response = self.client.get(
             reverse('events:event_detail', args=[self.event.pk]),

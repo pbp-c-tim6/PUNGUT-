@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from .models import Event, LocationReport
 
-
+# mengatur input dan validasi data
 class EventForm(forms.ModelForm):
     event_day = forms.DateField(
         label='Tanggal',

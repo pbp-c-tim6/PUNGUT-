@@ -2,6 +2,10 @@ from django.urls import path
 
 from . import views
 
+#menghubungkan alamat URL dengan fungsi yang ada di views, 
+# templates menampilkan halaman Event kepada pengguna.
+
+
 app_name = 'events'
 
 urlpatterns = [

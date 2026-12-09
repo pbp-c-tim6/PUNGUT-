@@ -18,7 +18,8 @@ from apps.activity.models import ActivityLog
 from .forms import EventForm, LocationReportForm
 from .models import Event, EventComment, EventCommentLike, LocationReport
 
-
+#mengatur logika utama, seperti membuat Event, mengedit, mengarsipkan, 
+#join dan cancel join, hingga memulai dan menyelesaikan Event.
 def event_list(request):
     published_events = Q(
         status='published',
@@ -695,12 +696,17 @@ def report_update(request, pk):
         {'form': form, 'report': report, 'title': 'Edit Location Report'},
     )
 
-
-@login_required
+@login_required 
 def report_delete(request, pk):
     report = get_object_or_404(LocationReport, pk=pk)
     if request.user != report.reporter:
         return redirect('events:report_detail', pk=report.pk)
+
+    if report.verification_status == 'verified':
+        messages.error(request, 'Laporan yang sudah diverifikasi tidak dapat dihapus')
+        return redirect('events:report_detail', pk=report.pk)
+    
+    
 
     if request.method == 'POST':
         report.delete()

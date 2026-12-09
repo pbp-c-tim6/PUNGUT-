@@ -28,7 +28,7 @@ def validate_report_photo(upload):
         raise ValidationError('Pilih file gambar JPG atau PNG yang valid.')
 
 
-class Event(models.Model):
+class Event(models.Model): #buat nentuin pilihan kategori event
     CATEGORY_CHOICES = [
         ('beach', 'Pantai'),
         ('river', 'Sungai'),
@@ -36,7 +36,7 @@ class Event(models.Model):
         ('forest', 'Hutan'),
         ('other', 'Lainnya'),
     ]
-    STATUS_CHOICES = [
+    STATUS_CHOICES = [ #tentuin apakah event udh diterbitkan atau masih berupa draft
         ('published', 'Published'),
         ('draft', 'Draft'),
     ]
@@ -45,7 +45,7 @@ class Event(models.Model):
         ('ongoing', 'Sedang Berlangsung'),
         ('completed', 'Selesai'),
     ]
-    title = models.CharField(max_length=200)
+    title = models.CharField(max_length=200)  #definisiin info ap aja yg dimiliki sebuah event
     description = models.TextField(blank=True)
     creator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -65,9 +65,9 @@ class Event(models.Model):
         blank=True,
         null=True,
     )
-    event_date = models.DateTimeField(blank=True, null=True)
-    event_end = models.DateTimeField(blank=True, null=True)
-    quota = models.PositiveIntegerField(default=10)
+    event_date = models.DateTimeField(blank=True, null=True) #waktu mulai event
+    event_end = models.DateTimeField(blank=True, null=True) #waktu berakhir event
+    quota = models.PositiveIntegerField(default=10) #jumlah maksimal peserta, defaultnya dibuat 10
     category = models.CharField(
         max_length=20,
         choices=CATEGORY_CHOICES,
