@@ -12,11 +12,13 @@ from .api_views import (
     EventViewSet,
     LocationReportStatsAPIView,
     LocationReportViewSet,
+    user_events_api,
 )
 
 app_name = 'events_api'
 
 urlpatterns = [
+    path('users/<int:user_id>/', user_events_api, name='api_user_events'),
     path('mine/', EventMineAPIView.as_view(), name='event_mine'),
     path(
         'reports/stats/',
