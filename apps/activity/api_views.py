@@ -153,6 +153,13 @@ def activity_detail_api(request, pk):
     )
 
     if request.method == "GET":
+        if not can_view_user_content(request.user, activity.user):
+            return Response({"detail": "Profil ini private."}, status=status.HTTP_403_FORBIDDEN)
+        # Sama dengan feed: aktivitas event yang belum diverifikasi hanya untuk pemilik dan penyelenggara.
+        is_owner = request.user.is_authenticated and activity.user_id == request.user.pk
+        is_host = request.user.is_authenticated and activity.event_id and activity.event.creator_id == request.user.pk
+        if activity.event_id and activity.verification_status != "verified" and not (is_owner or is_host):
+            return Response({"detail": "Aktivitas tidak ditemukan."}, status=status.HTTP_404_NOT_FOUND)
         serializer = ActivityLogListSerializer(activity, context={"request": request})
         return Response(serializer.data)
 

@@ -152,6 +152,7 @@ class MapsIntegrationTests(TestCase):
             "latitude": -6.302444,
             "longitude": 106.895167,
         }
+        self.client.force_login(self.user)
         post_response = self.client.post(
             reverse('maps:location_list_create'),
             data=payload,
