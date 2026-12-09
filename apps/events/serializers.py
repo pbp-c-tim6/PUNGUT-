@@ -114,6 +114,16 @@ class EventSerializer(serializers.ModelSerializer):
             user.is_authenticated
             and event.participants.filter(pk=user.pk).exists()
         )
+        return bool(
+            event.status == 'published'
+            and not event.is_archived
+            and event.lifecycle_status == 'not_started'
+            and event.event_date
+            and event.event_date > timezone.now()
+            and event.participants.count() < event.quota
+            and not joined
+            and (not user.is_authenticated or event.creator_id != user.pk)
+        )
 
     def get_can_cancel_join(self, event):
         user = self.context['request'].user
@@ -129,16 +139,6 @@ class EventSerializer(serializers.ModelSerializer):
             if ActivityLog.objects.filter(event=event, user=user).exists():
                 return False
         return event.lifecycle_status in {'not_started', 'ongoing'}
-        return bool(
-            event.status == 'published'
-            and not event.is_archived
-            and event.lifecycle_status == 'not_started'
-            and event.event_date
-            and event.event_date > timezone.now()
-            and event.participants.count() < event.quota
-            and not joined
-            and (not user.is_authenticated or event.creator_id != user.pk)
-        )
 
     def validate_cover_image(self, image):
         if image:

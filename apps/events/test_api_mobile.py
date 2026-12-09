@@ -78,6 +78,20 @@ class MobileEventApiTests(TestCase):
         self.assertFalse(self.event.participants.filter(pk=self.participant.pk).exists())
         self.assertFalse(cancelled.data['is_joined'])
 
+    def test_event_capabilities_reflect_join_state(self):
+        self.client.force_login(self.other)
+
+        event_row = self.client.get(reverse('events_api:event_list')).data[0]
+        self.assertTrue(event_row['can_join'])
+        self.assertFalse(event_row['can_cancel_join'])
+
+        joined = self.client.post(
+            reverse('events_api:event_join', args=[self.event.pk]),
+        )
+        self.assertEqual(joined.status_code, 200)
+        self.assertFalse(joined.data['can_join'])
+        self.assertTrue(joined.data['can_cancel_join'])
+
     def test_join_rejects_full_event_and_guests(self):
         self.event.quota = 1
         self.event.save(update_fields=['quota'])
