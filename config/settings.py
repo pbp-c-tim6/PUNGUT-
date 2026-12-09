@@ -15,12 +15,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-$i6tlbka^8ro6f*o5)1_5!=m#*yobrs=817xnvw-p@=(3ogsq6'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == 'true'
+
+# Debug hanya di lokal; di PWS (PRODUCTION=true) halaman error tidak membuka daftar URL dan kode.
+DEBUG = not PRODUCTION
 
 # 10.0.2.2 = alamat komputer host dilihat dari emulator Android (untuk tes Flutter lokal)
 ALLOWED_HOSTS = ["localhost","127.0.0.1","10.0.2.2","muhammad-sabri51-pungut.pws.cs.ui.ac.id",]
-PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == 'true'
 
 
 CSRF_TRUSTED_ORIGINS = ["https://muhammad-sabri51-pungut.pws.cs.ui.ac.id"]
@@ -199,12 +200,20 @@ if (
             'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
         },
     }
-if DEBUG:
-    STATICFILES_DIRS = [BASE_DIR / 'static']
-else:
-    STATIC_ROOT = BASE_DIR / 'static'
-LOGIN_URL = 'apps.accounts:login'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+# Harus beda folder dengan STATICFILES_DIRS, kalau sama Django menolak start (staticfiles.E002).
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+# WhiteNoise menyajikan static langsung dari folder sumber, jadi tidak bergantung pada collectstatic di PWS.
+WHITENOISE_USE_FINDERS = True
+LOGIN_URL = 'apps.accounts:login'
+
+# Tanpa DEBUG, Django tidak mencetak traceback error 500 ke konsol; ini supaya tetap muncul di log PWS.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'django.request': {'handlers': ['console'], 'level': 'ERROR'}},
+}
 
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
