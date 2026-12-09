@@ -28,7 +28,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "username",
-            "email",
             "first_name",
             "last_name",
             "display_name",
@@ -45,7 +44,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "username",
-            "email",
             "banner_url",
             "follower_count",
             "following_count",
