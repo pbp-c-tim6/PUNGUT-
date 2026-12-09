@@ -19,3 +19,5 @@ run.bat
 
 # Django Media Files
 media
+# Hasil collectstatic
+staticfiles/
