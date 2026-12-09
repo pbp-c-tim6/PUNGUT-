@@ -168,6 +168,37 @@ USE_TZ = True
 STATIC_URL = '/static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+SUPABASE_STORAGE_BUCKET = os.getenv('SUPABASE_STORAGE_BUCKET')
+SUPABASE_PROJECT_REF = os.getenv('SUPABASE_PROJECT_REF')
+SUPABASE_S3_ACCESS_KEY_ID = os.getenv('SUPABASE_S3_ACCESS_KEY_ID')
+SUPABASE_S3_SECRET_ACCESS_KEY = os.getenv('SUPABASE_S3_SECRET_ACCESS_KEY')
+
+if (
+    PRODUCTION
+    and SUPABASE_STORAGE_BUCKET
+    and SUPABASE_PROJECT_REF
+    and SUPABASE_S3_ACCESS_KEY_ID
+    and SUPABASE_S3_SECRET_ACCESS_KEY
+):
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'bucket_name': SUPABASE_STORAGE_BUCKET,
+                'access_key': SUPABASE_S3_ACCESS_KEY_ID,
+                'secret_key': SUPABASE_S3_SECRET_ACCESS_KEY,
+                'endpoint_url': f'https://{SUPABASE_PROJECT_REF}.supabase.co/storage/v1/s3',
+                'region_name': os.getenv('SUPABASE_S3_REGION', 'ap-southeast-1'),
+                'custom_domain': f'{SUPABASE_PROJECT_REF}.supabase.co/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}',
+                'file_overwrite': False,
+                'querystring_auth': False,
+            },
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
 if DEBUG:
     STATICFILES_DIRS = [BASE_DIR / 'static']
 else:

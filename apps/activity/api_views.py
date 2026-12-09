@@ -5,7 +5,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.accounts.models import User
+from apps.accounts.models import User, can_view_user_content
 from .models import ActivityLog, Comment, Like
 from .serializers import (
     ActivityCreateSerializer,
@@ -92,6 +92,37 @@ def activity_feed_api(request):
     qs = qs.order_by(*sort_mapping.get(sort, ("-created_at",)))
 
     serializer = ActivityLogListSerializer(qs, many=True, context={"request": request})
+    return Response(serializer.data)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def user_activities_api(request, user_id):
+    profile_user = get_object_or_404(User, pk=user_id)
+    if not can_view_user_content(request.user, profile_user):
+        return Response(
+            {"detail": "This profile is private."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    visible_activities = Q(event__isnull=True) | Q(verification_status="verified")
+    if request.user.is_authenticated and request.user.pk == profile_user.pk:
+        visible_activities |= Q(verification_status="pending")
+
+    activities = (
+        ActivityLog.objects.filter(user=profile_user)
+        .filter(visible_activities)
+        .select_related("user", "event")
+        .prefetch_related("likes")
+        .annotate(
+            like_count=Count("likes", distinct=True),
+            comment_count=Count("comments", distinct=True),
+        )
+        .order_by("-created_at")
+    )
+    serializer = ActivityLogListSerializer(
+        activities, many=True, context={"request": request}
+    )
     return Response(serializer.data)
 
 
@@ -186,6 +217,8 @@ def comments_api(request, pk):
     parent_comment = None
     if parent_id:
         parent_comment = activity.comments.filter(pk=parent_id).first()
+        if parent_comment and parent_comment.parent_id is not None:
+            parent_comment = parent_comment.parent
 
     comment = Comment.objects.create(
         user=request.user,
@@ -195,3 +228,20 @@ def comments_api(request, pk):
     )
     serializer = CommentSerializer(comment, context={"request": request})
     return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def comment_like_api(request, comment_pk):
+    """POST /api/activity/comments/<comment_pk>/like/"""
+    comment = get_object_or_404(Comment, pk=comment_pk)
+    if comment.likes.filter(pk=request.user.pk).exists():
+        comment.likes.remove(request.user)
+        liked = False
+    else:
+        comment.likes.add(request.user)
+        liked = True
+    return Response({
+        "liked": liked,
+        "total_likes": comment.likes.count(),
+    })

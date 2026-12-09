@@ -1,11 +1,23 @@
+from typing import TypedDict
+
 from django.contrib.auth import password_validation
 from rest_framework import serializers
 
 from .models import User, UserSettings
 
 
+class PasswordChangeData(TypedDict):
+    old_password: str
+    new_password: str
+
+
 class UserProfileSerializer(serializers.ModelSerializer):
     profile_picture_url = serializers.SerializerMethodField()
+    profile_picture = serializers.FileField(
+        required=False,
+        allow_null=True,
+        write_only=True,
+    )
     banner_url = serializers.SerializerMethodField()
     follower_count = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
@@ -23,6 +35,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "bio",
             "neighborhood",
             "website",
+            "profile_picture",
             "profile_picture_url",
             "banner_url",
             "follower_count",
@@ -33,7 +46,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "profile_picture_url",
             "banner_url",
             "follower_count",
             "following_count",

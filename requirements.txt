@@ -9,3 +9,6 @@ whitenoise
 python-dotenv
 psycopg2-binary
 django-cors-headers==4.9.0
+drf-spectacular
+django-storages
+boto3
