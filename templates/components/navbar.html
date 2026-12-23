@@ -108,7 +108,7 @@
           <div class="profile-dropdown">
             <a href="{% url 'apps.accounts:profile' user.id %}">
               <img src="{% static 'images/icon_profile.svg' %}" alt="Profile">
-              <span>Profile</span>
+              <span>Profil</span>
             </a>
 
             <a href="{% url 'apps.gamification:my_dashboard' %}">
@@ -117,7 +117,7 @@
             </a>
             <a href="{% url 'apps.accounts:settings' %}">
               <span aria-hidden="true">⚙</span>
-              <span>Settings</span>
+              <span>Pengaturan</span>
             </a>
             {% if user.is_staff %}
             <a href="{% url 'apps.gamification:admin_dashboard' %}">
@@ -127,7 +127,7 @@
             {% endif %}
             <a href="{% url 'apps.accounts:logout' %}">
               <img src="{% static 'images/icon_logout.svg' %}" alt="Logout">
-              <span>Logout</span>
+              <span>Keluar</span>
             </a>
           </div>
         </div>

@@ -1,4 +1,4 @@
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -160,6 +160,10 @@ def activity_detail_api(request, pk):
         is_host = request.user.is_authenticated and activity.event_id and activity.event.creator_id == request.user.pk
         if activity.event_id and activity.verification_status != "verified" and not (is_owner or is_host):
             return Response({"detail": "Aktivitas tidak ditemukan."}, status=status.HTTP_404_NOT_FOUND)
+        ActivityLog.objects.filter(pk=activity.pk).update(
+            views_count=F("views_count") + 1
+        )
+        activity.views_count += 1
         serializer = ActivityLogListSerializer(activity, context={"request": request})
         return Response(serializer.data)
 

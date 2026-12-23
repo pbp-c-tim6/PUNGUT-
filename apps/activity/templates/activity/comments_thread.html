@@ -5,7 +5,7 @@
 {% block content %}
 <section class="activity-page">
   <nav class="activity-breadcrumb" aria-label="Breadcrumb">
-    <a href="{% url 'apps.activity:feed' %}">Activity Feed</a>
+    <a href="{% url 'apps.activity:feed' %}">Feed Aktivitas</a>
     <span aria-hidden="true">›</span>
     <a href="{% url 'apps.activity:activity_detail' activity.pk %}"
       >{{ activity.title|default:"Aktivitas" }}</a

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Activity Feed - PUNGUT{% endblock %}
+{% block title %}Feed Aktivitas - PUNGUT{% endblock %}
 {% block body_class %}pungut-page{% endblock %}
 {% block main_class %}pungut-main{% endblock %}
 
@@ -9,7 +9,7 @@
 <section class="activity-page">
   <header class="activity-heading">
     <div>
-      <h1>Activity Feed</h1>
+      <h1>Feed Aktivitas</h1>
       <p class="activity-intro">Cerita dan kontribusi relawan dalam menjaga lingkungan.</p>
     </div>
     {% if user.is_authenticated %}
@@ -88,7 +88,7 @@
         {% if has_active_filters %}
           <h2>Tidak ada aktivitas yang sesuai</h2>
           <p>Coba sesuaikan atau atur ulang filter untuk melihat lebih banyak aktivitas komunitas.</p>
-          <a class="activity-btn-reset" href="{% url 'apps.activity:feed' %}">Atur Ulang Filter</a>
+          <a class="activity-btn-reset" href="{% url 'apps.activity:feed' %}">Reset Filter</a>
         {% else %}
           <h2>Belum ada aktivitas</h2>
           <p>Jadilah relawan pertama yang membagikan cerita clean-up di komunitas.</p>

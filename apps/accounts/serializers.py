@@ -19,6 +19,16 @@ class UserProfileSerializer(serializers.ModelSerializer):
         write_only=True,
     )
     banner_url = serializers.SerializerMethodField()
+    banner = serializers.FileField(
+        required=False,
+        allow_null=True,
+        write_only=True,
+    )
+    use_default_banner = serializers.BooleanField(
+        required=False,
+        write_only=True,
+        default=False,
+    )
     follower_count = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
@@ -36,7 +46,9 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "website",
             "profile_picture",
             "profile_picture_url",
+            "banner",
             "banner_url",
+            "use_default_banner",
             "follower_count",
             "following_count",
             "is_following",
@@ -62,6 +74,13 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     def get_banner_url(self, obj):
         return self._file_url(obj.banner)
+
+    def update(self, instance, validated_data):
+        use_default_banner = validated_data.pop("use_default_banner", False)
+        if use_default_banner:
+            validated_data.pop("banner", None)
+            instance.banner = None
+        return super().update(instance, validated_data)
 
     def get_is_following(self, obj):
         request = self.context.get("request")
