@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static activity_extras %}
 
 {% block title %}{{ activity.title|default:"Detail Postingan" }} - PUNGUT{% endblock %}
 {% block extra_css %}
@@ -34,7 +34,7 @@
                 <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
               </a>
               <span class="post-meta">
-                {{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
+                {{ activity.created_at|relative_time_id }} · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
               </span>
             </div>
           {% else %}
@@ -44,7 +44,7 @@
             <div>
               <strong>{{ activity.user.get_full_name|default:activity.user.username|default:"Pengguna" }}</strong>
               <span class="post-meta">
-                {{ activity.created_at|timesince }} yang lalu · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
+                {{ activity.created_at|relative_time_id }} · {{ activity.location|default:"Greenway Trail" }} · {{ activity.duration_minutes }} menit
               </span>
             </div>
           {% endif %}
@@ -210,7 +210,7 @@
                 <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="comment-author-link">
                   <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username }}</span>
                 </a>
-                <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
+                <span class="comment-time">{{ comment.created_at|relative_time_id }}</span>
                 <p>{{ comment.content }}</p>
               </div>
           {% else %}
@@ -220,7 +220,7 @@
             <div class="comment-body">
               <div class="comment-bubble">
                 <span class="comment-author">{{ comment.user.get_full_name|default:comment.user.username|default:"Pengguna" }}</span>
-                <span class="comment-time">{{ comment.created_at|timesince }} yang lalu</span>
+                <span class="comment-time">{{ comment.created_at|relative_time_id }}</span>
                 <p>{{ comment.content }}</p>
               </div>
           {% endif %}
@@ -302,7 +302,7 @@
                       <a href="{% url 'apps.accounts:profile' reply.user.id %}" class="comment-author-link">
                         <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username }}</span>
                       </a>
-                      <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
+                      <span class="comment-time">{{ reply.created_at|relative_time_id }}</span>
                       <p>{{ reply.content }}</p>
                     </div>
                 {% else %}
@@ -315,7 +315,7 @@
                   <div class="comment-body">
                     <div class="comment-bubble">
                       <span class="comment-author">{{ reply.user.get_full_name|default:reply.user.username|default:"Pengguna" }}</span>
-                      <span class="comment-time">{{ reply.created_at|timesince }} yang lalu</span>
+                      <span class="comment-time">{{ reply.created_at|relative_time_id }}</span>
                       <p>{{ reply.content }}</p>
                     </div>
                 {% endif %}
@@ -415,7 +415,7 @@
       <div class="related-details">
         <h4>{{ item.title }}</h4>
         <span class="related-meta"
-          >{{ item.created_at|timesince }} yang lalu · {{ item.location }}</span
+          >{{ item.created_at|relative_time_id }} · {{ item.location }}</span
         >
         <p>{{ item.short_desc }}</p>
       </div>

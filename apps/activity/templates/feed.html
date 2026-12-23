@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static activity_extras %}
 
 {% block title %}Feed Aktivitas - PUNGUT{% endblock %}
 {% block body_class %}pungut-page{% endblock %}
@@ -38,7 +38,7 @@
               <a href="{% url 'apps.accounts:profile' activity.user.id %}" class="activity-author-link">
                 <strong>{{ activity.user.get_full_name|default:activity.user.username }}</strong>
               </a>
-              <span>{{ activity.created_at|timesince }} yang lalu</span>
+              <span>{{ activity.created_at|relative_time_id }}</span>
             </div>
           {% else %}
             <span class="activity-avatar">
@@ -46,7 +46,7 @@
             </span>
             <div>
               <strong>{{ activity.user.get_full_name|default:activity.user.username|default:"Pengguna" }}</strong>
-              <span>{{ activity.created_at|timesince }} yang lalu</span>
+              <span>{{ activity.created_at|relative_time_id }}</span>
             </div>
           {% endif %}
           <span class="activity-duration">Durasi aktivitas: {{ activity.duration_minutes }} menit</span>
