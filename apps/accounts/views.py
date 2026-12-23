@@ -141,6 +141,45 @@ def follow_profile(request, user_id):
 @login_required
 def edit_profile(request):
     user = request.user
+    is_banner_only = (
+        request.method == "POST"
+        and ("banner" in request.FILES or "use_default_banner" in request.POST)
+        and "display_name" not in request.POST
+        and "bio" not in request.POST
+    )
+    if is_banner_only:
+        use_default = request.POST.get("use_default_banner") in {"1", "true", "on"}
+        if use_default:
+            user.banner = None
+            user.save(update_fields=["banner"])
+        elif "banner" in request.FILES:
+            upload = request.FILES["banner"]
+            try:
+                user._meta.get_field("banner").clean(upload, user)
+            except Exception as exc:
+                errors = {"banner": [{"message": str(exc)}]}
+                if _is_ajax(request):
+                    return JsonResponse({"success": False, "errors": errors}, status=422)
+                messages.error(request, str(exc))
+                return redirect("apps.accounts:profile", user_id=user.id)
+            user.banner = upload
+            user.save(update_fields=["banner"])
+        if _is_ajax(request):
+            return JsonResponse({
+                "success": True,
+                "message": "Banner berhasil diperbarui.",
+                "profile": {
+                    "display_name": user.display_name,
+                    "bio": user.bio,
+                    "profile_picture_url": (
+                        user.profile_picture.url if user.profile_picture else ""
+                    ),
+                    "banner_url": user.banner.url if user.banner else "",
+                },
+            })
+        messages.success(request, "Banner berhasil diperbarui.")
+        return redirect("apps.accounts:profile", user_id=user.id)
+
     form = ProfileForm(
         request.POST or None,
         request.FILES or None,
