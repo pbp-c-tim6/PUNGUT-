@@ -3,7 +3,7 @@ from typing import TypedDict
 from django.contrib.auth import password_validation
 from rest_framework import serializers
 
-from .models import User, UserSettings
+from .models import FollowRequest, User, UserSettings
 
 
 class PasswordChangeData(TypedDict):
@@ -32,6 +32,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
     follower_count = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
     is_following = serializers.SerializerMethodField()
+    is_follow_request_pending = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -52,6 +53,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "follower_count",
             "following_count",
             "is_following",
+            "is_follow_request_pending",
         ]
         read_only_fields = [
             "id",
@@ -60,6 +62,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "follower_count",
             "following_count",
             "is_following",
+            "is_follow_request_pending",
         ]
 
     def _file_url(self, value):
@@ -95,6 +98,17 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     def get_following_count(self, obj):
         return obj.following_set.count()
+
+    def get_is_follow_request_pending(self, obj):
+        request = self.context.get("request")
+        return bool(
+            request
+            and request.user.is_authenticated
+            and FollowRequest.objects.filter(
+                requester=request.user,
+                following=obj,
+            ).exists()
+        )
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):

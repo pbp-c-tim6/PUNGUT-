@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Profil privat | PUNGUT{% endblock %}
+{% block body_class %}public-profile-page{% endblock %}
+{% block main_class %}public-profile-main{% endblock %}
+{% block site_footer %}{% endblock %}
+
+{% block content %}
+<section class="public-profile-hero private-profile-hero">
+  <div
+    class="public-profile-cover{% if profile_user.banner %} has-custom-banner{% endif %}"
+    {% if profile_user.banner %}
+      style="--profile-banner-image: url('{{ profile_user.banner.url }}');"
+    {% endif %}
+  ></div>
+
+  <div class="public-profile-summary">
+    <div class="public-profile-avatar">
+      {% if profile_user.profile_picture %}
+        <img src="{{ profile_user.profile_picture.url }}" alt="Foto profil {{ profile_user.username }}">
+      {% else %}
+        {{ profile_user.username|first|upper }}
+      {% endif %}
+    </div>
+    <div class="public-profile-identity">
+      <h1>{{ profile_user.display_name|default:profile_user.get_full_name|default:profile_user.username }}</h1>
+      <p>@{{ profile_user.username }}</p>
+    </div>
+    <div class="public-profile-private-actions">
+      <strong>{{ follower_count }}</strong>
+      <span>Followers</span>
+      <form method="post" action="{% url 'apps.accounts:follow_profile' profile_user.id %}" class="public-profile-follow-form">
+        {% csrf_token %}
+        <button type="submit" class="public-profile-edit{% if is_following %} is-following{% endif %}">
+          {% if is_following %}Following{% elif follow_request_pending %}Request sent{% else %}Follow{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="private-profile-message" role="status">
+  <div class="private-profile-lock" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10" width="14" height="10" rx="2"></rect>
+      <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+    </svg>
+  </div>
+  <h2>This profile is private</h2>
+  <p>{% if follow_request_pending %}Your request is waiting for approval.{% else %}Follow {{ profile_user.display_name|default:profile_user.username }} to see their profile and activities.{% endif %}</p>
+</section>
+{% endblock %}

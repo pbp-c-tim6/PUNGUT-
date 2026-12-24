@@ -12,5 +12,6 @@
     "reportGeneralTypeIssues": "none",
     "reportIncompatibleMethodOverride": "none",
     "reportIncompatibleVariableOverride": "none"
-  }
+  },
+  "python-envs.defaultEnvManager": "ms-python.python:system"
 }

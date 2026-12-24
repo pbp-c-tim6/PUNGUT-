@@ -14,6 +14,13 @@ class Notification(models.Model):
         on_delete=models.CASCADE,
         related_name="notifications",
     )
+    follow_request = models.ForeignKey(
+        "accounts.FollowRequest",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="notifications",
+    )
     category = models.CharField(max_length=12, choices=CATEGORY_CHOICES, default="system")
     title = models.CharField(max_length=120)
     message = models.CharField(max_length=255, blank=True)

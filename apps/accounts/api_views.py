@@ -8,7 +8,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .models import Follow, User, UserSettings, can_view_user_content
+from .models import User, UserSettings, can_view_user_content
+from .views import toggle_follow_relationship
 from .serializers import (
     PasswordChangeData,
     PasswordChangeSerializer,
@@ -126,19 +127,14 @@ def follow_api(request, user_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    follow = Follow.objects.filter(
-        follower=request.user,
-        following=profile_user,
-    ).first()
-    if follow:
-        follow.delete()
-        is_following = False
-    else:
-        Follow.objects.create(follower=request.user, following=profile_user)
-        is_following = True
+    is_following, request_pending = toggle_follow_relationship(
+        request.user,
+        profile_user,
+    )
 
     return Response({
         "is_following": is_following,
+        "request_pending": request_pending,
         "follower_count": profile_user.followers_set.count(),
     })
 

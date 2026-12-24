@@ -15,8 +15,6 @@ class RegisterForm(UserCreationForm):
         fields = (
             "username",
             "email",
-            "first_name",
-            "last_name",
             "display_name",
             "bio",
             "profile_picture",

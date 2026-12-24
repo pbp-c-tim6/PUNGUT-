@@ -52,6 +52,18 @@
             {% if not notification.is_read %}<span class="nt-dot"><span class="nt-sr">Belum dibaca</span></span>{% endif %}
           </button>
         </form>
+        {% if notification.follow_request_id %}
+        <div class="nt-follow-request-actions">
+          <form method="post" action="{% url 'apps.accounts:accept_follow_request' notification.follow_request_id %}">
+            {% csrf_token %}
+            <button type="submit" class="nt-follow-request-accept">Accept</button>
+          </form>
+          <form method="post" action="{% url 'apps.accounts:decline_follow_request' notification.follow_request_id %}">
+            {% csrf_token %}
+            <button type="submit" class="nt-follow-request-decline">Decline</button>
+          </form>
+        </div>
+        {% endif %}
       </li>
       {% endfor %}
     </ul>

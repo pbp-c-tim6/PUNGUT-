@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
-from .models import Follow, UserSettings
+from .models import Follow, FollowRequest, UserSettings
 
 User = get_user_model()
 URL = "/api/accounts/profile"
@@ -85,3 +85,26 @@ class AccountApiTests(APITestCase):
         self.client.force_authenticate(self.user)
         response = self.client.get(f"{URL}/{self.user.pk}/following/")
         self.assertEqual(response.status_code, 200)
+
+    def test_private_follow_api_creates_cancelable_pending_request(self):
+        UserSettings.objects.create(user=self.other, is_private=True)
+        self.client.force_authenticate(self.user)
+        follow_url = f"{URL}/{self.other.pk}/follow/"
+
+        response = self.client.post(follow_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["is_following"], False)
+        self.assertEqual(response.json()["request_pending"], True)
+        self.assertFalse(
+            Follow.objects.filter(follower=self.user, following=self.other).exists()
+        )
+        self.assertTrue(
+            FollowRequest.objects.filter(
+                requester=self.user,
+                following=self.other,
+            ).exists()
+        )
+
+        response = self.client.post(follow_url)
+        self.assertEqual(response.json()["request_pending"], False)
+        self.assertFalse(FollowRequest.objects.exists())
