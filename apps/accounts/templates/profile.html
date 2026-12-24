@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load gamification_tags %}
+{% load gamification_tags activity_extras %}
 
 {% block title %}Profil | PUNGUT{% endblock %}
 {% block body_class %}public-profile-page{% endblock %}
@@ -97,7 +97,7 @@
       {% endif %}
       <div class="cleanup-card-copy">
         <h3>{{ activity.title|default:"Cleanup activity" }}</h3>
-        <p>♧ {{ activity.duration_minutes }} min · {{ activity.created_at|timesince }} ago</p>
+        <p>♧ {{ activity.duration_minutes }} menit · {{ activity.created_at|relative_time_id }}</p>
       </div>
     </article>
     {% empty %}
