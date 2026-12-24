@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static activity_extras %}
 
 {% block title %}{{ event.title }} | PUNGUT{% endblock %}
 {% block body_class %}pungut-page{% endblock %}
@@ -500,7 +500,7 @@
               <a href="{% url 'apps.accounts:profile' comment.user.id %}" class="comment-author-link">
                 <b>{{ comment.user.display_name|default:comment.user.username }}</b>
               </a>
-              <small>{{ comment.created_at|timesince }} lalu</small>
+              <small>{{ comment.created_at|relative_time_id }}</small>
               <p>{{ comment.content|linebreaksbr }}</p>
           {% else %}
             <span class="comment-avatar">
@@ -508,7 +508,7 @@
             </span>
             <div class="comment-content">
               <b>{{ comment.user.display_name|default:comment.user.username|default:"Pengguna" }}</b>
-              <small>{{ comment.created_at|timesince }} lalu</small>
+              <small>{{ comment.created_at|relative_time_id }}</small>
               <p>{{ comment.content|linebreaksbr }}</p>
           {% endif %}
             {% if not event.is_archived %}
