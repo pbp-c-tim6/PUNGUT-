@@ -6,34 +6,18 @@
 {% block site_footer %}{% endblock %}
 
 {% block content %}
-<section class="public-profile-hero private-profile-hero">
-  <div
-    class="public-profile-cover{% if profile_user.banner %} has-custom-banner{% endif %}"
-    {% if profile_user.banner %}
-      style="--profile-banner-image: url('{{ profile_user.banner.url }}');"
-    {% endif %}
-  ></div>
-
+<section class="public-profile-hero private-profile-hero" data-profile-preview-url="{% url 'api_profile_preview' profile_user.id %}">
+  <div class="public-profile-cover"></div>
   <div class="public-profile-summary">
-    <div class="public-profile-avatar">
-      {% if profile_user.profile_picture %}
-        <img src="{{ profile_user.profile_picture.url }}" alt="Foto profil {{ profile_user.username }}">
-      {% else %}
-        {{ profile_user.username|first|upper }}
-      {% endif %}
-    </div>
+    <div class="public-profile-avatar" data-preview-avatar aria-hidden="true">?</div>
     <div class="public-profile-identity">
-      <h1>{{ profile_user.display_name|default:profile_user.get_full_name|default:profile_user.username }}</h1>
-      <p>@{{ profile_user.username }}</p>
+      <h1 data-preview-display-name>Loading profile…</h1>
+      <p data-preview-username></p>
     </div>
     <div class="public-profile-private-actions">
-      <strong>{{ follower_count }}</strong>
-      <span>Followers</span>
       <form method="post" action="{% url 'apps.accounts:follow_profile' profile_user.id %}" class="public-profile-follow-form">
         {% csrf_token %}
-        <button type="submit" class="public-profile-edit{% if is_following %} is-following{% endif %}">
-          {% if is_following %}Following{% elif follow_request_pending %}Request sent{% else %}Follow{% endif %}
-        </button>
+        <button type="submit" class="public-profile-edit" data-preview-follow disabled>Loading…</button>
       </form>
     </div>
   </div>
@@ -47,6 +31,79 @@
     </svg>
   </div>
   <h2>This profile is private</h2>
-  <p>{% if follow_request_pending %}Your request is waiting for approval.{% else %}Follow {{ profile_user.display_name|default:profile_user.username }} to see their profile and activities.{% endif %}</p>
+  <p data-preview-follow-status>Follow this account to request access to its profile.</p>
+  <p class="private-profile-load-error" data-preview-error role="alert" hidden></p>
 </section>
+<script>
+  (() => {
+    const previewSection = document.querySelector("[data-profile-preview-url]");
+    const followForm = document.querySelector(".public-profile-follow-form");
+    const followButton = followForm.querySelector("[data-preview-follow]");
+    const followStatus = document.querySelector("[data-preview-follow-status]");
+    const errorMessage = document.querySelector("[data-preview-error]");
+    let previewState;
+
+    const showPreview = (preview) => {
+      previewState = preview;
+      document.querySelector("[data-preview-display-name]").textContent = preview.display_name;
+      document.querySelector("[data-preview-username]").textContent = `@${preview.username}`;
+      document.querySelector("[data-preview-avatar]").textContent = preview.username.slice(0, 1).toUpperCase();
+      followButton.disabled = false;
+      followButton.classList.toggle("is-following", preview.is_following);
+      followButton.textContent = preview.is_following
+        ? "Following"
+        : preview.is_follow_request_pending
+          ? "Request sent"
+          : "Follow";
+      followStatus.textContent = preview.is_follow_request_pending
+        ? "Your request is waiting for approval."
+        : "Follow this account to request access to its profile.";
+    };
+
+    fetch(previewSection.dataset.profilePreviewUrl, {
+      headers: {"Accept": "application/json"},
+    })
+      .then(async (response) => {
+        const preview = await response.json();
+        if (!response.ok) throw new Error(preview.detail || "Unable to load this profile.");
+        if (!preview.is_private) {
+          window.location.reload();
+          return;
+        }
+        showPreview(preview);
+      })
+      .catch((error) => {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+        followButton.disabled = true;
+        followButton.textContent = "Unavailable";
+      });
+
+    followForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      followButton.disabled = true;
+      try {
+        const response = await fetch(followForm.action, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": followForm.querySelector("[name=csrfmiddlewaretoken]").value,
+            "X-Requested-With": "XMLHttpRequest",
+          },
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to update follow request.");
+        showPreview({
+          ...previewState,
+          is_following: result.is_following,
+          is_follow_request_pending: result.request_pending,
+        });
+        errorMessage.hidden = true;
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+        followButton.disabled = false;
+      }
+    });
+  })();
+</script>
 {% endblock %}

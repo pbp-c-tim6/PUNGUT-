@@ -108,3 +108,34 @@ class AccountApiTests(APITestCase):
         response = self.client.post(follow_url)
         self.assertEqual(response.json()["request_pending"], False)
         self.assertFalse(FollowRequest.objects.exists())
+
+    def test_authenticated_private_profile_preview_only_returns_allowed_fields(self):
+        UserSettings.objects.create(user=self.other, is_private=True)
+        self.other.display_name = "Private Member"
+        self.other.save(update_fields=["display_name"])
+        preview_url = f"{URL}/{self.other.pk}/preview/"
+
+        response = self.client.get(preview_url)
+        self.assertEqual(response.status_code, 401)
+
+        self.client.force_authenticate(self.user)
+        FollowRequest.objects.create(requester=self.user, following=self.other)
+        response = self.client.get(preview_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "id": self.other.pk,
+            "username": self.other.username,
+            "display_name": "Private Member",
+            "is_private": True,
+            "is_following": False,
+            "is_follow_request_pending": True,
+        })
+
+        FollowRequest.objects.filter(
+            requester=self.user,
+            following=self.other,
+        ).delete()
+        Follow.objects.create(follower=self.user, following=self.other)
+        response = self.client.get(preview_url)
+        self.assertEqual(response.json()["is_following"], True)
+        self.assertEqual(response.json()["is_follow_request_pending"], False)

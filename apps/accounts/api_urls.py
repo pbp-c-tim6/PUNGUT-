@@ -21,6 +21,7 @@ from .api_views import (
     following_api,
     profile_api,
     profile_list_api,
+    profile_preview_api,
     register_api,
     settings_api,
 )
@@ -28,6 +29,7 @@ from .api_views import (
 urlpatterns = [
     path("register/", register_api, name="api_register"),
     path("profile/", profile_list_api, name="api_profile_list"),
+    path("profile/<int:user_id>/preview/", profile_preview_api, name="api_profile_preview"),
     path("profile/<int:user_id>/", profile_api, name="api_profile"),
     path("profile/<int:user_id>/followers/", followers_api, name="api_followers"),
     path("profile/<int:user_id>/following/", following_api, name="api_following"),

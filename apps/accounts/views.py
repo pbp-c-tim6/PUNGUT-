@@ -134,14 +134,8 @@ def profile(request, user_id):
     if not can_view_user_content(request.user, profile_user):
         context = {
             "profile_user": profile_user,
-            "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
-            "follow_request_pending": FollowRequest.objects.filter(
-                requester=request.user,
-                following=profile_user,
-            ).exists(),
-            "follower_count": profile_user.followers_set.count(),
         }
-        return render(request, "private_profile.html", context, status=404)
+        return render(request, "private_profile.html", context)
     active_tab = request.GET.get("tab", "activities")
     if active_tab not in {"activities", "events", "badges", "about"}:
         active_tab = "activities"

@@ -345,10 +345,13 @@ class AccountViewTests(AccountTestMixin, TestCase):
         UserSettings.objects.create(user=self.other, is_private=True)
         self.client.force_login(self.user)
         response = self.client.get(reverse("apps.accounts:profile", args=[self.other.id]))
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "private_profile.html")
-        self.assertContains(response, "This profile is private", status_code=404)
-        self.assertContains(response, self.other.username, status_code=404)
+        self.assertContains(response, "This profile is private")
+        self.assertContains(
+            response,
+            reverse("api_profile_preview", args=[self.other.id]),
+        )
         self.user.follow(self.other)
         response = self.client.get(reverse("apps.accounts:profile", args=[self.other.id]))
         self.assertEqual(response.status_code, 200)
@@ -377,8 +380,11 @@ class AccountViewTests(AccountTestMixin, TestCase):
         response = self.client.get(
             reverse("apps.accounts:profile", args=[self.other.id])
         )
-        self.assertEqual(response.status_code, 404)
-        self.assertContains(response, "Request sent", status_code=404)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            reverse("api_profile_preview", args=[self.other.id]),
+        )
 
         self.client.force_login(self.other)
         response = self.client.get(reverse("apps.gamification:notifications"))
