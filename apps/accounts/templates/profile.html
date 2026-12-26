@@ -60,7 +60,7 @@
       <form method="post" action="{% url 'apps.accounts:follow_profile' profile_user.id %}" class="public-profile-follow-form">
         {% csrf_token %}
         <button type="submit" class="public-profile-edit{% if is_following %} is-following{% endif %}">
-          {% if is_following %}Following{% else %}Follow{% endif %}
+          {% if is_following %}Following{% elif follow_request_pending %}Request sent{% else %}Follow{% endif %}
         </button>
       </form>
       {% endif %}
@@ -182,7 +182,7 @@
           const result = await response.json();
           if (!response.ok) throw new Error(result.error);
           button.classList.toggle("is-following", result.is_following);
-          button.textContent = result.is_following ? "Following" : "Follow";
+          button.textContent = result.is_following ? "Following" : result.request_pending ? "Request sent" : "Follow";
           if (followerCount) followerCount.textContent = result.follower_count;
         } catch (error) {
           showRequestError(error.message);

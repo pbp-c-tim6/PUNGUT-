@@ -1,6 +1,5 @@
 import datetime
 from django.db.models import Q, Sum
-from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 from django.http import JsonResponse
 from django.urls import reverse
@@ -14,7 +13,13 @@ from apps.accounts.forms import (
     RegisterForm,
     UserSettingsForm,
 )
-from apps.accounts.models import Follow, User, UserSettings, can_view_user_content
+from apps.accounts.models import (
+    Follow,
+    FollowRequest,
+    User,
+    UserSettings,
+    can_view_user_content,
+)
 from apps.events.models import Event
 from django.contrib.auth import login, logout
 
@@ -25,6 +30,49 @@ def _is_ajax(request):
 
 def _form_errors(form):
     return form.errors.get_json_data()
+
+
+def toggle_follow_relationship(follower, target):
+    follow = Follow.objects.filter(follower=follower, following=target).first()
+    if follow:
+        follow.delete()
+        return False, False
+
+    is_private = UserSettings.objects.filter(
+        user_id=target.pk,
+    ).values_list("is_private", flat=True).first()
+    if is_private:
+        follow_request = FollowRequest.objects.filter(
+            requester=follower,
+            following=target,
+        ).first()
+        if follow_request:
+            follow_request.delete()
+            return False, False
+
+        follow_request = FollowRequest.objects.create(
+            requester=follower,
+            following=target,
+        )
+        from apps.gamification.models import Notification
+
+        display_name = follower.display_name or follower.username
+        Notification.objects.create(
+            recipient=target,
+            follow_request=follow_request,
+            category="community",
+            title="Permintaan Mengikuti",
+            message=f"{display_name} ingin mengikuti akun privatmu.",
+        )
+        return False, True
+
+    FollowRequest.objects.filter(
+        requester=follower,
+        following=target,
+    ).delete()
+    Follow.objects.create(follower=follower, following=target)
+    return True, False
+
 
 def register(request):
     form = RegisterForm(request.POST or None, request.FILES or None)
@@ -84,7 +132,10 @@ def logout_user(request):
 def profile(request, user_id):
     profile_user = get_object_or_404(User, id=user_id)
     if not can_view_user_content(request.user, profile_user):
-        raise Http404
+        context = {
+            "profile_user": profile_user,
+        }
+        return render(request, "private_profile.html", context)
     active_tab = request.GET.get("tab", "activities")
     if active_tab not in {"activities", "events", "badges", "about"}:
         active_tab = "activities"
@@ -108,6 +159,10 @@ def profile(request, user_id):
         "collected_total": profile_user.activities.aggregate(total=Sum("duration_minutes"))["total"] or 0,
         "follower_count": profile_user.followers_set.count(),
         "is_following": request.user.following.filter(pk=profile_user.pk).exists(),
+        "follow_request_pending": FollowRequest.objects.filter(
+            requester=request.user,
+            following=profile_user,
+        ).exists(),
     }
     return render(request, "profile.html", context)
 
@@ -122,20 +177,47 @@ def follow_profile(request, user_id):
             return JsonResponse({"error": "You cannot follow yourself."}, status=400)
         return redirect("apps.accounts:profile", user_id=profile_user.id)
 
-    follow, created = Follow.objects.get_or_create(
-        follower=request.user,
-        following=profile_user,
+    is_following, request_pending = toggle_follow_relationship(
+        request.user,
+        profile_user,
     )
-    if not created:
-        follow.delete()
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return JsonResponse({
-            "is_following": created,
+            "is_following": is_following,
+            "request_pending": request_pending,
             "follower_count": profile_user.followers_set.count(),
         })
 
     return redirect("apps.accounts:profile", user_id=profile_user.id)
+
+
+@login_required
+@require_POST
+def accept_follow_request(request, request_id):
+    follow_request = get_object_or_404(
+        FollowRequest.objects.select_related("requester", "following"),
+        pk=request_id,
+        following=request.user,
+    )
+    Follow.objects.get_or_create(
+        follower=follow_request.requester,
+        following=request.user,
+    )
+    follow_request.delete()
+    return redirect("apps.gamification:notifications")
+
+
+@login_required
+@require_POST
+def decline_follow_request(request, request_id):
+    follow_request = get_object_or_404(
+        FollowRequest,
+        pk=request_id,
+        following=request.user,
+    )
+    follow_request.delete()
+    return redirect("apps.gamification:notifications")
 
 
 @login_required
@@ -238,9 +320,10 @@ def settings(request):
                 return JsonResponse({
                     "success": True,
                     "message": "Pengaturan berhasil disimpan.",
+                    "redirect_url": reverse("core:home"),
                 })
             messages.success(request, "Pengaturan berhasil disimpan.")
-            return redirect("apps.accounts:settings")
+            return redirect("core:home")
         if _is_ajax(request):
             return JsonResponse({"success": False, "errors": _form_errors(form)}, status=422)
     else:

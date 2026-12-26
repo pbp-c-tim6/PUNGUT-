@@ -8,7 +8,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .models import Follow, User, UserSettings, can_view_user_content
+from .models import Follow, FollowRequest, User, UserSettings, can_view_user_content
+from .views import toggle_follow_relationship
 from .serializers import (
     PasswordChangeData,
     PasswordChangeSerializer,
@@ -45,6 +46,34 @@ def profile_list_api(request):
         users, many=True, context={"request": request}
     )
     return Response(serializer.data)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def profile_preview_api(request, user_id):
+    profile_user = get_object_or_404(User, pk=user_id)
+    is_private = UserSettings.objects.filter(
+        user_id=profile_user.pk,
+    ).values_list("is_private", flat=True).first()
+    display_name = (
+        profile_user.display_name
+        or profile_user.get_full_name()
+        or profile_user.username
+    )
+    return Response({
+        "id": profile_user.pk,
+        "username": profile_user.username,
+        "display_name": display_name,
+        "is_private": bool(is_private),
+        "is_following": Follow.objects.filter(
+            follower=request.user,
+            following=profile_user,
+        ).exists(),
+        "is_follow_request_pending": FollowRequest.objects.filter(
+            requester=request.user,
+            following=profile_user,
+        ).exists(),
+    })
 
 
 @api_view(["GET", "POST", "PATCH", "PUT"])
@@ -126,19 +155,14 @@ def follow_api(request, user_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    follow = Follow.objects.filter(
-        follower=request.user,
-        following=profile_user,
-    ).first()
-    if follow:
-        follow.delete()
-        is_following = False
-    else:
-        Follow.objects.create(follower=request.user, following=profile_user)
-        is_following = True
+    is_following, request_pending = toggle_follow_relationship(
+        request.user,
+        profile_user,
+    )
 
     return Response({
         "is_following": is_following,
+        "request_pending": request_pending,
         "follower_count": profile_user.followers_set.count(),
     })
 

@@ -18,6 +18,7 @@ from .forms import (
 )
 from .models import (
     Follow,
+    FollowRequest,
     UserSettings,
     can_view_user_content,
     notification_preference_enabled,
@@ -150,14 +151,14 @@ class AccountFormTests(AccountTestMixin, TestCase):
             data={
                 "username": "new-user",
                 "email": "NEW@Example.COM",
-                "first_name": "New",
-                "last_name": "User",
                 "password1": "StrongPassword123!",
                 "password2": "StrongPassword123!",
             }
         )
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["email"], "new@example.com")
+        self.assertNotIn("first_name", form.fields)
+        self.assertNotIn("last_name", form.fields)
         self.assertTrue(all("form-control" in f.widget.attrs["class"] for f in form.fields.values()))
 
     def test_register_form_rejects_case_insensitive_duplicate_email(self):
@@ -241,12 +242,14 @@ class AccountViewTests(AccountTestMixin, TestCase):
     def test_register_get_and_successful_post(self):
         response = self.client.get(reverse("apps.accounts:register"))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="password1"')
+        self.assertContains(response, 'name="password2"')
+        self.assertContains(response, 'class="auth-password-toggle"', count=2)
         response = self.client.post(
             reverse("apps.accounts:register"),
             {
                 "username": "registered",
                 "email": "registered@example.com",
-                "first_name": "Registered",
                 "password1": "StrongPassword123!",
                 "password2": "StrongPassword123!",
             },
@@ -289,6 +292,8 @@ class AccountViewTests(AccountTestMixin, TestCase):
     def test_login_success_and_invalid_credentials(self):
         response = self.client.get(reverse("apps.accounts:login"))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="password"')
+        self.assertContains(response, 'class="auth-password-toggle"', count=1)
         response = self.client.post(
             reverse("apps.accounts:login"),
             {"username": "member", "password": "StrongPassword123!"},
@@ -340,19 +345,115 @@ class AccountViewTests(AccountTestMixin, TestCase):
         UserSettings.objects.create(user=self.other, is_private=True)
         self.client.force_login(self.user)
         response = self.client.get(reverse("apps.accounts:profile", args=[self.other.id]))
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "private_profile.html")
+        self.assertContains(response, "This profile is private")
+        self.assertContains(
+            response,
+            reverse("api_profile_preview", args=[self.other.id]),
+        )
         self.user.follow(self.other)
         response = self.client.get(reverse("apps.accounts:profile", args=[self.other.id]))
         self.assertEqual(response.status_code, 200)
+
+    def test_private_follow_request_needs_owner_acceptance(self):
+        UserSettings.objects.create(user=self.other, is_private=True)
+        self.client.force_login(self.user)
+        follow_url = reverse("apps.accounts:follow_profile", args=[self.other.id])
+
+        response = self.client.post(follow_url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertJSONEqual(response.content, {
+            "is_following": False,
+            "request_pending": True,
+            "follower_count": 0,
+        })
+        follow_request = FollowRequest.objects.get(
+            requester=self.user,
+            following=self.other,
+        )
+        self.assertTrue(
+            self.other.notifications.filter(follow_request=follow_request).exists()
+        )
+        self.assertFalse(
+            Follow.objects.filter(follower=self.user, following=self.other).exists()
+        )
+        response = self.client.get(
+            reverse("apps.accounts:profile", args=[self.other.id])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            reverse("api_profile_preview", args=[self.other.id]),
+        )
+
+        self.client.force_login(self.other)
+        response = self.client.get(reverse("apps.gamification:notifications"))
+        self.assertContains(response, "Permintaan Mengikuti")
+        self.assertContains(
+            response,
+            reverse("apps.accounts:accept_follow_request", args=[follow_request.pk]),
+        )
+        response = self.client.post(
+            reverse("apps.accounts:accept_follow_request", args=[follow_request.pk])
+        )
+        self.assertRedirects(response, reverse("apps.gamification:notifications"))
+        self.assertFalse(FollowRequest.objects.filter(pk=follow_request.pk).exists())
+        self.assertTrue(
+            Follow.objects.filter(follower=self.user, following=self.other).exists()
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse("apps.accounts:profile", args=[self.other.id])
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_private_follow_request_can_be_declined_or_cancelled(self):
+        UserSettings.objects.create(user=self.other, is_private=True)
+        self.client.force_login(self.user)
+        url = reverse("apps.accounts:follow_profile", args=[self.other.id])
+        self.client.post(url)
+        follow_request = FollowRequest.objects.get(
+            requester=self.user,
+            following=self.other,
+        )
+
+        self.client.force_login(self.other)
+        response = self.client.post(
+            reverse("apps.accounts:decline_follow_request", args=[follow_request.pk])
+        )
+        self.assertRedirects(response, reverse("apps.gamification:notifications"))
+        self.assertFalse(FollowRequest.objects.filter(pk=follow_request.pk).exists())
+        self.assertFalse(
+            Follow.objects.filter(follower=self.user, following=self.other).exists()
+        )
+
+        self.client.force_login(self.user)
+        self.client.post(url)
+        self.assertTrue(
+            FollowRequest.objects.filter(requester=self.user, following=self.other).exists()
+        )
+        self.client.post(url)
+        self.assertFalse(
+            FollowRequest.objects.filter(requester=self.user, following=self.other).exists()
+        )
 
     def test_follow_profile_ajax_toggles_and_self_follow_errors(self):
         self.client.force_login(self.user)
         url = reverse("apps.accounts:follow_profile", args=[self.other.id])
         response = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
-        self.assertJSONEqual(response.content, {"is_following": True, "follower_count": 1})
+        self.assertJSONEqual(response.content, {
+            "is_following": True,
+            "request_pending": False,
+            "follower_count": 1,
+        })
         self.assertTrue(Follow.objects.filter(follower=self.user, following=self.other).exists())
         response = self.client.post(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
-        self.assertJSONEqual(response.content, {"is_following": False, "follower_count": 0})
+        self.assertJSONEqual(response.content, {
+            "is_following": False,
+            "request_pending": False,
+            "follower_count": 0,
+        })
         response = self.client.post(reverse("apps.accounts:follow_profile", args=[self.user.id]), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "cannot follow yourself", status_code=400)
@@ -396,12 +497,12 @@ class AccountViewTests(AccountTestMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(UserSettings.objects.filter(user=self.user).exists())
         response = self.client.post(reverse("apps.accounts:settings"), {"is_private": "on"})
-        self.assertRedirects(response, reverse("apps.accounts:settings"))
+        self.assertRedirects(response, reverse("core:home"))
         response = self.client.post(
             reverse("apps.accounts:settings"),
             {"notify_comments": "on", "is_private": "on"},
         )
-        self.assertRedirects(response, reverse("apps.accounts:settings"))
+        self.assertRedirects(response, reverse("core:home"))
         settings = UserSettings.objects.get(user=self.user)
         self.assertTrue(settings.is_private)
         self.assertTrue(settings.notify_comments)
@@ -415,6 +516,7 @@ class AccountViewTests(AccountTestMixin, TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["success"])
+        self.assertEqual(response.json()["redirect_url"], reverse("core:home"))
 
     def test_change_password_ajax_returns_json(self):
         self.client.force_login(self.user)

@@ -186,3 +186,33 @@ class Follow(models.Model):
 
     def __str__(self):
         return f"{self.follower.username} started following {self.following.username}!"
+
+
+class FollowRequest(models.Model):
+    requester = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="sent_follow_requests",
+    )
+    following = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="received_follow_requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("requester", "following"),
+                name="accounts_unique_follow_request",
+            ),
+            models.CheckConstraint(
+                condition=~Q(requester=F("following")),
+                name="accounts_follow_request_no_self",
+            ),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.requester.username} requested to follow {self.following.username}"

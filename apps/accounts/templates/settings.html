@@ -133,8 +133,7 @@
         });
         const result = await response.json();
         if (!response.ok) throw new Error(Object.values(result.errors || {}).flat().map((error) => error.message).join(" ") || "Pengaturan gagal disimpan.");
-        message.textContent = result.message;
-        message.hidden = false;
+        window.location.href = result.redirect_url;
       } catch (error) {
         message.textContent = error.message;
         message.hidden = false;

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Profil privat | PUNGUT{% endblock %}
+{% block body_class %}public-profile-page{% endblock %}
+{% block main_class %}public-profile-main{% endblock %}
+{% block site_footer %}{% endblock %}
+
+{% block content %}
+<section class="public-profile-hero private-profile-hero" data-profile-preview-url="{% url 'api_profile_preview' profile_user.id %}">
+  <div class="public-profile-cover"></div>
+  <div class="public-profile-summary">
+    <div class="public-profile-avatar" data-preview-avatar aria-hidden="true">?</div>
+    <div class="public-profile-identity">
+      <h1 data-preview-display-name>Loading profile…</h1>
+      <p data-preview-username></p>
+    </div>
+    <div class="public-profile-private-actions">
+      <form method="post" action="{% url 'apps.accounts:follow_profile' profile_user.id %}" class="public-profile-follow-form">
+        {% csrf_token %}
+        <button type="submit" class="public-profile-edit" data-preview-follow disabled>Loading…</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="private-profile-message" role="status">
+  <div class="private-profile-lock" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10" width="14" height="10" rx="2"></rect>
+      <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+    </svg>
+  </div>
+  <h2>This profile is private</h2>
+  <p data-preview-follow-status>Follow this account to request access to its profile.</p>
+  <p class="private-profile-load-error" data-preview-error role="alert" hidden></p>
+</section>
+<script>
+  (() => {
+    const previewSection = document.querySelector("[data-profile-preview-url]");
+    const followForm = document.querySelector(".public-profile-follow-form");
+    const followButton = followForm.querySelector("[data-preview-follow]");
+    const followStatus = document.querySelector("[data-preview-follow-status]");
+    const errorMessage = document.querySelector("[data-preview-error]");
+    let previewState;
+
+    const showPreview = (preview) => {
+      previewState = preview;
+      document.querySelector("[data-preview-display-name]").textContent = preview.display_name;
+      document.querySelector("[data-preview-username]").textContent = `@${preview.username}`;
+      document.querySelector("[data-preview-avatar]").textContent = preview.username.slice(0, 1).toUpperCase();
+      followButton.disabled = false;
+      followButton.classList.toggle("is-following", preview.is_following);
+      followButton.textContent = preview.is_following
+        ? "Following"
+        : preview.is_follow_request_pending
+          ? "Request sent"
+          : "Follow";
+      followStatus.textContent = preview.is_follow_request_pending
+        ? "Your request is waiting for approval."
+        : "Follow this account to request access to its profile.";
+    };
+
+    fetch(previewSection.dataset.profilePreviewUrl, {
+      headers: {"Accept": "application/json"},
+    })
+      .then(async (response) => {
+        const preview = await response.json();
+        if (!response.ok) throw new Error(preview.detail || "Unable to load this profile.");
+        if (!preview.is_private) {
+          window.location.reload();
+          return;
+        }
+        showPreview(preview);
+      })
+      .catch((error) => {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+        followButton.disabled = true;
+        followButton.textContent = "Unavailable";
+      });
+
+    followForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      followButton.disabled = true;
+      try {
+        const response = await fetch(followForm.action, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": followForm.querySelector("[name=csrfmiddlewaretoken]").value,
+            "X-Requested-With": "XMLHttpRequest",
+          },
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to update follow request.");
+        showPreview({
+          ...previewState,
+          is_following: result.is_following,
+          is_follow_request_pending: result.request_pending,
+        });
+        errorMessage.hidden = true;
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+        followButton.disabled = false;
+      }
+    });
+  })();
+</script>
+{% endblock %}

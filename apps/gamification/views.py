@@ -293,7 +293,9 @@ def notifications(request):
         selected = "all"
 
     send_event_reminders(request.user)
-    mine = request.user.notifications.all()
+    mine = request.user.notifications.select_related(
+        "follow_request__requester",
+    ).all()
     shown = mine.filter(NOTIFICATION_FILTERS[selected]) if selected != "all" else mine
 
     today = timezone.localdate()
