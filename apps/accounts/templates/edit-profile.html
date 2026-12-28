@@ -55,13 +55,15 @@
         </div>
       </div>
       <div class="profile-rule"></div>
+      {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
       <div class="profile-fields">
-        {% for field in form %} {% if field.name != "profile_picture" %}
+        {% for field in form.visible_fields %} {% if field.name != "profile_picture" %}
         <div
-          class="profile-field{% if field.name == 'display_name' or field.name == 'bio' %} profile-field-wide{% endif %}"
+          class="profile-field{% if field.name == 'display_name' or field.name == 'bio' or field.name == 'banner' %} profile-field-wide{% endif %}"
         >
           <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }} {% if field.name == "display_name" %}<small
+          <div{% if field.name == "banner" %} class="profile-file-input"{% endif %}>{{ field }}</div>
+          {% if field.name == "display_name" %}<small
             >Nama yang terlihat oleh anggota komunitas lain.</small
           >{% endif %} {% for error in field.errors %}
           <p class="profile-error">{{ error }}</p>
