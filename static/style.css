@@ -906,11 +906,14 @@ body {
 .profile-photo-avatar { display: grid; width: 59px; height: 59px; place-items: center; overflow: hidden; border: 1px solid #b5d1b9; border-radius: 50%; background: #c9e2cd; color: #315d34; font-size: 17px; font-weight: 700; }
 .profile-photo-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-photo-copy { min-width: 0; flex: 1; }
-.profile-photo-copy label, .profile-field label { display: block; margin-bottom: 6px; color: #35603a; font-size: 10px; font-weight: 700; }
-.profile-photo-input { display: flex; align-items: center; }
-.profile-photo-input .profile-input { display: block; width: min(285px, 100%); min-height: 29px; padding: 4px; border: 1px solid #a9c5ad; border-radius: 9px; background: #fff; color: #59715d; font-size: 10px; }
-.profile-photo-input .profile-input::file-selector-button { margin-right: 9px; padding: 6px 11px; border: 0; border-radius: 6px; background: #315d34; color: #fff; cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
-.profile-photo-input .profile-input::file-selector-button:hover { background: #264b2a; }
+.profile-photo-copy > label, .profile-field > label { display: block; margin-bottom: 6px; color: #35603a; font-size: 10px; font-weight: 700; }
+.profile-photo-input, .profile-file-input { display: block; color: #59715d; font-size: 10px; line-height: 1.7; }
+.profile-photo-input a, .profile-file-input a { color: #315d34; font-weight: 600; word-break: break-all; }
+.profile-photo-input label, .profile-file-input label { display: inline; margin: 0 0 0 4px; color: #59715d; font-size: 10px; font-weight: 600; cursor: pointer; }
+.profile-photo-input input[type="checkbox"], .profile-file-input input[type="checkbox"] { vertical-align: middle; margin-left: 8px; }
+.profile-photo-input .profile-input, .profile-file-input .profile-input { display: block; width: min(320px, 100%); min-height: 29px; margin-top: 4px; padding: 4px; border: 1px solid #a9c5ad; border-radius: 9px; background: #fff; color: #59715d; font-size: 10px; }
+.profile-photo-input .profile-input::file-selector-button, .profile-file-input .profile-input::file-selector-button { margin-right: 9px; padding: 6px 11px; border: 0; border-radius: 6px; background: #315d34; color: #fff; cursor: pointer; font: inherit; font-size: 10px; font-weight: 700; }
+.profile-photo-input .profile-input::file-selector-button:hover, .profile-file-input .profile-input::file-selector-button:hover { background: #264b2a; }
 .profile-photo-copy small, .profile-field small, .profile-form-footer > small { display: block; color: #a0b0a3; font-size: 9px; }
 .profile-photo-copy > small { margin-top: 4px; }
 .profile-rule { height: 1px; margin: 16px 0; background: #edf0ed; }
