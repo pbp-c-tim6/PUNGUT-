@@ -671,6 +671,7 @@ body {
 }
 .activity-description {
     color: #4f6258;
+    font-size: 0.95rem;
     line-height: 1.65;
 }
 .activity-photo {
