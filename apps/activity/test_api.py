@@ -138,6 +138,7 @@ class ActivityApiTests(APITestCase):
         self.assertEqual(res_post.status_code, status.HTTP_201_CREATED)
         self.assertEqual(res_post.json()["content"], "Keren aksinya!")
         self.assertEqual(res_post.json()["author_username"], "kevin")
+        self.assertEqual(res_post.json()["user_id"], self.kevin.pk)
 
     def test_delete_activity_permissions(self):
         # Other user cannot delete

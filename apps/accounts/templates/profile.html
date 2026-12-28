@@ -82,26 +82,26 @@
 
   <div class="profile-tab-panel" data-profile-panel="activities"{% if active_tab != "activities" %} hidden{% endif %}>
     <div class="public-profile-section-heading">
-    <h2>Recent cleanups</h2>
-    <a href="{% url 'apps.activity:feed' %}">View all</a>
+    <h2>Aktivitas terbaru</h2>
+    <a href="{% url 'apps.activity:feed' %}">Lihat semua</a>
     </div>
     <div class="cleanup-grid">
     {% for activity in activities %}
     <article class="cleanup-card">
       {% if activity.photo_file %}
-        <img src="{{ activity.photo_file.url }}" alt="{{ activity.title|default:'Cleanup activity' }}">
+        <img src="{{ activity.photo_file.url }}" alt="{{ activity.title|default:'Aktivitas clean-up' }}">
       {% elif activity.photo %}
-        <img src="{{ activity.photo }}" alt="{{ activity.title|default:'Cleanup activity' }}">
+        <img src="{{ activity.photo }}" alt="{{ activity.title|default:'Aktivitas clean-up' }}">
       {% else %}
         <div class="cleanup-placeholder">♧</div>
       {% endif %}
       <div class="cleanup-card-copy">
-        <h3>{{ activity.title|default:"Cleanup activity" }}</h3>
+        <h3>{{ activity.title|default:"Aktivitas clean-up" }}</h3>
         <p>♧ {{ activity.duration_minutes }} menit · {{ activity.created_at|relative_time_id }}</p>
       </div>
     </article>
     {% empty %}
-    <p class="profile-empty-state">This user has not posted any activities yet.</p>
+    <p class="profile-empty-state">Pengguna ini belum membagikan aktivitas.</p>
     {% endfor %}
     </div>
   </div>

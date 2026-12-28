@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 
 from .models import User, UserSettings
+from .regions import INDONESIA_CITIES
 
 
 class RegisterForm(UserCreationForm):
@@ -104,7 +105,7 @@ class ProfileForm(forms.ModelForm):
             "last_name": "Nama Belakang",
             "display_name": "Nama Tampilan",
             "bio": "Bio",
-            "neighborhood": "Kawasan / Kelurahan",
+            "neighborhood": "Kota / Kabupaten",
             "website": "Website / Sosial Media",
             "profile_picture": "Foto Profil",
             "banner": "Banner Profil",
@@ -113,9 +114,6 @@ class ProfileForm(forms.ModelForm):
             "first_name": forms.TextInput(attrs={"placeholder": "Nama depan"}),
             "last_name": forms.TextInput(attrs={"placeholder": "Nama belakang"}),
             "display_name": forms.TextInput(attrs={"placeholder": "Nama Lengkap"}),
-            "neighborhood": forms.TextInput(
-                attrs={"placeholder": "Contoh: Menteng, Jakarta Pusat"}
-            ),
             "website": forms.URLInput(attrs={"placeholder": "https://"}),
             "profile_picture": forms.ClearableFileInput(
                 attrs={"accept": "image/jpeg,image/png"}
@@ -127,11 +125,28 @@ class ProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        city_choices = [("", "— Pilih Kota / Kabupaten —")]
+        current_neighborhood = (self.initial.get("neighborhood") or "").strip()
+        if current_neighborhood and current_neighborhood not in INDONESIA_CITIES:
+            city_choices.append(
+                (current_neighborhood, f"{current_neighborhood} (data lama)")
+            )
+        city_choices.extend((city, city) for city in INDONESIA_CITIES)
+        self.fields["neighborhood"] = forms.ChoiceField(
+            label="Kota / Kabupaten",
+            required=False,
+            choices=city_choices,
+        )
+
         for field_name, field in self.fields.items():
             field.widget.attrs["class"] = "profile-input"
 
             current_value = self.initial.get(field_name)
-            if current_value and field_name not in {"profile_picture", "banner"}:
+            if current_value and field_name not in {
+                "profile_picture",
+                "banner",
+                "neighborhood",
+            }:
                 field.widget.attrs["placeholder"] = str(current_value)
 
     def save(self, commit=True):
