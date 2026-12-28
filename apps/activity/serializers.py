@@ -95,6 +95,7 @@ class ActivityCreateSerializer(serializers.ModelSerializer):
 
 
 class CommentSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source="user.id", read_only=True)
     author_name = serializers.SerializerMethodField()
     author_username = serializers.CharField(source="user.username", read_only=True)
     author_avatar_url = serializers.SerializerMethodField()
@@ -108,6 +109,7 @@ class CommentSerializer(serializers.ModelSerializer):
             "id",
             "activity",
             "parent",
+            "user_id",
             "author_name",
             "author_username",
             "author_avatar_url",
@@ -117,7 +119,7 @@ class CommentSerializer(serializers.ModelSerializer):
             "replies",
             "created_at",
         ]
-        read_only_fields = ["id", "author_name", "author_username", "author_avatar_url", "like_count", "is_liked", "replies", "created_at"]
+        read_only_fields = ["id", "user_id", "author_name", "author_username", "author_avatar_url", "like_count", "is_liked", "replies", "created_at"]
 
     def get_author_name(self, obj):
         return getattr(obj.user, "display_name", None) or obj.user.get_full_name() or obj.user.username
