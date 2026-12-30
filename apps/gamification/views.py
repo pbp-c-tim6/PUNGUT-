@@ -352,6 +352,11 @@ def _csv_safe(value):
 
 @staff_member_required
 def admin_export(request):
+    return reports_csv_response()
+
+
+def reports_csv_response():
+    """CSV semua laporan; dipakai tombol Export di web dan di aplikasi."""
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     filename = f"pungut-laporan-{timezone.localdate():%Y%m%d}.csv"
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -488,68 +493,79 @@ def _can_moderate(moderator, owner):
     return not owner.is_superuser and (moderator.is_superuser or not owner.is_staff)
 
 
-@staff_member_required
-def admin_content(request):
-    kind = request.GET.get("type", "activity")
+def content_counts():
+    return {key: _content_queryset(key).count() for key in CONTENT_KINDS}
+
+
+def content_listing(moderator, kind, query, page_number):
+    """Daftar konten untuk admin; dipakai halaman web dan API."""
     if kind not in CONTENT_KINDS:
         kind = "activity"
-    query = request.GET.get("q", "").strip()
+    query = (query or "").strip()
 
     items = _content_queryset(kind)
     if query:
         items = items.filter(_content_search(kind, query))
-    page = Paginator(items.order_by("-created_at"), CONTENT_PER_PAGE).get_page(request.GET.get("page"))
+    page = Paginator(items.order_by("-created_at"), CONTENT_PER_PAGE).get_page(page_number)
     rows = [_content_row(kind, item) for item in page.object_list]
     for row in rows:
-        row["can_delete"] = _can_moderate(request.user, row["author"])
-
-    return render(
-        request,
-        "admin_content.html",
-        {
-            "kind": kind,
-            "kinds": [
-                {"key": key, "label": label, "count": _content_queryset(key).count()}
-                for key, label in CONTENT_KINDS.items()
-            ],
-            "query": query,
-            "page": page,
-            "rows": rows,
-            "reasons": DELETE_REASONS,
-        },
-    )
+        row["can_delete"] = _can_moderate(moderator, row["author"])
+    counts = content_counts()
+    return {
+        "kind": kind,
+        "kinds": [
+            {"key": key, "label": label, "count": counts[key]}
+            for key, label in CONTENT_KINDS.items()
+        ],
+        "query": query,
+        "page": page,
+        "rows": rows,
+    }
 
 
-@staff_member_required
-@require_POST
-def admin_content_delete(request, kind, pk):
+def delete_content(moderator, kind, pk, data):
+    """Hapus konten oleh admin; dipakai web dan API. Return (ok, message, status)."""
     if kind not in CONTENT_KINDS:
         raise Http404
     item = get_object_or_404(_content_queryset(kind), pk=pk)
     owner = item.user
-    fallback = f"{reverse('apps.gamification:admin_content')}?type={kind}"
-    form = ContentDeleteForm(request.POST, reasons=DELETE_REASONS)
-    if not _can_moderate(request.user, owner):
-        return _action_response(request, False, "Kamu tidak punya izin menghapus konten milik admin lain.", fallback, status=403)
+    form = ContentDeleteForm(data, reasons=DELETE_REASONS)
+    if not _can_moderate(moderator, owner):
+        return False, "Kamu tidak punya izin menghapus konten milik admin lain.", 403
     if not form.is_valid():
-        return _action_response(request, False, _first_form_error(form), fallback)
+        return False, _first_form_error(form), 400
 
     reason = DELETE_REASONS[form.cleaned_data["reason"]]
     snippet = _content_row(kind, item)["text"]
     if len(snippet) > 60:
         snippet = snippet[:57] + "..."
     item.delete()
-    if owner.pk != request.user.pk:
+    if owner.pk != moderator.pk:
         Notification.objects.create(
             recipient=owner,
             category="system",
             title="Konten Dihapus",
             message=f"{CONTENT_KINDS[kind]} kamu \"{snippet}\" dihapus admin karena {reason}.",
         )
-    return _action_response(
-        request, True, f"{CONTENT_KINDS[kind]} \"{snippet}\" dihapus.", fallback,
-        remove=True, counts={key: _content_queryset(key).count() for key in CONTENT_KINDS},
+    return True, f"{CONTENT_KINDS[kind]} \"{snippet}\" dihapus.", 200
+
+
+@staff_member_required
+def admin_content(request):
+    context = content_listing(
+        request.user, request.GET.get("type", "activity"), request.GET.get("q", ""), request.GET.get("page")
     )
+    return render(request, "admin_content.html", {**context, "reasons": DELETE_REASONS})
+
+
+@staff_member_required
+@require_POST
+def admin_content_delete(request, kind, pk):
+    fallback = f"{reverse('apps.gamification:admin_content')}?type={kind}"
+    ok, message, status = delete_content(request.user, kind, pk, request.POST)
+    if not ok:
+        return _action_response(request, False, message, fallback, status=status)
+    return _action_response(request, True, message, fallback, remove=True, counts=content_counts())
 
 
 INVITE_LIMIT = 20

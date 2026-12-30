@@ -4,9 +4,15 @@ Logika perhitungan memakai fungsi yang sama dengan halaman web,
 jadi angka di aplikasi dan di situs selalu sama.
 """
 
+from urllib.parse import urlencode
+
+from django.core import signing
 from django.core.paginator import Paginator
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
@@ -16,6 +22,7 @@ from apps.events.models import LocationReport
 
 from .models import Notification
 from .serializers import (
+    AdminContentSerializer,
     AdminDaySerializer,
     AdminStatusSerializer,
     AdminUserSerializer,
@@ -37,7 +44,21 @@ from .services import (
     user_waste_totals,
     verified_waste_leaders,
 )
-from .views import NOTIFICATION_FILTERS, NOTIFICATION_LIMIT, USERS_PER_PAGE, badge_progress, week_streak
+from .views import (
+    DELETE_REASONS,
+    NOTIFICATION_FILTERS,
+    NOTIFICATION_LIMIT,
+    USERS_PER_PAGE,
+    badge_progress,
+    content_counts,
+    content_listing,
+    delete_content,
+    reports_csv_response,
+    week_streak,
+)
+
+EXPORT_SALT = "pungut.admin-export"
+EXPORT_MAX_AGE = 300  # detik
 
 LEADERBOARD_PERIODS = ("month", "all", "neighborhood")
 
@@ -235,3 +256,62 @@ def admin_user_toggle_api(request, pk):
     if status != 200:
         return Response({"detail": message}, status=status)
     return Response({"detail": message, "user": AdminUserSerializer(target).data, "counts": user_counts()})
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUser])
+def admin_content_api(request):
+    """GET /api/gamification/admin/content/?type=activity|comment|event_comment&q=&page="""
+    listing = content_listing(
+        request.user,
+        request.query_params.get("type", "activity"),
+        request.query_params.get("q"),
+        request.query_params.get("page"),
+    )
+    page = listing["page"]
+    return Response({
+        "type": listing["kind"],
+        "query": listing["query"],
+        "kinds": listing["kinds"],
+        "reasons": DELETE_REASONS,
+        "page": page.number,
+        "num_pages": page.paginator.num_pages,
+        "results": AdminContentSerializer(listing["rows"], many=True).data,
+    })
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_content_delete_api(request, kind, pk):
+    """POST /api/gamification/admin/content/<type>/<id>/delete/  body: {reason}"""
+    if not isinstance(request.data, dict):
+        return Response({"detail": "Data yang dikirim tidak valid."}, status=400)
+    ok, message, status = delete_content(request.user, kind, pk, request.data)
+    if not ok:
+        return Response({"detail": message}, status=status)
+    return Response({"detail": message, "counts": content_counts()})
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminUser])
+def admin_export_link_api(request):
+    """POST /api/gamification/admin/export-link/ -> tautan CSV untuk dibuka di browser (berlaku 5 menit)."""
+    token = signing.dumps(request.user.pk, salt=EXPORT_SALT)
+    url = f"{reverse('api_admin_export')}?{urlencode({'token': token})}"
+    return Response({"url": url, "expires_in": EXPORT_MAX_AGE})
+
+
+@require_GET
+def admin_export_api(request):
+    """GET /api/gamification/admin/export/?token=
+
+    Dibuka di browser HP, yang tidak membawa token login aplikasi,
+    jadi aksesnya lewat token bertanda tangan dari admin_export_link_api.
+    """
+    try:
+        user_id = signing.loads(request.GET.get("token", ""), salt=EXPORT_SALT, max_age=EXPORT_MAX_AGE)
+    except signing.BadSignature:
+        return HttpResponseForbidden("Tautan export tidak valid atau sudah kedaluwarsa.")
+    if not User.objects.filter(pk=user_id, is_active=True, is_staff=True).exists():
+        return HttpResponseForbidden("Tautan export tidak valid atau sudah kedaluwarsa.")
+    return reports_csv_response()
