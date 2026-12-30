@@ -97,6 +97,22 @@ class AdminStatusSerializer(serializers.Serializer):
     percent = serializers.IntegerField()
 
 
+class AdminContentSerializer(serializers.Serializer):
+    """Satu baris dari content_listing() (halaman Konten admin)."""
+
+    id = serializers.IntegerField(source="pk")
+    text = serializers.CharField()
+    detail = serializers.CharField(allow_blank=True)
+    where = serializers.CharField()
+    author_username = serializers.CharField(source="author.username")
+    author_name = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField()
+    can_delete = serializers.BooleanField()
+
+    def get_author_name(self, row):
+        return row["author"].display_name or row["author"].username
+
+
 class AdminUserSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     username = serializers.CharField()

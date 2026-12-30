@@ -1,4 +1,6 @@
+import time
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -6,6 +8,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from apps.accounts.models import UserSettings
+from apps.activity.models import ActivityLog, Comment
 from apps.events.models import Event, LocationReport
 
 from .models import Notification
@@ -300,3 +303,74 @@ class AdminUsersApiTests(APITestCase):
             self.assertTrue(target.is_active)
         self.assertEqual(self.client.post(f"{URL}/admin/users/99999/toggle-active/").status_code, 404)
         self.assertEqual(self.client.get(f"{URL}/admin/users/{self.ana.pk}/toggle-active/").status_code, 405)
+
+
+class AdminContentApiTests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user("admin", password="x", is_staff=True)
+        self.other_staff = User.objects.create_user("admin2", password="x", is_staff=True)
+        self.ana = User.objects.create_user("ana", password="x", display_name="Ana Putri")
+        self.activity = ActivityLog.objects.create(user=self.ana, title="Sapu Kali", description="Bersih", duration_minutes=30)
+        self.comment = Comment.objects.create(user=self.ana, activity=self.activity, content="Iklan judi online!!")
+        self.staff_post = ActivityLog.objects.create(user=self.other_staff, title="Post admin lain", duration_minutes=5)
+        Notification.objects.all().delete()
+        self.client.force_authenticate(self.staff)
+
+    def delete(self, kind, pk, data=None):
+        return self.client.post(f"{URL}/admin/content/{kind}/{pk}/delete/", data, format="json")
+
+    def test_only_staff(self):
+        for user, status in ((None, 401), (self.ana, 403)):
+            self.client.force_authenticate(user)
+            self.assertEqual(self.client.get(f"{URL}/admin/content/").status_code, status)
+            self.assertEqual(self.delete("comment", self.comment.pk, {"reason": "spam"}).status_code, status)
+            self.assertEqual(self.client.post(f"{URL}/admin/export-link/").status_code, status)
+        self.assertTrue(Comment.objects.filter(pk=self.comment.pk).exists())
+
+    def test_list_kinds_search_and_permission_flag(self):
+        body = self.client.get(f"{URL}/admin/content/?type=xyz").json()
+        self.assertEqual(body["type"], "activity")
+        self.assertEqual({k["key"]: k["count"] for k in body["kinds"]}, {"activity": 2, "comment": 1, "event_comment": 0})
+        self.assertEqual(body["reasons"]["spam"], "spam")
+        rows = {r["text"]: r for r in body["results"]}
+        self.assertEqual(
+            (rows["Sapu Kali"]["author_name"], rows["Sapu Kali"]["where"], rows["Sapu Kali"]["can_delete"]),
+            ("Ana Putri", "Postingan pribadi", True),
+        )
+        self.assertFalse(rows["Post admin lain"]["can_delete"])
+        found = self.client.get(f"{URL}/admin/content/?type=comment&q=judi").json()
+        self.assertEqual([r["id"] for r in found["results"]], [self.comment.pk])
+
+    def test_delete_notifies_owner_and_validates(self):
+        self.assertEqual(self.delete("comment", self.comment.pk).status_code, 400)
+        self.assertEqual(self.delete("comment", self.comment.pk, {"reason": "xyz"}).status_code, 400)
+        self.assertEqual(self.delete("activity", self.staff_post.pk, {"reason": "spam"}).status_code, 403)
+        self.assertEqual(self.delete("bogus", self.comment.pk, {"reason": "spam"}).status_code, 404)
+        res = self.delete("comment", self.comment.pk, {"reason": "spam"})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["counts"]["comment"], 0)
+        note = Notification.objects.get(recipient=self.ana)
+        self.assertIn("karena spam", note.message)
+
+    def test_export_link_opens_csv_without_login(self):
+        url = self.client.post(f"{URL}/admin/export-link/").json()["url"]
+        report(self.ana, "3.00")
+        self.client.force_authenticate(None)
+        res = self.client.get(url)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("text/csv", res["Content-Type"])
+        self.assertIn("Pelapor", res.content.decode("utf-8-sig"))
+
+    def test_export_rejects_bad_expired_or_demoted_token(self):
+        self.assertEqual(self.client.get(f"{URL}/admin/export/?token=palsu").status_code, 403)
+        self.assertEqual(self.client.get(f"{URL}/admin/export/").status_code, 403)
+        url = self.client.post(f"{URL}/admin/export-link/").json()["url"]
+        get_user_model().objects.filter(pk=self.staff.pk).update(is_staff=False)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.staff.is_staff = True
+        self.staff.save()
+        url = self.client.post(f"{URL}/admin/export-link/").json()["url"]
+        later = time.time() + 301
+        with mock.patch("django.core.signing.time.time", return_value=later):
+            self.assertEqual(self.client.get(url).status_code, 403)

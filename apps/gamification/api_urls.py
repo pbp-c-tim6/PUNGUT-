@@ -24,4 +24,12 @@ urlpatterns = [
     ),
     path("admin/users/", api_views.admin_users_api, name="api_admin_users"),
     path("admin/users/<int:pk>/toggle-active/", api_views.admin_user_toggle_api, name="api_admin_user_toggle"),
+    path("admin/content/", api_views.admin_content_api, name="api_admin_content"),
+    path(
+        "admin/content/<str:kind>/<int:pk>/delete/",
+        api_views.admin_content_delete_api,
+        name="api_admin_content_delete",
+    ),
+    path("admin/export-link/", api_views.admin_export_link_api, name="api_admin_export_link"),
+    path("admin/export/", api_views.admin_export_api, name="api_admin_export"),
 ]
