@@ -12,10 +12,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-$i6tlbka^8ro6f*o5)1_5!=m#*yobrs=817xnvw-p@=(3ogsq6'
-
 PRODUCTION = os.getenv('PRODUCTION', 'False').lower() == 'true'
+
+# Repo ini public: key di bawah hanya untuk lokal. Di PWS wajib isi env SECRET_KEY.
+SECRET_KEY = os.getenv('SECRET_KEY')
+if not SECRET_KEY:
+    if PRODUCTION:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured('Env SECRET_KEY wajib diisi saat PRODUCTION=true.')
+    SECRET_KEY = 'django-insecure-$i6tlbka^8ro6f*o5)1_5!=m#*yobrs=817xnvw-p@=(3ogsq6'
 
 # Debug hanya di lokal; di PWS (PRODUCTION=true) halaman error tidak membuka daftar URL dan kode.
 DEBUG = not PRODUCTION
